@@ -623,6 +623,13 @@ const GYM_CSS = `
 .atnav button{flex:1}
 .atsave{width:100%;margin-top:9px;flex:none;min-height:52px;font-size:15px}
 
+/* --- iOS zoomt beim Antippen in jedes Feld unter 16 px hinein und bleibt dort.
+       !important, weil viele Einzelregeln kleinere Werte setzen. --- */
+input,select,textarea{font-size:16px!important}
+.atnow-in input{font-size:22px!important}
+.profnum{width:70px}
+.quickin input[type=date]{flex-basis:150px}
+
 /* --- Fortsetzen-Leiste ueber der Navigation --- */
 .resumebar{
   position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:45;
@@ -1137,7 +1144,7 @@ function renderPickList(){
 pickOv.querySelector('.picksearch').oninput = ()=>renderPickList();
 pickOv.querySelector('.pickclose').onclick = ()=>closePick(null);
 pickOv.querySelector('.picknew').onclick = async ()=>{
-  const n = prompt('Name der neuen Übung');
+  const n = await askText('Name der neuen Übung');
   if(!n || !n.trim()) return;
   const name = n.trim();
   const g = await chooseGroup(name, muscleGuess(name));
@@ -1291,9 +1298,9 @@ function addBlock(exName, prefill=true, data=null){
     b.classList.toggle('swapped', !!swapped);
     b.querySelector('.swap-tag').style.display = swapped ? 'block' : 'none';
   }
-  sel.onchange = ()=>{
+  sel.onchange = async ()=>{
     if(sel.value==='__new__'){
-      const n = prompt('Name der neuen Übung');
+      const n = await askText('Name der neuen Übung');
       if(n && n.trim()){ ensureEx(n.trim()); sel.innerHTML = exOptions(n.trim()); Store.save(db); }
       else { sel.innerHTML = exOptions(b.dataset.planned||db.exercises[0]); }
     }
@@ -1432,7 +1439,7 @@ function renderUnitTimer(){
   el.innerHTML='<span class="ut-i"><span class="ut-l">Einheit</span><span class="ut-v">'+dauer+'</span></span>'
              + '<span class="ut-i"><span class="ut-l">Pause</span><span class="ut-v">'+pauseTxt+'</span></span>';
 }
-function endSession(){ trainState={startAt:null,lastSetAt:null}; saveTrainState(); updateTimer(); }
+function endSession(){ if(atReady) stopRest(); trainState={startAt:null,lastSetAt:null}; saveTrainState(); updateTimer(); }
 // Der frueher schwebende Timer-Kasten ist weg: Pause zeigt der aktive Modus,
 // die Einheitsdauer steht dort im Kopf. Die Funktion haelt nur noch die Dauer
 // aktuell und beendet ueberlange Einheiten.
@@ -1678,7 +1685,7 @@ async function moveSession(key){
   const entries = db.workouts.filter(w=>(w.sessionId||w.id)===key);
   if(!entries.length) return;
   const cur = entries[0].date;
-  const inp = prompt('Neues Datum (TT.MM.JJJJ)', cur.split('-').reverse().join('.'));
+  const inp = await askText('Einheit verschieben', cur.split('-').reverse().join('.'), 'TT.MM.JJJJ', {hint:'Neues Datum (TT.MM.JJJJ)'});
   if(inp==null) return;
   const nd = parseDate(inp);
   if(!nd) return toast('Datum nicht erkannt — Format TT.MM.JJJJ');
@@ -1703,10 +1710,9 @@ async function renameSession(key){
 async function assignDay(key){
   const days=[...new Set(allDays().map(x=>x.day.name))];
   if(!days.length) return toast('Keine Trainingstage im Plan angelegt');
-  const inp=prompt('Freies Training übernehmen als Trainingstag:\n'+days.map((n,i)=>(i+1)+'. '+n).join('\n')+'\n\nNummer eingeben (leer = Freies Training):');
-  if(inp===null) return;
-  const t=inp.trim(); let name=null;
-  if(t){ const idx=parseInt(t,10)-1; if(!(idx>=0&&idx<days.length)) return toast('Ungültige Nummer'); name=days[idx]; }
+  const i=await askChoice('Trainingstag zuordnen', [...days, 'Freies Training']);
+  if(i===null) return;
+  const name = days[i] || null;
   const entries=db.workouts.filter(w=>(w.sessionId||w.id)===key);
   for(const w of entries) w.day=name;
   await Store.save(db); renderAll(); toast(name?('Übernommen: '+name):'Als Freies Training gesetzt');
@@ -1779,7 +1785,7 @@ function renderPlan(){
         <button class="link warn" data-a="delS">löschen</button>
       </div>`;
     el.querySelector('[data-a=renS]').onclick = async()=>{
-      const n = prompt('Neuer Name für den Split', s.name);
+      const n = await askText('Neuer Name für den Split', s.name);
       if(n && n.trim()){ s.name=n.trim(); await Store.save(db); renderAll(); }
     };
     el.querySelector('[data-a=delS]').onclick = async()=>{
@@ -1788,7 +1794,7 @@ function renderPlan(){
       await Store.save(db); renderAll();
     };
     el.querySelector('[data-a=addD]').onclick = async()=>{
-      const n = prompt('Name des Trainingstags (z. B. Push A)');
+      const n = await askText('Name des Trainingstags', '', 'z. B. Push A');
       if(!n || !n.trim()) return;
       const d = {id:uid(), name:n.trim(), ex:[]};
       s.days.push(d); openDay = d.id;
@@ -1837,7 +1843,7 @@ function renderPlan(){
         await Store.save(db); renderAll();
       };
       de.querySelector('[data-a=renD]').onclick = async()=>{
-        const n = prompt('Neuer Name', d.name);
+        const n = await askText('Neuer Name', d.name);
         if(n && n.trim()){ d.name=n.trim(); await Store.save(db); renderAll(); }
       };
       de.querySelector('[data-a=delD]').onclick = async()=>{
@@ -1851,13 +1857,13 @@ function renderPlan(){
   }
 }
 $('#addSplit').onclick = async()=>{
-  const n = prompt('Name des Splits (z. B. Push Pull Legs)');
+  const n = await askText('Name des Splits', '', 'z. B. Push Pull Legs');
   if(!n || !n.trim()) return;
   db.splits.push({id:uid(), name:n.trim(), days:[]});
   await Store.save(db); renderAll();
 };
 $('#addExCat').onclick = async()=>{
-  const n = prompt('Name der Übung');
+  const n = await askText('Name der Übung');
   if(!n || !n.trim()) return;
   const name = n.trim();
   const g = await chooseGroup(name, muscleGuess(name));
@@ -1922,7 +1928,7 @@ function renderMealChips(){
     + `<button class="chip" data-m="__new__" title="Weitere Mahlzeit anlegen">＋</button>`;
   $$('#mealChips .chip').forEach(b=>b.onclick=async()=>{
     if(b.dataset.m==='__new__'){
-      const n = prompt('Name der neuen Mahlzeit (z. B. Pre-Workout)');
+      const n = await askText('Name der neuen Mahlzeit', '', 'z. B. Pre-Workout');
       if(!n || !n.trim()) return;
       const name = n.trim();
       if(!db.mealTypes.includes(name)) db.mealTypes.push(name);
@@ -1995,7 +2001,7 @@ function renderMeals(){
   $$('#mealList [data-medit]').forEach(b=>b.onclick=async()=>{
     const m = meals.find(x=>x.id===b.dataset.medit);
     if(!m) return;
-    const inp = prompt('Neue Menge (g / ml)', m.g||'');
+    const inp = await askText('Neue Menge (g / ml)', m.g||'', 'z. B. 150', {mode:'decimal'});
     if(inp===null) return;
     const g = num(inp); if(g==null || g<0) return;
     const nk = Math.round((m.k100||0)*g/100), np = Math.round((m.p100||0)*g/100);
@@ -2305,12 +2311,13 @@ function mapProd(p){
 }
 // OFF-Server liefern pro Anfrage zufällig mal keinen CORS-Header → "Failed to fetch".
 // Deshalb mehrfach wiederholen; ein neuer Versuch trifft meist einen funktionierenden Server.
-async function fetchJSONRetry(u, {signal, tries=6, delay=300}={}){
+async function fetchJSONRetry(u, {signal, tries=6, delay=300, ok404=false}={}){
   let last;
   for(let i=0;i<tries;i++){
     if(signal && signal.aborted) throw Object.assign(new Error('abort'),{name:'AbortError'});
     try{
       const r=await fetch(u,{signal});
+      if(r.status===404 && ok404) return null;
       if(!r.ok) throw new Error('HTTP '+r.status);
       return await r.json();
     }catch(e){
@@ -2328,8 +2335,12 @@ async function offSearch(q, signal){
 }
 async function offBarcode(code){
   const u=OFF+'/api/v2/product/'+encodeURIComponent(code)+'.json?fields=code,product_name,brands,nutriments,quantity,serving_quantity';
-  const d=await fetchJSONRetry(u,{tries:4});
-  if(d.status!==1 || !d.product) return null;
+  // Bei haengendem Netz nicht endlos warten
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(), 10000);
+  let d;
+  try{ d=await fetchJSONRetry(u,{tries:4, signal:ac.signal, ok404:true}); }   // 404 = Produkt unbekannt
+  finally{ clearTimeout(t); }
+  if(!d || d.status!==1 || !d.product) return null;
   return mapProd(d.product);
 }
 
@@ -2467,7 +2478,7 @@ function renderCart(){
   cart.innerHTML='<div class="cart-h">Auswahl</div>'+foodCart.map((i,ix)=>'<div class="cart-i"><span class="cart-t">'+esc(i.pname||i.text||'Eintrag')+'</span><span class="cart-k">'+Math.round(i.kc||0)+' kcal</span><button class="link warn cart-x" data-ci="'+ix+'">✕</button></div>').join('')+'<div class="cart-sum">Summe: '+Math.round(tot)+' kcal</div>';
   cart.insertAdjacentHTML('beforeend','<button class="link cart-save" style="width:100%;text-align:center;margin-top:4px">＋ Als Mahlzeit speichern</button>');
   cart.querySelector('.cart-save').onclick=async()=>{
-    const nm=prompt('Name der Mahlzeit (z. B. Frühstück Standard)','');
+    const nm=await askText('Name der Mahlzeit', '', 'z. B. Frühstück Standard');
     if(nm===null) return;
     const name=String(nm).trim();
     if(!name){ toast('Name angeben'); return; }
@@ -2548,7 +2559,7 @@ foodOv.addEventListener('click', e=>{ if(e.target===foodOv) closeFood(); });
 foodOv.querySelector('.cartgo').onclick=commitCart;
 foodOv.querySelector('.freebtn').onclick=()=>showFree();   // nicht direkt: das Klick-Ereignis waere sonst der Barcode
 foodOv.querySelector('.scanbtn').onclick=openScan;
-{ const _amt=$('#addMealType'); if(_amt) _amt.onclick=async()=>{ const nm=prompt('Name der neuen Mahlzeit (z. B. Pre-Workout)'); if(!nm||!nm.trim()) return; const name=nm.trim(); if(!db.mealTypes.includes(name)) db.mealTypes.push(name); await Store.save(db); renderMeals(); }; }
+{ const _amt=$('#addMealType'); if(_amt) _amt.onclick=async()=>{ const nm=await askText('Name der neuen Mahlzeit', '', 'z. B. Pre-Workout'); if(!nm||!nm.trim()) return; const name=nm.trim(); if(!db.mealTypes.includes(name)) db.mealTypes.push(name); await Store.save(db); renderMeals(); }; }
 function openFood(){
   foodCart=[];
   invalidateFoodIdx(); lastLocal=null; curQuery='';
@@ -2739,11 +2750,26 @@ function showBarcodeMiss(code){
   ff.querySelector('.missback').onclick=showList;
   ff.querySelector('.missscan').onclick=openScan;
 }
+// Kein Netz ist etwas anderes als "gibt es nicht" — sonst legt man Produkte
+// von Hand an, die laengst in der Datenbank stehen.
+function showBarcodeOffline(code){
+  showPane('free');
+  const ff=foodOv.querySelector('.freeform');
+  ff.innerHTML='<div class="missbox"><div class="miss-t">Keine Verbindung</div><div class="miss-s">Die Produktdatenbank ist gerade nicht erreichbar. Ob es das Produkt gibt, ist deshalb noch offen.</div><div class="miss-code">'+esc(code)+'</div></div>'
+    +'<button class="missretry" style="width:100%;margin-top:14px">Nochmal versuchen</button>'
+    +'<button class="link missnew" style="width:100%;margin-top:10px;text-align:center">Selbst eintragen &amp; merken</button>'
+    +'<button class="link missback" style="width:100%;text-align:center">Zurück zur Suche</button>';
+  ff.querySelector('.missretry').onclick=()=>handleCode(code);
+  ff.querySelector('.missnew').onclick=()=>showFree(code);
+  ff.querySelector('.missback').onclick=showList;
+}
 async function handleCode(code){
   stopScan(); scanOv.style.display='none';
   let p = customToProd(code);
-  if(!p){ toast('Suche Produkt…'); try{ p=await offBarcode(code); }catch(e){} }
+  let offline = false;
+  if(!p){ toast('Suche Produkt…'); try{ p=await offBarcode(code); }catch(e){ offline = true; } }
   foodOv.style.display='flex';
+  if(offline){ showBarcodeOffline(code); return; }
   if(!p){ showBarcodeMiss(code); return; }
   showProdDetail(p);
 }
@@ -2801,6 +2827,7 @@ const _bcb=$('#barcodeBtn'); if(_bcb) _bcb.onclick=openScan;
    ------------------------------------------------------------------------ */
 let atEx = 0;                       // Index der aktuellen Übung
 let restEndAt = null, restTickTimer = null;
+let atOpenedAt = 0;
 let audioCtx = null, beepDone = true;
 
 function atBlocks(){ return $$('#blocks .block'); }
@@ -2896,14 +2923,17 @@ function openAT(){
   const off = atBlocks().findIndex(b => atRows(b).some(r => r.dataset.done !== '1'));
   if(off >= 0) atEx = off;
   trainOv.style.display = 'flex';
+  atOpenedAt = Date.now();
   renderAT();
   renderResumeBar();
 }
-function closeAT(){ trainOv.style.display='none'; stopRest(); updateBlockSummaries(); renderResumeBar(); }
+// Schliessen heisst nur wegklappen: die Pause laeuft weiter und steht in der
+// Fortsetzen-Leiste. Beendet wird sie beim Speichern oder Abbrechen (endSession).
+function closeAT(){ trainOv.style.display='none'; updateBlockSummaries(); renderResumeBar(); }
 
 function renderAT(){
   const bs = atBlocks();
-  if(!bs.length){ closeAT(); return; }
+  if(!bs.length){ stopRest(); closeAT(); return; }
   atEx = Math.max(0, Math.min(atEx, bs.length-1));
   const b = bs[atEx];
   const ex = atName(b);
@@ -3134,12 +3164,37 @@ async function startTraining(){
 function sessionOpen(){
   return atAllRows().length > 0 && (atDoneCount() > 0 || unsavedSets() > 0);
 }
+/* --- Bildschirm anlassen, solange trainiert wird. Bei gesperrtem Handy haelt iOS
+       die App an, dann kaeme auch kein Pausensignal. Nach 15 Minuten ohne Satz
+       wird freigegeben, damit eine vergessene Einheit nicht den Akku leert.
+       Das System gibt die Sperre beim Verlassen der App selbst frei; der
+       Sekundentakt der Leiste holt sie danach zurueck. --- */
+const WAKE_IDLE_MS = 15*60000;
+let wakeLock = null, wakeBusy = false, wakeRetryAt = 0;
+function wakeWanted(){
+  const zuletzt = Math.max(trainState.lastSetAt||0, atOpenedAt);
+  return !document.hidden && Date.now()-zuletzt < WAKE_IDLE_MS
+    && (trainOv.style.display!=='none' || !!restEndAt || (!activeMode() && !!trainState.startAt));
+}
+async function syncWake(){
+  if(wakeBusy || !navigator.wakeLock) return;
+  const will = wakeWanted(), hat = !!wakeLock && !wakeLock.released;
+  if(will===hat || (will && Date.now()<wakeRetryAt)) return;
+  wakeBusy = true;
+  try{
+    if(will) wakeLock = await navigator.wakeLock.request('screen');
+    else { const w=wakeLock; wakeLock=null; await w.release(); }
+  }catch(e){ wakeLock=null; wakeRetryAt = Date.now()+30000; }   // z. B. Stromsparmodus
+  finally{ wakeBusy = false; }
+}
 function renderResumeBar(){
   if(!atReady) return;
+  syncWake();
   const bar=$('#resumeBar'); if(!bar) return;
   const imTraining = $('#v-log') && $('#v-log').classList.contains('on');
   const overlayOffen = trainOv && trainOv.style.display !== 'none';
-  const zeigen = sessionOpen() && !imTraining && !overlayOffen;
+  // Im Training-Tab nur waehrend einer Pause, sonst steht dort schon der grosse Knopf
+  const zeigen = sessionOpen() && (!imTraining || !!restEndAt) && !overlayOffen;
   bar.style.display = zeigen ? 'flex' : 'none';
   if(!zeigen) return;
   bar.querySelector('.rb-t').textContent = 'Training läuft · ' + atDoneCount() + '/' + atAllRows().length + ' Sätze';
@@ -3220,10 +3275,10 @@ function renderGoals(){
 }
 const _goalEdit = $('#goalEdit');
 if(_goalEdit) _goalEdit.onclick = async ()=>{
-  const s = prompt('Ziel: Gym-Einheiten pro Woche', db.goals.sessions);
+  const s = await askText('Ziel: Gym-Einheiten pro Woche', db.goals.sessions, '', {mode:'numeric'});
   if(s===null) return;
   const sn = parseInt(s,10);
-  const m = prompt('Ziel: Sätze pro Muskelgruppe (7 Tage)', db.goals.setsPerMuscle);
+  const m = await askText('Ziel: Sätze pro Muskelgruppe (7 Tage)', db.goals.setsPerMuscle, '', {mode:'numeric'});
   if(m===null) return;
   const mn = parseInt(m,10);
   if(isFinite(sn) && sn>0) db.goals.sessions = sn;
@@ -3900,7 +3955,7 @@ const _nutriEdit=$('#nutriEdit');
 if(_nutriEdit) _nutriEdit.onclick=async()=>{
   const g=db.goals||{};
   const cur = g.proteinPerKg!=null ? (String(g.proteinPerKg).replace('.',',')+'/kg') : (g.proteinTarget||'');
-  const p=prompt('Protein-Ziel\n\nEntweder feste Gramm pro Tag (z. B. 165)\noder pro Kilo Koerpergewicht (z. B. 2,0/kg) —\ndas wandert beim Ab- oder Zunehmen automatisch mit.', cur);
+  const p=await askText('Protein-Ziel', cur, '', {hint:'Feste Gramm pro Tag (z. B. 165)\noder pro Kilo Körpergewicht (z. B. 2,0/kg) — das wandert beim Ab- oder Zunehmen automatisch mit.'});
   if(p===null) return;
   const t=String(p).trim().toLowerCase().replace(',','.');
   if(/kg\s*$/.test(t)){
@@ -4012,7 +4067,11 @@ function renderCalDay(map){
   }
   html += `</div>`;
   $('#calDayBody').innerHTML = html;
-  $$('#calDayBody [data-cedit]').forEach(btn=>btn.onclick=()=>editSession(btn.dataset.cedit));
+  $$('#calDayBody [data-cedit]').forEach(btn=>btn.onclick=()=>{
+    editSession(btn.dataset.cedit);
+    // Offen lassen, wenn die Rueckfrage verneint wurde
+    if(editingSession===btn.dataset.cedit) calOv.style.display='none';
+  });
   $$('#calDayBody [data-crename]').forEach(btn=>btn.onclick=()=>renameSession(btn.dataset.crename));
   $$('#calDayBody [data-cmove]').forEach(btn=>btn.onclick=()=>moveSession(btn.dataset.cmove));
 }
@@ -4083,26 +4142,53 @@ function _foldName(s){ return String(s||'').toLowerCase().normalize('NFD').repla
     const ch=t.querySelector('.histchev'); if(ch) ch.textContent = auf ? '▾' : '▴';
   };
 }
-/* ---- Eingabe-Dialog (statt prompt – zuverlässig in iOS-PWA) ---- */
+/* ---- Eingabe-Dialog (statt prompt – zuverlässig in iOS-PWA) ----
+   askText liefert den Text oder null bei Abbruch. opt: {hint, mode} mit
+   mode = inputmode der Tastatur (decimal/numeric). */
 const askOv=document.createElement('div'); askOv.className='pickov'; askOv.style.display='none';
 askOv.innerHTML=`<div class="picksheet">
   <div class="foodtitle asktitle"></div>
+  <p class="hint askhint" style="margin:0 0 10px;white-space:pre-line"></p>
   <input class="askinput" type="text">
   <div class="row" style="margin-top:14px"><button class="ghost askcancel">Abbrechen</button><button class="askok">Übernehmen</button></div>
 </div>`;
 root.appendChild(askOv);
 let _askRes=null;
 function _askClose(val){ askOv.style.display='none'; const r=_askRes; _askRes=null; if(r) r(val); }
-function askText(title, value, placeholder){
+function askText(title, value, placeholder, opt={}){
   return new Promise(res=>{
     _askRes=res;
     askOv.querySelector('.asktitle').textContent=title||'';
     const inp=askOv.querySelector('.askinput');
-    inp.value=value||''; inp.placeholder=placeholder||'';
+    inp.value=value==null?'':value; inp.placeholder=placeholder||'';
+    inp.inputMode=opt.mode||'text';
+    const h=askOv.querySelector('.askhint'); h.textContent=opt.hint||''; h.style.display=opt.hint?'block':'none';
     askOv.style.display='flex';
-    setTimeout(()=>{ try{ inp.focus(); inp.select(); }catch(e){} },60);
+    // Sofort fokussieren: iOS oeffnet die Tastatur nur direkt im Tipp
+    try{ inp.focus(); inp.select(); }catch(e){}
   });
 }
+// Auswahl aus einer Liste. Liefert den Index oder null bei Abbruch.
+const choiceOv=document.createElement('div'); choiceOv.className='pickov'; choiceOv.style.display='none';
+choiceOv.innerHTML=`<div class="picksheet">
+  <div class="foodtitle choicetitle"></div>
+  <div class="picklist choicelist"></div>
+  <button class="link choicecancel" style="width:100%;margin-top:10px;text-align:center">Abbrechen</button>
+</div>`;
+root.appendChild(choiceOv);
+let _choiceRes=null;
+function _choiceClose(val){ choiceOv.style.display='none'; const r=_choiceRes; _choiceRes=null; if(r) r(val); }
+function askChoice(title, labels){
+  return new Promise(res=>{
+    _choiceRes=res;
+    choiceOv.querySelector('.choicetitle').textContent=title;
+    choiceOv.querySelector('.choicelist').innerHTML=labels.map((l,i)=>'<button class="pickitem" data-choice="'+i+'">'+esc(l)+'</button>').join('');
+    choiceOv.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>_choiceClose(+b.dataset.choice));
+    choiceOv.style.display='flex';
+  });
+}
+choiceOv.querySelector('.choicecancel').onclick=()=>_choiceClose(null);
+choiceOv.addEventListener('click',e=>{ if(e.target===choiceOv) _choiceClose(null); });
 askOv.querySelector('.askcancel').onclick=()=>_askClose(null);
 askOv.querySelector('.askok').onclick=()=>_askClose(askOv.querySelector('.askinput').value);
 askOv.addEventListener('click',e=>{ if(e.target===askOv) _askClose(null); });

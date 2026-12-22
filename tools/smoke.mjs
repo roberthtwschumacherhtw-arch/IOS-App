@@ -1,7 +1,7 @@
 // Boot-/Smoke-Test: rendert die App in echtem Chrome (headless) via DevTools-Protokoll.
 //   node tools/smoke.mjs          → Quelle (logbuch.js ueber harness.html)
 //   node tools/smoke.mjs bundle   → ausgelieferte index.html
-// Zusatz teil1 / teil2 startet nur eine Haelfte. Die Haelften sind unabhaengig
+// Zusatz teil1 / teil2 / teil3 startet nur diesen Teil. Die Teile sind unabhaengig
 // (eigene Ports, eigenes Profil) und duerfen gleichzeitig laufen.
 // Keine npm-Abhängigkeit — nutzt Node's native WebSocket + fetch.
 import http from 'http';
@@ -14,7 +14,8 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 const PAGE = process.argv.includes('bundle') ? '/index.html' : '/tools/harness.html';
-const TEIL1 = !process.argv.includes('teil2'), TEIL2 = !process.argv.includes('teil1');
+const nur = process.argv.find(a => /^teil[123]$/.test(a));
+const TEIL1 = !nur || nur==='teil1', TEIL2 = !nur || nur==='teil2', TEIL3 = !nur || nur==='teil3';
 console.log('Seite:', PAGE);
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 let PORT = 0, DBG = 0;   // vom System vergeben, damit mehrere Laeufe parallel gehen
@@ -216,6 +217,60 @@ async function run(){
   r = await step(`window.XLSX={read:()=>({SheetNames:['a'],Sheets:{a:{}}}),utils:{sheet_to_json:()=>[['Datum','Gewicht','kcal'],[45992,80.5,2400],[45993.5,'80,7',2300]]}};
     await q('#csvFile').onchange({target:{files:[new File(['x'],'a.xlsx')]}}); await q('#csvGo').onclick(); return dbNow().body;`);
   check('7 Excel-Datum und Kommazahl', r?.length===2 && r[0].date==='2025-12-01' && r[0].weight===80.5 && r[1].date==='2025-12-02' && r[1].weight===80.7 && r[1].kcal===2300, r);
+  }
+  if(TEIL3){
+  // 8) Pause laeuft weiter, Bildschirm bleibt an
+  const START = `let an=0, aus=0; Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async()=>{an++; return {released:false,addEventListener(){},release:async()=>{aus++;}};}}});
+    q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100); q('.at-w').value='80'; q('.at-r').value='8'; q('.at-ok').click(); await sl(50);
+    const bar=()=>q('#resumeBar').style.display!=='none' && q('.rb-r').style.display!=='none' && /^\\d+:\\d\\d$/.test(q('.rb-r').textContent);`;
+  await load(PLAN);
+  r = await step(`${START} q('.atclose').click(); const imTraining=bar(); qa('nav button').find(b=>b.dataset.v==='body').click(); const sonst=bar();
+    q('.rb-go').click(); await sl(50); return {imTraining, sonst, overlay:q('.atrest').style.display, an};`);
+  check('8 Pause läuft nach dem Schließen sichtbar weiter', r?.imTraining && r.sonst && r.overlay==='block', r);
+  check('8 Bildschirm bleibt im Training an', r?.an===1, r);
+  await load(PLAN);
+  r = await step(`${START} await sl(800); q('.atsave').click(); await sl(1200); return {n:dbNow().workouts.length, rest:q('.atrest').style.display, bar:q('#resumeBar').style.display, an, aus};`);
+  check('8 Speichern beendet Pause und gibt den Bildschirm frei', r?.n===1 && r.rest==='none' && r.bar==='none' && r.an===1 && r.aus===1, r);
+
+  // 9) Scanner: kein Netz ist etwas anderes als unbekannt
+  await load({ workouts:[], body:[] });
+  r = await step(`const scan=async f=>{ window.fetch=f; q('.scancode').value='4000000000009'; q('.scango').click(); await sl(1700); return {t:q('.freeform').textContent, nochmal:!!q('.missretry'), detail:q('.proddetail').textContent}; };
+    const J=(s,o)=>async()=>new Response(JSON.stringify(o),{status:s});
+    const offline=await scan(async()=>{throw new TypeError('Failed to fetch');});
+    window.fetch=J(200,{status:1,product:{code:'1',product_name:'Keks',nutriments:{'energy-kcal_100g':480}}});
+    q('.missretry')?.click(); await sl(300); const danach=q('.proddetail').textContent;
+    let n=0; const fehlt=await scan(async()=>{n++; return new Response(JSON.stringify({status:0}),{status:404});});
+    return {offline, danach, fehlt, n};`);
+  check('9 Ohne Netz: "Keine Verbindung" mit Nochmal', /Keine Verbindung/.test(r?.offline?.t) && r.offline.nochmal && /Keks/.test(r.danach), r);
+  check('9 Unbekanntes Produkt: klare Meldung, nur eine Anfrage', /Kein Produkt gefunden/.test(r?.fehlt?.t) && !r.fehlt.nochmal && r.n===1, r);
+
+  // 10) Kalender macht dem Bearbeiten Platz
+  const heute = new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  const MIT = { workouts:[{id:'w1',sessionId:'s1',date:heute,exercise:'Latzug',sets:[{w:50,r:10}],note:null,day:null}], splits:PLAN.splits,
+    body:[{date:heute,kcal:100,protein:1,meals:[{id:'m1',name:'Snack',pname:'Keks',text:'Keks — 100 g',kcal:100,protein:1,k100:100,p100:1,g:100}]}] };
+  await load(MIT);
+  r = await step(`q('#today').click(); q('[data-cedit]').click(); await sl(50); return {kal:q('.calov').style.display, tab:q('#v-log').classList.contains('on'), n:qa('#blocks .block').length};`);
+  check('10 Kalender schließt beim Bearbeiten', r?.kal==='none' && r.tab && r.n===1, r);
+
+  // 11) Kein iPhone-Zoom: alle Felder mindestens 16 px
+  await load({ ...MIT, nutrition:{mode:'manual'} });
+  r = await step(`q('#wlist [data-edit]').click(); q('#measEdit').click(); q('#foodOv .freebtn').click(); await sl(80);
+    return qa('input,select,textarea').filter(i=>i.type!=='file' && parseFloat(getComputedStyle(i).fontSize)<16).map(i=>(i.id||i.className)+' '+getComputedStyle(i).fontSize);`);
+  check('11 Alle Eingabefelder haben mindestens 16 px', Array.isArray(r) && r.length===0, r);
+
+  // 12) Eigene Dialoge statt Browser-Fenster
+  await load(MIT);
+  r = await step(`let alt=0; window.prompt=()=>{alt++; return null;}; const out={};
+    const frag=async(btn,wert)=>{ btn.click(); await sl(30); const offen=q('.askinput').closest('.pickov').style.display==='flex'; if(offen){ q('.askinput').value=wert; q('.askok').click(); await sl(80); } return offen; };
+    out.menge=(qa('#mealList [data-collapse]').find(b=>b.dataset.collapse==='Snack').click(), await frag(q('[data-medit]'),'50')) && dbNow().body[0].kcal;
+    out.split=await frag(q('#addSplit'),'Neu') && dbNow().splits.length;
+    out.protein=await frag(q('#nutriEdit'),'2,0/kg') && dbNow().goals.proteinPerKg;
+    q('#wlist [data-assign]').click(); await sl(30); const w=qa('[data-choice]').find(b=>/Push/.test(b.textContent)); if(w){ w.click(); await sl(80); } out.tag=dbNow().workouts[0].day;
+    q('#today').click(); out.datum=await frag(q('[data-cmove]'),'05.01.2026') && dbNow().workouts[0].date; q('.calclose').click();
+    q('#goalEdit').click(); await sl(30); q('.askinput').value='4'; q('.askok').click(); await sl(80); q('.askinput').value='12'; q('.askok').click(); await sl(80); out.ziele=dbNow().goals.sessions+'/'+dbNow().goals.setsPerMuscle;
+    q('#addSplit').click(); await sl(30); q('.askcancel').click(); await sl(50); out.abbruch=dbNow().splits.length;
+    return {...out, alt};`);
+  check('12 Eingaben laufen über den eigenen Dialog', r && r.menge===50 && r.split===2 && r.protein===2 && r.tag==='Push' && r.datum==='2026-01-05' && r.ziele==='4/12' && r.abbruch===2 && r.alt===0, r);
   }
   check('Keine JS-Fehler in den Regressionstests', errors.length === 0, errors);
 
