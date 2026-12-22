@@ -5,6 +5,8 @@ const DUNKEL = `  --bg:#1C0D25;
   --field:#432A50;
   --line:#543A62;
   --grid:#4B3158;
+  --spur:#311B3D;
+  --wahl:#6A4E79;
 
   --ink:#FAF3FD;
   --ink-60:#CDB8DA;
@@ -45,6 +47,7 @@ const PALETTE_CSS = `
                 --ink-30  Tertiärtext, inaktive Icons
    Akzent       --accent     Knöpfe und Auswahl
                 --on-accent  Text auf Akzentflächen
+                --spur --wahl  Umschalter: Schiene und gewählter Knopf
                 --blue       Gewicht und Wasser im Diagramm
                 --sonne      Zitronengelb für das Wichtigste, Text: --auf-sonne
    Status       --teal    positiv    --ochre  Warnung
@@ -72,7 +75,9 @@ const PALETTE_CSS = `
   --ink-30:#6B5277;
 
   --accent:#2B1236;
-  --on-accent:#FFD12E;
+  --on-accent:#FFFFFF;
+  --spur:#DCCDE5;
+  --wahl:#FFFFFF;
   --blue:#4A5CC0;
   --sonne:#FFD12E;
   --auf-sonne:#2B1236;
@@ -89,7 +94,7 @@ const PALETTE_CSS = `
   --fiber:#4E8F2F;
   --salt:#B0457A;
 
-  --r:28px;
+  --r:22px;
   --ri:20px;
   --tap:44px;
   --sans:"Bricolage Grotesque",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
@@ -157,7 +162,6 @@ ul.list li:first-child{border-top:0}
 .cal-sec-t{font-weight:600;margin-bottom:4px}
 .cal-sec .li-s{margin-top:3px}
 
-nav button[aria-current=page]{color:var(--accent);font-weight:700}
 .view{display:none}.view.on{display:block}
 svg.chart{display:block;width:100%;height:auto;overflow:visible}
 .empty{text-align:center;padding:24px 0;font-family:var(--mono)}
@@ -165,7 +169,6 @@ svg.chart{display:block;width:100%;height:auto;overflow:visible}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
-/* Navigation unten, siehe auch "schwebende Pille" */
 nav .inner{display:flex;max-width:580px;margin:0 auto}
 
 /* Auf iOS schrumpft bei offener Tastatur nur der visuelle Viewport — position:fixed
@@ -201,7 +204,7 @@ nav .inner{display:flex;max-width:580px;margin:0 auto}
 .scanvid{width:100%;height:100%;object-fit:cover}
 .prodcalc{font-family:var(--mono);font-size:15px}
 .prodcalc b{font-size:20px}
-.head-right{display:flex;align-items:center;gap:8px}
+.head-right{display:flex;align-items:center}
 .calov .picksheet{max-height:94%;overflow-y:auto}
 .seg{display:flex;margin-bottom:10px}
 .seg button{flex:1;border:0;cursor:pointer}
@@ -291,7 +294,7 @@ ul.list li.exgrp-head:first-child{border-top:0}
 .mbar-top span:first-child{font-weight:600}
 .mbar-v{font-family:var(--mono);color:var(--ink-60)}
 .mbar-track{overflow:hidden}
-.mbar-track i{display:block;height:100%;background:var(--accent)}
+.mbar-track i{display:block;height:100%;background:var(--vol)}
 .macrolegend .ml{display:flex;align-items:center;gap:8px;margin-bottom:9px}
 .macrolegend .ml:last-child{margin-bottom:0}
 .macrolegend .ml span{font-family:var(--mono);margin-left:auto;font-size:14px;color:var(--ink-60);padding-left:6px}
@@ -321,8 +324,9 @@ ul.list li.exgrp-head:first-child{border-top:0}
 .meals-head{display:flex;align-items:center;justify-content:space-between}
 .meals-head .t{font:650 15px var(--sans)}
 .meals-head .k{font-family:var(--mono)}
+.meals .row button,#v-data .row button{padding:12px 6px;font-size:14px}
 .card.meals .list{margin:0;padding:0;list-style:none}
-.mealgrp-add{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:99px;background:var(--accent);color:var(--on-accent);line-height:1;padding:0;flex:none}
+.mealgrp-add{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:99px;background:var(--field);color:var(--ink);line-height:1;padding:0;flex:none}
 
 .toast{z-index:95}
 
@@ -352,7 +356,7 @@ ul.list li.exgrp-head:first-child{border-top:0}
 
 /* --- Listen und Auswahl --- */
 .pickitem{padding:13px 4px;min-height:52px}
-.improw{padding:13px 0}
+.improw{padding:2px 0 0}
 
 /* --- Mahlzeiten --- */
 .mealgrp-toggle{min-height:var(--tap);padding:2px 0}
@@ -486,7 +490,7 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
 .atnow-in .atf{flex:1}
 .atnow-in .atf-l span{margin:0}
 .atnow-in .atf-l .hilfe::after{inset:-16px -12px -6px}
-.anfang{font:400 13px/1.5 var(--sans);color:var(--ink-60);margin-top:6px}
+.atwrap .anfang{font:400 13px/1.5 var(--sans);color:var(--ink-60);margin-top:6px}
 ::placeholder{color:var(--ink-30);opacity:1}
 .cardhead > h2{margin:0;font:650 15px/1.25 var(--sans);letter-spacing:-.01em}
 /* Trefferflaechen */
@@ -527,7 +531,8 @@ button.atset{width:100%;color:var(--ink);text-align:left;font-weight:400;letter-
    Legt Form und Schriftgrößen aller Bausteine fest.
    =================================================================== */
 :host{font-size:16px;line-height:1.35;font-variant-numeric:tabular-nums;
-  padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  --nav-u:max(4px,min(env(safe-area-inset-bottom),max(16px,env(safe-area-inset-bottom) - 14px)));--nav-h:calc(51px + var(--nav-u));
+  padding-bottom:calc(var(--nav-h) + 16px)}
 .wrap{padding:0 12px}
 .ic{width:20px;height:20px;flex:none;display:inline-block;vertical-align:-4px}
 /* Browser-eigene Zeichen (Datumsfeld, Rollbalken) folgen dem Modus */
@@ -536,28 +541,27 @@ button.atset{width:100%;color:var(--ink);text-align:left;font-weight:400;letter-
 ::selection{background:var(--sonne);color:var(--auf-sonne)}
 
 /* --- Flächen mit eigener Farbwelt: Token lokal umgesetzt --- */
-.held{--card:#FFD12E;--ink:#2B1236;--platz:#DDAE0C;--blatt:#2B1236;--neutral:#7A4B8E}
-.gew{--bg:#2B1236;--card:#2B1236;--field:#43274F;--line:#573A65;--grid:#4A2D57;--ink:#FFFFFF;--ink-60:#DCCAE6;--ink-30:#CDB8DA;
-  --blue:#FFD12E;--accent:#FFD12E;--on-accent:#2B1236;--teal:#8BE3AC;--ochre:#FFB04A}
+.held{--card:#FFD12E;--ink:#2B1236;--platz:#DDAE0C;--blatt:#2B1236;--neutral:#7A4B8E;--teal:#0E5429;--ochre:#6B3300}
 @media (prefers-color-scheme:dark){
-  :host([theme="auto"]) .held{--card:#4A2A5B;--ink:#FFE27A;--platz:#6B4480;--blatt:#FFE27A;--neutral:#C9A6DC}
-  :host([theme="auto"]) .gew{--bg:#C6F08A;--card:#C6F08A;--field:#B1DE72;--line:#94C254;--grid:#A9D66A;--ink:#1D3108;--ink-60:#2B460F;--ink-30:#33500F;
-    --blue:#23410A;--accent:#23410A;--on-accent:#C6F08A;--teal:#23410A;--ochre:#6B3300}
+  :host([theme="auto"]) .held{--card:#4A2A5B;--ink:#FFE27A;--platz:#6B4480;--blatt:#FFE27A;--neutral:#C9A6DC;--teal:#5FD08B;--ochre:#FFB04A}
 }
-:host([theme="dark"]) .held{--card:#4A2A5B;--ink:#FFE27A;--platz:#6B4480;--blatt:#FFE27A;--neutral:#C9A6DC}
-:host([theme="dark"]) .gew{--bg:#C6F08A;--card:#C6F08A;--field:#B1DE72;--line:#94C254;--grid:#A9D66A;--ink:#1D3108;--ink-60:#2B460F;--ink-30:#33500F;
-  --blue:#23410A;--accent:#23410A;--on-accent:#C6F08A;--teal:#23410A;--ochre:#6B3300}
+:host([theme="dark"]) .held{--card:#4A2A5B;--ink:#FFE27A;--platz:#6B4480;--blatt:#FFE27A;--neutral:#C9A6DC;--teal:#5FD08B;--ochre:#FFB04A}
 
 /* --- Kopfzeile --- */
-header{position:sticky;top:0;z-index:20;background:var(--bg);border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:calc(16px + env(safe-area-inset-top)) 22px 12px}
-h1{margin:0;cursor:pointer;white-space:nowrap;font:800 30px/1 var(--sans);letter-spacing:-.03em}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:calc(8px + env(safe-area-inset-top)) 12px 6px 18px}
+h1{margin:0;cursor:pointer;white-space:nowrap;font:800 26px/1 var(--sans);letter-spacing:-.03em}
 h1::before{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:1px;content:none}
 /* --- Karten und Überschriften --- */
-.card,.card.compact,.card.meals,.profcard{background:var(--card);color:var(--ink);border:0;border-radius:var(--r);box-shadow:none;padding:22px 20px;margin:10px 0}
+.card,.card.compact,.card.meals,.profcard{background:var(--card);color:var(--ink);border:0;border-radius:var(--r);box-shadow:none;padding:20px 18px;margin:10px 0}
 .view > .card:first-child,.ansub > .card:first-child{margin-top:0}
-.card > h2,.cardhead > h2,.cardhead:has(> .hilfe) > h2,.mac-t,.meals-head .t{font:800 22px/1.15 var(--sans);letter-spacing:-.02em;color:var(--ink)}
+.card > h2,.cardhead > h2,.cardhead:has(> .hilfe) > h2,#waterCard h2,.mac-t,.meals-head .t{font:800 20px/1.2 var(--sans);letter-spacing:-.02em;color:var(--ink)}
 .card > h2,.card.compact > h2,.profcard > h2{margin:0 0 14px}
-.cardhead,.mac-head{margin:0 0 14px;min-height:32px}
+.card > h2:has(+ ul.list){margin-bottom:4px}
+.cardhead,.mac-head{margin:0 0 14px}
+.cardhead > button:not(.hilfe),.mac-head > button{margin-top:-11px;margin-bottom:-11px}
+.cardhead:has(> button:not(.link,.hilfe)),.mac-head{margin-bottom:24px}
+/* Zeilen bringen unten eigenen Abstand mit */
+.card > ul.list:last-child,#wlist:has(+ [style*="none"]){margin-bottom:-10px}
 .meals-head{padding:0 0 4px}
 .meals-head .k{font-size:15px;color:var(--ink-60)}
 #ringCard{margin-top:0}
@@ -567,7 +571,7 @@ h1::before{display:inline-block;width:8px;height:8px;border-radius:50%;backgroun
 .pickgrp,.cart-h,.atnow-l,.atrest-l,.atcount,label.f,.phaselab,.proflab,.cal-dow,.atnow-in span,.pr{font-family:var(--sans);font-weight:600;font-size:14px;line-height:1.2;letter-spacing:0;text-transform:none;color:var(--ink-60)}
 .pickgrp{color:var(--ink);font-weight:800;font-size:16px}
 .proflab,.phaselab{color:var(--ink);font-size:16px}
-.pr{display:inline-block;background:var(--sonne);color:var(--auf-sonne);border-radius:99px;padding:2px 9px;font-weight:800}
+.pr{display:inline-block;background:var(--field);color:var(--ink);border-radius:99px;padding:3px 10px}
 /* --- Knöpfe --- */
 button{cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);border-radius:99px;font-weight:800;letter-spacing:0;min-height:48px;padding:12px 20px;line-height:1.2}
 button.ghost{background:var(--field);border-color:transparent;color:var(--ink);font-weight:600}
@@ -596,11 +600,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);bo
 .profunit{font-size:15px;color:var(--ink-60)}
 
 /* --- Umschalter --- */
-.seg,.sw-f .seg{background:var(--card);border:0;border-radius:99px;padding:5px;gap:2px;overflow:visible}
+.seg,.sw-f .seg{background:var(--spur);border:0;border-radius:99px;padding:5px;gap:2px;overflow:visible}
 .card .seg,.picksheet .seg,.phaseseg,.sw-f .seg{background:var(--field);border:0;padding:4px}
 .seg button,.sw-f .seg button,.phaseseg button{background:none;border-radius:99px;color:var(--ink-60);font:600 15px/1.1 var(--sans);min-height:44px;padding:0 12px}
 .phaserow .phaseseg button{flex:1;font-size:15px;padding:0 6px}
-.seg button[aria-pressed="true"],.phaseseg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:800}
+.seg button[aria-pressed="true"],.phaseseg button[aria-pressed="true"]{background:var(--wahl);color:var(--ink);font-weight:800}
 .profrow{margin-bottom:12px;gap:8px}
 
 /* --- Startseite: Obstkiste --- */
@@ -625,19 +629,21 @@ button.gefahr{background:var(--signal);border-color:var(--signal);color:var(--ca
 .kiste{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin:20px 0 12px}
 .kiste svg{display:block;width:100%}
 .held-s{font-weight:600;font-size:14px}
-/* --- Startseite: Makro-Säulen --- */
-.mak{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.saeule{height:104px;border-radius:20px;background:var(--field);display:flex;align-items:flex-end;overflow:hidden;margin-bottom:10px}
-.saeule i{display:block;width:100%;border-radius:20px;transition:height .45s cubic-bezier(.16,1,.3,1)}
+/* --- Startseite: Makros --- */
+.mak{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.saeule{height:10px;border-radius:99px;background:var(--field);overflow:hidden;margin:8px 0}
+.saeule i{display:block;height:100%;border-radius:99px;transition:width .45s cubic-bezier(.16,1,.3,1)}
 .mak b{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
-.mak-s{font-size:14px;line-height:1.3;color:var(--ink-60);margin-top:2px;hyphens:manual}
+.mak-n{font-size:13px;line-height:1.3;font-weight:600;margin-bottom:2px}
+.mak-s{font-size:14px;line-height:1.3;color:var(--ink-60)}
 .mak-m{color:var(--ink);font-weight:800}
 .tmeta,.tbasis{font-size:13px;color:var(--ink-60);text-align:left}
 .extra{border:0;margin:0;padding-top:6px}
 .bar-top,.mbar-top{font-size:15px;align-items:center;margin-bottom:6px}
-.track,.track.sm,.goal-bar,.card.compact .goal-bar,.mbar-track,.atbar{height:18px;border-radius:99px;background:var(--field)}
+.track,.track.sm,.goal-bar,.card.compact .goal-bar,.mbar-track,.atbar{height:10px;border-radius:99px;background:var(--field)}
 .track i,.goal-bar i,.mbar-track i,.atbar i{border-radius:99px}
 /* --- Startseite: Gewicht --- */
+.wcard{--blue:var(--ink)}
 .wcard .wadd{position:static;width:auto;height:auto;min-height:44px;padding:0 18px;background:var(--accent);color:var(--on-accent);font:800 15px/1 var(--sans)}
 .w-zeile{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .w-big{font-size:46px;font-weight:800;letter-spacing:-.03em;line-height:1}
@@ -662,16 +668,24 @@ button.gefahr{background:var(--signal);border-color:var(--signal);color:var(--ca
 .dh-v{font-size:16px;color:var(--ink)}
 .dh-s{font-size:14px;color:var(--ink-60)}
 
-/* --- Navigation: schwebende Pille --- */
-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;padding:0 12px max(12px,env(safe-area-inset-bottom))}
-nav .inner{pointer-events:auto;background:var(--card);border-radius:99px;padding:6px;box-shadow:0 0 0 4px var(--bg),0 8px 28px 4px rgba(43,18,54,.25)}
-nav button{display:flex;flex-direction:column;align-items:center;background:none;border:0;cursor:pointer;text-transform:none;flex:1 1 auto;min-width:0;min-height:60px;padding:6px 5px;gap:3px;border-radius:99px;color:var(--ink-60);font:600 12px/1.1 var(--sans);letter-spacing:-.01em}
-nav button svg{display:block;width:24px;height:24px}
-nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent);font-weight:600}
-.toast{background:var(--ink);color:var(--bg);font:600 15px/1.35 var(--sans);border-radius:24px;padding:13px 20px;bottom:calc(98px + env(safe-area-inset-bottom));box-shadow:0 8px 28px rgba(43,18,54,.28)}
+/* --- Navigation: flache Leiste, fest am unteren Rand --- */
+/* Die Flaeche reicht hinter den Home-Strich. Er liegt in den unteren 13 px,
+   deshalb darf der Inhalt tiefer sitzen als der volle Sicherheitsabstand. */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right) var(--nav-u) env(safe-area-inset-left)}
+/* Zieht iOS die Seite ueber den Rand, bleibt darunter die Leistenfarbe */
+nav::after{content:"";position:absolute;left:0;right:0;top:100%;height:100px;background:inherit}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;background:none;border:0;border-radius:0;flex:1 1 0;min-width:0;min-height:50px;padding:6px 2px 2px;gap:3px;color:var(--ink-60);font:600 12px/1.1 var(--sans);letter-spacing:-.01em}
+nav button svg{display:block;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current="page"]{color:var(--accent);font-weight:800}
+nav button[aria-current="page"] svg{fill:currentColor}
+nav button:focus-visible{outline-offset:-3px}
+:host([tastatur]) nav,:host([tastatur]) .resumebar{visibility:hidden}
+/* Laeuft ein Training, liegt dessen Leiste ueber der Navigation: Platz am Seitenende */
+main:has(~ .resumebar:not([style*="none"])){padding-bottom:68px}
+.toast{background:var(--ink);color:var(--bg);font:600 15px/1.35 var(--sans);border-radius:24px;padding:13px 20px;bottom:calc(var(--nav-h) + 12px)}
 .toast.oben{top:calc(12px + env(safe-area-inset-top));bottom:auto}
-.resumebar{left:12px;right:12px;bottom:calc(94px + env(safe-area-inset-bottom));background:var(--sonne);color:var(--auf-sonne);border-radius:99px;padding:8px 8px 8px 20px;box-shadow:0 8px 28px rgba(43,18,54,.25)}
-.resumebar.over{background:var(--signal);color:var(--auf-signal);box-shadow:0 8px 28px rgba(43,18,54,.25)}
+.resumebar{left:12px;right:12px;bottom:calc(var(--nav-h) + 8px);background:var(--sonne);color:var(--auf-sonne);border-radius:99px;padding:6px 6px 6px 18px}
+.resumebar.over{background:var(--signal);color:var(--auf-signal)}
 .rb-dot{background:currentColor}
 .rb-t{font:600 15px/1.2 var(--sans)}
 .rb-r{font-size:18px;font-weight:800}
@@ -685,8 +699,7 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent);
 .goal-top{margin-bottom:7px}
 .goal-v{font-size:16px;color:var(--ink-60)}
 .goal-v .ic{width:18px;height:18px;color:var(--teal)}
-.stats{background:none;border:0;border-radius:0;gap:8px;overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr))}
-.stat{background:var(--field);border-radius:20px;padding:14px}
+.stats{border-top:1px solid var(--grid);padding-top:16px;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .stat .k{font:600 14px/1.2 var(--sans)}
 .stat .v{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-top:6px}
 .stat .s{font-size:14px;line-height:1.3;color:var(--ink-60);margin-top:3px}
@@ -698,11 +711,11 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent);
 .atcount,.atdur{white-space:nowrap}
 .atcount{color:var(--ink)}
 .atdur,.atprog{font-size:14px;color:var(--ink-60)}
-.atbar{background:var(--card);height:16px}
+.atbar{background:var(--card)}
 .atzeile{display:flex;justify-content:space-between;gap:10px;padding:0 6px}
 .atex{font:800 32px/1.05 var(--sans);letter-spacing:-.03em;padding:0 6px}
 .atref{font-size:14px;padding:0 6px}
-.anfang{font-size:15px;padding:0 6px}
+.atwrap .anfang{font-size:15px;padding:0 6px}
 .atsug{background:var(--card);border:0;border-radius:24px;font-size:15px;padding:6px 8px 6px 16px}
 .atsug .link{white-space:nowrap;padding:0 10px;font-weight:800;color:var(--ink)}
 .atset{background:var(--card);border:0;border-radius:20px;padding:12px 16px;min-height:48px}
@@ -750,8 +763,11 @@ ul.list li{border-top:1px solid var(--grid);display:flex;justify-content:space-b
 .wsel-d{font-size:15px;color:var(--ink-60)}
 .legend{font-size:14px;gap:6px 16px}
 .legend i{width:14px;height:14px;border-radius:50%;margin-right:7px;vertical-align:-2px}
-.aninsight,.intro-note,.term-b,.missbanner,.missbox,.emptybox{background:var(--field);border:0;border-radius:20px;font-size:15px;line-height:1.45;color:var(--ink);padding:14px 16px}
+.intro-note,.term-b,.missbanner,.missbox,.emptybox{background:var(--field);border:0;border-radius:20px;font-size:15px;line-height:1.45;color:var(--ink);padding:14px 16px}
+.aninsight{font-size:15px;line-height:1.45}
 .aninsight b{font-weight:800}
+.leit{background:var(--card);color:var(--ink);border-radius:16px;padding:14px 16px;font-size:17px;line-height:1.35}
+.aninsight:empty,#csvInfo:empty{display:none}
 .mbar{margin-bottom:14px}
 .macrolegend .ml{font-size:15px}
 .macrolegend .ml i{flex:none;width:16px;height:16px;border-radius:50%}
@@ -760,11 +776,11 @@ ul.list li{border-top:1px solid var(--grid);display:flex;justify-content:space-b
 .eb-s{font-size:14px;color:var(--ink-60)}
 .empty{font-size:15px;color:var(--ink-60)}
 
-.stat .hilfe{top:38px;right:10px}
+.stat .hilfe{top:26px;right:4px}
 
 /* --- Fenster von unten --- */
 .pickov{background:rgba(28,13,37,.6)}
-.picksheet{border:0;border-radius:30px 30px 0 0;padding:22px 18px calc(16px + env(safe-area-inset-bottom))}
+.picksheet{border:0;border-radius:var(--r) var(--r) 0 0;padding:22px 18px calc(16px + env(safe-area-inset-bottom))}
 .foodtitle,.term-h,.intro-h{font:800 24px/1.15 var(--sans);letter-spacing:-.02em;color:var(--ink);margin-bottom:12px}
 .cart-t{font-size:16px}
 .cart-k,.cart-sum{font-size:15px}
@@ -792,17 +808,13 @@ ul.list li{border-top:1px solid var(--grid);display:flex;justify-content:space-b
 .cal-sec-t{font-size:16px}
 
 @media (max-width:359px){
-  nav .inner{padding:6px 4px}
-  nav button{font-size:11px;padding:6px 1px;min-width:44px}
-  .stat{padding:12px}
   .stat .v{font-size:23px}
+  .mak{align-items:end}
   .card,.card.compact,.card.meals,.profcard{padding:20px 16px}
   .dchips{gap:5px}
   .dchip{font-size:14px;padding:0 2px}
   .phaseseg button{padding:0 9px;font-size:14px}
   .mealgrp-toggle{font-size:17px}
-  header{padding-left:18px;padding-right:12px}
-  h1{font-size:26px}
   .held-g{font-size:22vw}
   #pAge + .profunit{flex:1 1 45%}
   #pAge ~ .proflab{margin-left:0!important}
@@ -824,13 +836,13 @@ ul.list li{border-top:1px solid var(--grid);display:flex;justify-content:space-b
 main{position:relative}
 :host,.pickov,.picksheet,.picklist,.atov,.atbody{touch-action:pan-y pinch-zoom}
 /* ---- Zusammengelegtes: Tag, Menue, Ziele ---- */
-#today{border-radius:99px;cursor:pointer;display:inline-flex;align-items:center;white-space:nowrap;background:var(--card);border:0;color:var(--ink);font:600 15px/1 var(--sans);letter-spacing:0;width:46px;min-width:46px;height:46px;min-height:46px;padding:0;gap:0;font-size:0;justify-content:center}
-#today::before{content:"";flex:none;background:currentColor;--kal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v15H4zM8 2.5v4M16 2.5v4M4 10h16'/%3E%3C/svg%3E");-webkit-mask:var(--kal) center/contain no-repeat;mask:var(--kal) center/contain no-repeat;width:20px;height:20px}
-.kopfbtn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:46px;height:46px;min-height:46px;padding:0;border:0;border-radius:99px;background:var(--card);color:var(--ink)}
+#today{border-radius:99px;cursor:pointer;display:inline-flex;align-items:center;white-space:nowrap;background:none;border:0;color:var(--ink);font:600 15px/1 var(--sans);letter-spacing:0;width:46px;min-width:46px;height:46px;min-height:46px;padding:0;gap:0;font-size:0;justify-content:center}
+#today::before{content:"";flex:none;background:currentColor;--kal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v15H4zM8 2.5v4M16 2.5v4M4 10h16'/%3E%3C/svg%3E");-webkit-mask:var(--kal) center/contain no-repeat;mask:var(--kal) center/contain no-repeat;width:22px;height:22px}
+.kopfbtn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:46px;height:46px;min-height:46px;padding:0;border:0;border-radius:99px;background:none;color:var(--ink)}
 .kopfbtn svg{width:22px;height:22px}
-.kopfbtn[aria-current]{background:var(--accent);color:var(--on-accent)}
-.seitent{font:800 26px/1.15 var(--sans);letter-spacing:-.02em;margin:2px 4px 14px}
-.daybar{display:flex;align-items:center;gap:6px;margin:0 0 12px;padding:5px;border-radius:99px;background:var(--card)}
+.kopfbtn[aria-current]{background:var(--spur)}
+.seitent{font:800 24px/1.15 var(--sans);letter-spacing:-.02em;margin:2px 4px 14px}
+.daybar{display:flex;align-items:center;gap:6px;margin:0 0 8px}
 .daybar .rund{background:none}
 .tagwahl{flex:1;min-width:0;min-height:44px;display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:0 8px;align-content:center;padding:0;border:0;background:none;color:var(--ink);font:400 15px/1.2 var(--sans)}
 .tagwahl b{font-weight:800;font-size:18px;letter-spacing:-.01em}
@@ -838,7 +850,7 @@ main{position:relative}
 .daybar .tagheute{flex:none;padding:0 6px;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 #v-body.anfang > :not(#introHost,#backupHost,.meals){display:none!important}
 #waterCard .drow-h h2,#measCard h2{margin:0}
-#waterCard .goal-bar{height:22px;margin-bottom:12px}
+#waterCard .goal-bar{margin-bottom:14px}
 .tagwerte .profrow{margin-bottom:12px}
 .tagwerte .proflab{flex:1}
 .profrow #steps{width:112px}
@@ -848,9 +860,10 @@ main{position:relative}
 .kopie .pickchips{margin:0 0 10px}
 #anPeriod{display:flex;flex-wrap:nowrap;gap:5px;margin:0 0 10px}
 #anPeriod .chip{flex:1 1 auto;justify-content:center;text-align:center;padding:0 4px;font-size:14px;white-space:nowrap}
-#anPeriod .chip:not(.on){background:var(--card)}
+#anPeriod .chip{background:none;color:var(--ink-60)}
+#anPeriod .chip.on{background:var(--spur);color:var(--ink);font-weight:800}
 button:disabled{opacity:.4;cursor:default}
-.mehrbtn{display:inline-flex;align-items:center;justify-content:center;width:46px;min-width:46px;height:46px;min-height:46px;padding:0;border:0;border-radius:99px;background:var(--field);color:var(--ink)}
+.mehrbtn{display:inline-flex;align-items:center;justify-content:center;width:46px;min-width:46px;height:46px;min-height:46px;padding:0;border:0;border-radius:99px;background:none;color:var(--ink-60)}
 #wlist .li-d{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .cal-kopf{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .pickitem.warn{color:var(--signal)}
@@ -889,7 +902,7 @@ button:disabled{opacity:.4;cursor:default}
 .heute p{margin:0;font-weight:600;font-size:15px;line-height:1.4}
 .heute .heute-z{margin:6px 0 16px;font-weight:400}
 .heute-los{width:100%;min-height:58px;font-size:18px;overflow-wrap:anywhere}
-.startbtn.neben{background:var(--card);border-color:var(--card);color:var(--ink);min-height:54px;font:600 16px/1.2 var(--sans);letter-spacing:0;margin-top:-2px}
+.startbtn.neben{background:none;border-color:transparent;color:var(--ink);min-height:48px;padding:12px;font:600 16px/1.2 var(--sans);letter-spacing:0;margin:-4px 0}
 #goals .goal:last-child{margin-bottom:0}
 #goalMehr{margin:10px 0 0;padding:6px 0;display:flex;align-items:center;justify-content:center;gap:6px}
 #goalMehr[aria-expanded="true"]{margin-bottom:10px}
@@ -901,7 +914,7 @@ button:disabled{opacity:.4;cursor:default}
 #splits ul.list li{padding:0}
 .marke{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:99px;background:var(--sonne);color:var(--auf-sonne);font:700 13px/1.3 var(--sans);vertical-align:1px;white-space:nowrap}
 .planstand{margin:-6px 0 8px}
-.planneu{width:100%;margin:0 0 12px;background:var(--card)}
+button.planneu{width:100%;margin:0;background:var(--card)}
 .zurueck{display:inline-flex;align-items:center;gap:6px;padding:0 4px;margin:0 0 6px;color:var(--ink);max-width:100%;overflow-wrap:anywhere;text-align:left}
 #splits ul.list li.uebz{display:flex;align-items:center;gap:6px;padding:8px 0}
 .uebz-m{flex:1;min-width:0}
@@ -1017,7 +1030,7 @@ const MARKUP = `<header><div class="inner">
 <!-- ============ KÖRPER ============ -->
 <section class="view" id="v-koerper">
   <div class="daybar"><button class="rund" data-tag="-1" aria-label="Einen Tag zurück"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="tagwahl"><b></b><span></span></button><button class="link tagheute" data-tag="0">Heute</button><button class="rund" data-tag="1" aria-label="Einen Tag vor"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
-  <div class="card wcard gew" id="weightCard"></div>
+  <div class="card wcard held" id="weightCard"></div>
 
   <div class="card" id="measCard"></div>
 
@@ -1035,9 +1048,9 @@ const MARKUP = `<header><div class="inner">
   <div class="seg ansub-seg" id="anSub"><button data-s="koerper" aria-pressed="true">Körper</button><button data-s="kraft" aria-pressed="false">Kraft</button><button data-s="ernaehrung" aria-pressed="false">Ernährung</button></div>
 
   <div class="ansub" data-sub="koerper">
-    <div class="card gew">
+    <div class="card">
       <h2>Gewicht</h2>
-      <div class="aninsight" id="i-weight"></div>
+      <div class="aninsight leit held" id="i-weight"></div>
       <div class="wsel" id="weightSel"></div>
       <div id="c-weight"></div>
       <p class="legende" id="weightLegende"></p>
@@ -1061,7 +1074,7 @@ const MARKUP = `<header><div class="inner">
     <div id="krListe">
       <div class="card">
         <div class="cardhead"><h2>Deine Übungen</h2><button class="hilfe" data-term="e1rm" aria-label="Was bedeutet e1RM?"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1"></path></svg></button></div>
-        <div class="aninsight" id="i-kraft"></div>
+        <div class="aninsight leit held" id="i-kraft"></div>
         <ul class="list" id="exUebersicht"></ul>
       </div>
       <div class="card">
@@ -1085,7 +1098,7 @@ const MARKUP = `<header><div class="inner">
       <button class="link zurueck" id="krZurueck">Alle Übungen</button>
       <div class="card">
         <div class="cardhead"><h2 id="exTitel"></h2><button class="ghost tiny" id="anExBtn" aria-label="Andere Übung wählen">Wechseln</button></div>
-        <div class="aninsight" id="i-str"></div>
+        <div class="aninsight leit held" id="i-str"></div>
         <div id="c-str"></div>
         <p class="legende" id="strLegende">Geschätztes Höchstgewicht (e1RM) in kg. Ein gelber Punkt ist ein neuer Bestwert.</p>
         <div class="stats" id="exStats"></div>
@@ -1099,7 +1112,7 @@ const MARKUP = `<header><div class="inner">
         <div class="cardhead"><h2>Kraft und Gewicht</h2><button class="hilfe" data-term="relativ" aria-label="Was bedeutet relative Kraft?"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1"></path></svg></button></div>
         <div class="aninsight" id="i-rel"></div>
         <div id="c-rel"></div>
-        <div class="legend"><span><i style="background:var(--blue)"></i>Kraft</span><span><i style="background:var(--ochre)"></i>Körpergewicht</span><span>Veränderung in %</span></div>
+        <div class="legend"><span><i style="background:var(--accent)"></i>Kraft</span><span><i style="background:var(--blue)"></i>Körpergewicht</span><span>Veränderung in %</span></div>
       </div>
     </div>
   </div>
@@ -1107,7 +1120,7 @@ const MARKUP = `<header><div class="inner">
   <div class="ansub" data-sub="ernaehrung" style="display:none">
     <div class="card">
       <h2>Kalorien</h2>
-      <div class="aninsight" id="i-kcal"></div>
+      <div class="aninsight leit held" id="i-kcal"></div>
       <div id="c-kcaltarget"></div>
       <p class="legende" id="kcalCoverage"></p>
       <div class="stats" id="kcalStats"></div>
@@ -1229,7 +1242,7 @@ const MARKUP = `<header><div class="inner">
 
 </main>
 
-<nav><div class="inner"><button data-v="log"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="1" y="8.5" width="4" height="7" rx="2"/><rect x="4.5" y="5" width="4.5" height="14" rx="2.2"/><rect x="15" y="5" width="4.5" height="14" rx="2.2"/><rect x="19" y="8.5" width="4" height="7" rx="2"/><rect x="8" y="10.5" width="8" height="3"/></svg><span>Training</span></button><button data-v="body"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.5 6.2C12.5 3.5 14.5 2 17 2c0 2.4-1.5 4.2-3.8 4.5C18 5.5 21 8.5 21 12.8 21 17.8 17.8 22 14.8 22c-1.2 0-1.8-.6-2.8-.6s-1.6.6-2.8.6C6.2 22 3 17.8 3 12.8 3 8.3 6.4 5.3 12.5 6.2z"/></svg><span>Essen</span></button><button data-v="koerper"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="6" r="4.5"/><path d="M12 12c5 0 8.5 3.2 8.5 8 0 1.2-.8 2-2 2h-13c-1.2 0-2-.8-2-2 0-4.8 3.5-8 8.5-8z"/></svg><span>Körper</span></button><button data-v="an"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2.5" y="12" width="5" height="9.5" rx="2"/><rect x="9.5" y="3" width="5" height="18.5" rx="2"/><rect x="16.5" y="8" width="5" height="13.5" rx="2"/></svg><span>Analyse</span></button></div></nav>
+<nav><div class="inner"><button data-v="log"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4" width="4.5" height="16" rx="1.8"/><rect x="15" y="4" width="4.5" height="16" rx="1.8"/><path d="M9 12h6M1.5 9v6M22.5 9v6"/></svg><span>Training</span></button><button data-v="body"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 6.2C12.5 3.5 14.5 2 17 2c0 2.4-1.5 4.2-3.8 4.5C18 5.5 21 8.5 21 12.8 21 17.8 17.8 22 14.8 22c-1.2 0-1.8-.6-2.8-.6s-1.6.6-2.8.6C6.2 22 3 17.8 3 12.8 3 8.3 6.4 5.3 12.5 6.2z"/></svg><span>Essen</span></button><button data-v="koerper"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="4.5"/><path d="M12 12c5 0 8.5 3.2 8.5 8 0 1.2-.8 2-2 2h-13c-1.2 0-2-.8-2-2 0-4.8 3.5-8 8.5-8z"/></svg><span>Körper</span></button><button data-v="an"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="12" width="5" height="9.5" rx="2"/><rect x="9.5" y="3" width="5" height="18.5" rx="2"/><rect x="16.5" y="8" width="5" height="13.5" rx="2"/></svg><span>Analyse</span></button></div></nav>
 
 
 <div class="pickov" id="goalOv" style="display:none">
@@ -4219,7 +4232,7 @@ function weightChart(pts){
   let g='';
   for(const val of skala.ticks){ const y=Y(val); g+='<line x1="'+PL+'" y1="'+y.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+y.toFixed(1)+'" stroke="var(--grid)" stroke-width="1"/>'+text(W-PR+6,(y+4).toFixed(1),'start',nf(val,2)); }
   const co=pts.map(p=>[X(p.x), Y(p.y)]);
-  g+='<path d="'+smoothPath(co)+'" fill="none" stroke="var(--blue)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>';
+  g+='<path d="'+smoothPath(co)+'" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>';
   g+='<g class="wcur"></g><rect class="wgrab" x="0" y="0" width="'+W+'" height="'+H+'" fill="transparent"/>';
   g+=text(PL,H-5,'start',fmtDate(pts[0].date));
   if(pts.length>1) g+=text(W-PR,H-5,'end',fmtDate(pts[pts.length-1].date));
@@ -4237,7 +4250,7 @@ function zeichneGewicht(roh){
   const svg=host.querySelector('svg'), cur=svg.querySelector('.wcur');
   const male=()=>{
     const cx=r.px[sel].toFixed(1), p=pts[sel];
-    cur.innerHTML='<line x1="'+cx+'" y1="'+r.PT+'" x2="'+cx+'" y2="'+(r.H-r.PB)+'" stroke="var(--ink-30)" stroke-width="1.5"/><circle cx="'+cx+'" cy="'+r.py[sel].toFixed(1)+'" r="8" fill="var(--blue)" stroke="var(--card)" stroke-width="3"/>';
+    cur.innerHTML='<line x1="'+cx+'" y1="'+r.PT+'" x2="'+cx+'" y2="'+(r.H-r.PB)+'" stroke="var(--ink-30)" stroke-width="1.5"/><circle cx="'+cx+'" cy="'+r.py[sel].toFixed(1)+'" r="8" fill="var(--accent)" stroke="var(--card)" stroke-width="3"/>';
     wahl.innerHTML='<span class="wsel-w">'+dec1(p.y)+' kg</span><span class="wsel-d">'+kornDatum(p.date,k)+'</span>';
   };
   const suche=clientX=>{
@@ -4297,7 +4310,7 @@ function miniKurve(pts){
   if(pts.length<2) return '';
   const w=64, h=28, p=4, ys=pts.map(q=>q.y), mitte=(Math.max(...ys)+Math.min(...ys))/2, sp=Math.max(Math.max(...ys)-Math.min(...ys), mitte*0.05)||1;
   const x0=pts[0].x, dx=(pts[pts.length-1].x-x0)||1;
-  return '<svg class="mini" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><path d="'+smoothPath(pts.map(q=>[p+(q.x-x0)/dx*(w-2*p), h/2-(q.y-mitte)/sp*(h-2*p)]))+'" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return '<svg class="mini" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><path d="'+smoothPath(pts.map(q=>[p+(q.x-x0)/dx*(w-2*p), h/2-(q.y-mitte)/sp*(h-2*p)]))+'" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
 // Veraenderung erst ab drei Einheiten bewerten, vorher ist es Zufall
 const kraftPlus = p => p.length>=3 && p[0].best>0 ? (p[p.length-1].best/p[0].best-1)*100 : null;
@@ -4342,7 +4355,7 @@ function anKoerper(b){
   // Schritte
   const st=b.filter(x=>x.steps!=null).map(x=>({date:x.date, y:x.steps})), ks=korn(st.map(x=>x.date));
   $('#i-steps').innerHTML = st.length ? 'Im Schnitt <b>'+nf(mittel(st.map(x=>x.y)),0)+' Schritte</b> am Tag, eingetragen an '+anzahl(st.length,'Tag','Tagen')+'.' : '';
-  $('#c-steps').innerHTML = st.length ? chart([{pts:buendel(st,ks), color:'var(--fiber)', type:'bar'}], {zero:true, h:170, name:'Schritte, '+kornWort(ks)}) : '';
+  $('#c-steps').innerHTML = st.length ? chart([{pts:buendel(st,ks), color:'var(--vol)', type:'bar'}], {zero:true, h:170, name:'Schritte, '+kornWort(ks)}) : '';
   $('#stepsLegende').textContent = ks==='tag' ? '' : kornWort(ks)+' der Schritte am Tag';
 
   const hatM=x=>x.meas&&Object.keys(x.meas).length;
@@ -4433,7 +4446,7 @@ function anUebung(ex, p, b){
   const viele=e1.length>14, top=e1.findIndex(x=>x.y===best);
   if(viele) e1.forEach((x,i)=>{ x.pr=i===top; });
   $('#strLegende').textContent='Geschätztes Höchstgewicht (e1RM) in kg'+(k==='tag'?'':k==='woche'?', bester Wert je Woche':', bester Wert je Monat')+'. '+(viele?'Der gelbe Punkt ist dein Bestwert.':'Ein gelber Punkt ist ein neuer Bestwert.');
-  $('#c-str').innerHTML = mitKg ? chart([{pts:e1, color:'var(--blue)', w:3.5, dots:e1.length<=14?3:0, prs:true}], {name:'e1RM in kg'}) : '';
+  $('#c-str').innerHTML = mitKg ? chart([{pts:e1, color:'var(--accent)', w:3.5, dots:e1.length<=14?3:0, prs:true}], {name:'e1RM in kg'}) : '';
   $('#strLegende').style.display=mitKg?'':'none';
   $('#exStats').innerHTML = mitKg ? kachel('Bestes e1RM', nf(best,1), 'kg im Zeitraum')+kachel('Einheiten', p.length, 'zuletzt '+vorTagen(p[p.length-1].date)) : '';
   // Volumen: eigenes Diagramm statt zweiter Achse
@@ -4454,8 +4467,8 @@ function anUebung(ex, p, b){
   const A=rel[0], L=rel[rel.length-1], dW=(L.w/A.w-1)*100, dE=(L.e/A.e-1)*100, dR=((L.e/L.w)/(A.e/A.w)-1)*100;
   $('#i-rel').innerHTML='<b>'+kraftLesart(dW,dE,rel.length,(T(L.date)-T(A.date))/864e5)+'.</b> Pro Kilo Körpergewicht bist du '+(Math.abs(dR)<1 ? 'gleich stark geblieben.' : nf(Math.abs(dR),1)+' % '+(dR>0?'stärker':'schwächer')+' geworden.');
   $('#c-rel').innerHTML=chart([
-    {pts:buendel(rel.map(x=>({date:x.date,y:(x.w/A.w-1)*100})),k), color:'var(--ochre)', w:3.5},
-    {pts:buendel(rel.map(x=>({date:x.date,y:(x.e/A.e-1)*100})),k), color:'var(--blue)', w:3.5},
+    {pts:buendel(rel.map(x=>({date:x.date,y:(x.w/A.w-1)*100})),k), color:'var(--blue)', w:3.5},
+    {pts:buendel(rel.map(x=>({date:x.date,y:(x.e/A.e-1)*100})),k), color:'var(--accent)', w:3.5},
   ], {name:'Veränderung von Kraft und Körpergewicht in Prozent'});
 }
 
@@ -4469,7 +4482,7 @@ function anErnaehrung(b, win){
     : !fertig.length ? 'Ab morgen siehst du hier, wie oft du dein Ziel triffst.'
     : 'Du triffst dein Ziel von '+nf(kt,0)+' kcal an <b>'+Math.round(drin/fertig.length*100)+' % der Tage</b>. Bis zu 7 % daneben zählt als Treffer.';
   const bk=buendel(alle,k);
-  $('#c-kcaltarget').innerHTML = alle.length ? chart([{pts:bk, color:'var(--mf)', type:'bar'}].concat(kt&&bk.length>1?[{pts:[bk[0],bk[bk.length-1]].map(p=>({x:p.x,y:kt})), color:'var(--ink)', w:3, dash:true}]:[]), {zero:true, name:'Kalorien, '+kornWort(k)}) : '';
+  $('#c-kcaltarget').innerHTML = alle.length ? chart([{pts:bk, color:'var(--vol)', type:'bar'}].concat(kt&&bk.length>1?[{pts:[bk[0],bk[bk.length-1]].map(p=>({x:p.x,y:kt})), color:'var(--ink)', w:3, dash:true}]:[]), {zero:true, name:'Kalorien, '+kornWort(k)}) : '';
   const seit=win.from!=null ? win.from : alle.length ? T(alle[0].date) : 0, moeglich=Math.max(alle.length, Math.round((T(TODAY)-seit)/864e5)+(win.from!=null?0:1));
   $('#kcalCoverage').textContent=(kornWort(k)+(kt&&bk.length>1?', gepunktet dein Ziel':''))+'. Eingetragen an '+alle.length+' von '+anzahl(moeglich,'Tag','Tagen')+'.';
   const av=mittel(fertig.map(x=>x.y));
@@ -5568,8 +5581,8 @@ function renderNutri(){
     // Fuellstand je Makro; ueber dem Ziel sagt es zusaetzlich der Text
     const saeule=(label,cur,ziel,farbe)=>{
       const pct=ziel>0?Math.min(100,Math.round(cur/ziel*100)):0, mehr=ziel>0?cur-ziel:0;
-      return '<div><div class="saeule"><i style="height:'+(cur>0?Math.max(8,pct):0)+'%;background:'+farbe+'"></i></div><b>'+de(cur)+' g</b>'
-        +'<div class="mak-s">von '+(ziel?de(ziel):'—')+' g<br>'+label+(mehr>0?'<br><span class="mak-m">'+de(mehr)+' g drüber</span>':'')+'</div></div>';
+      return '<div><div class="mak-n">'+label+'</div><b>'+de(cur)+' g</b><div class="saeule"><i style="width:'+(cur>0?Math.max(8,pct):0)+'%;background:'+farbe+'"></i></div>'
+        +'<div class="mak-s">von '+(ziel?de(ziel):'—')+' g'+(mehr>0?'<br><span class="mak-m">'+de(mehr)+' g drüber</span>':'')+'</div></div>';
     };
     if(mb) mb.innerHTML = '<div class="mak">'+saeule('Protein',pr,tg.protein||0,'var(--mp)')
       + saeule('Fett',ft,tg.fat||0,'var(--mf)')
@@ -6024,6 +6037,8 @@ function syncViewport(){
   if(!vv){ de.style.setProperty('--vvh','100%'); de.style.setProperty('--vvt','0px'); return; }
   de.style.setProperty('--vvh', vv.height+'px');
   de.style.setProperty('--vvt', Math.max(0, vv.offsetTop||0)+'px');
+  // Offene Tastatur: die Leiste wuerde sonst ueber ihr mitten im Bild haengen
+  root.host.toggleAttribute('tastatur', /^(INPUT|TEXTAREA|SELECT)$/.test(root.activeElement?.tagName||'') && de.clientHeight-vv.height*vv.scale>150);
 }
 if(window.visualViewport){
   window.visualViewport.addEventListener('resize', syncViewport);
