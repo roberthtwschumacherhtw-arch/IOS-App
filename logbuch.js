@@ -715,11 +715,11 @@ const Store = {
         if(r && r.value) return JSON.parse(r.value);
       }
     }catch(e){}
-    try{
-      const l = localStorage.getItem(KEY);
-      if(l) return JSON.parse(l);
-    }catch(e){}
-    return null;
+    let l = null;
+    try{ l = localStorage.getItem(KEY); }catch(e){}
+    if(!l) return null;
+    try{ return JSON.parse(l); }
+    catch(e){ keepBroken(l); return null; }
   },
   // Gibt zurueck, ob wirklich geschrieben wurde. Frueher wurde ein volles
   // Speicherkontingent stillschweigend verschluckt — die App meldete "gespeichert",
@@ -733,6 +733,10 @@ const Store = {
     return ok;
   }
 };
+
+// Beschaedigten Stand beiseitelegen, bevor der naechste Speichervorgang ihn
+// ueberschreibt. Sonst waere nicht mehr zu retten, was noch lesbar ist.
+function keepBroken(raw){ try{ localStorage.setItem(KEY+'.defekt', raw); }catch(e){} }
 
 const DEFAULT_EX = ['Bankdrücken','Schrägbankdrücken KH','Kniebeuge','Kreuzheben','Rudern vorgebeugt','Latzug','Schulterdrücken KH','Beinpresse','Bizepscurls KH','Trizepsdrücken Kabel'];
 const DEFAULT_MEALS = ['Frühstück','Mittagessen','Abendessen','Snack'];
@@ -782,6 +786,49 @@ function freshDb(){
 }
 let db = freshDb();
 
+// Macht aus fremden oder alten Daten einen vollstaendigen, startfaehigen Zustand.
+// Eine Quelle fuer Start UND Backup-Import. Eintraege, an denen das Rendern
+// abstuerzen wuerde, werden ausgelassen und gezaehlt.
+function normalizeDb(d){
+  let skipped = 0;
+  const isObj = x => !!x && typeof x==='object' && !Array.isArray(x);
+  const obj = x => isObj(x) ? x : {};
+  const list = (a, ok) => {
+    if(a==null) return [];
+    if(!Array.isArray(a)){ skipped++; return []; }
+    return a.filter(x=>{ const g=ok(x); if(!g) skipped++; return g; });
+  };
+  const isStr = x => typeof x==='string';
+  const strs = (a, std) => { const l=list(a, isStr); return l.length ? l : [...std]; };
+  const workouts = list(d.workouts, w=>isObj(w) && isDay(w.date) && isStr(w.exercise)
+    && Array.isArray(w.sets) && w.sets.every(isObj));
+  const body = [];
+  for(const b of list(d.body, isObj)){
+    // Frueherer Excel-Import machte aus der Tageszahl 45992 das Jahr 45992
+    const m = /^\+0(\d{5})-01$/.exec(b.date);
+    const date = m ? excelDay(+m[1]) : b.date;
+    if(!isDay(date)){ skipped++; continue; }
+    const e = {...b, date};
+    if(e.meals!=null) e.meals = list(e.meals, isObj);
+    const da = m && body.find(x=>x.date===date);
+    if(da){ for(const k in e) if(da[k]==null) da[k]=e[k]; }
+    else body.push(e);
+  }
+  const splits = list(d.splits, s=>isObj(s) && Array.isArray(s.days)).map(s=>({...s,
+    days: list(s.days, isObj).map(t=>({...t, ex:list(t.ex||t.exercises, isStr)}))}));
+  const customBarcodes = {...obj(d.customBarcodes)};
+  // Altlast: "Frei eintragen" speicherte das Klick-Ereignis als Barcode
+  for(const k in customBarcodes) if(k.startsWith('[object ') || !isObj(customBarcodes[k])) delete customBarcodes[k];
+  return {skipped, db:{...freshDb(),
+    exercises: strs(d.exercises, DEFAULT_EX), workouts, body, splits,
+    exGroups:obj(d.exGroups), exNotes:obj(d.exNotes), customBarcodes, heat:obj(d.heat), exRest:obj(d.exRest),
+    savedMeals:list(d.savedMeals, m=>isObj(m) && isStr(m.name)).map(m=>({...m, items:list(m.items, isObj)})),
+    sex:d.sex||'m', age:d.age||null, height:d.height||null,
+    mealTypes:strs(d.mealTypes, DEFAULT_MEALS), goals:{...DEFAULT_GOALS, ...obj(d.goals)},
+    foodFav:list(d.foodFav, isObj), nutrition:{...DEFAULT_NUTRITION, ...obj(d.nutrition)},
+    ui:{theme:'auto', activeMode:true, ...obj(d.ui)}, lastExport:isDay(d.lastExport)?d.lastExport:null}};
+}
+
 /* ---------------- Helfer ---------------- */
 let macroMore = false;   // "Mehr anzeigen" in der Makro-Karte (Ballaststoffe/Salz)
 const de = n => Number(n).toLocaleString('de-DE');
@@ -790,7 +837,10 @@ const dec1 = n => Number(n).toLocaleString('de-DE',{minimumFractionDigits:1,maxi
 const $ = s => root.querySelector(s);
 const $$ = s => [...root.querySelectorAll(s)];
 const iso = d => new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-const TODAY = iso(new Date());
+let TODAY = iso(new Date());   // wird bei Tageswechsel nachgezogen, siehe refreshToday()
+const isDay = s => typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s+'T12:00:00'));
+// Excel zaehlt Tage; 25569 entspricht dem 01.01.1970.
+const excelDay = n => new Date((Math.floor(n)-25569)*864e5).toISOString().slice(0,10);
 const fmtDate = s => { const [y,m,d]=s.split('-'); return `${d}.${m}.${y.slice(2)}`; };
 const num = v => { const n = parseFloat(String(v).replace(',','.')); return isFinite(n)?n:null; };
 // Epley. Zwei Korrekturen gegenueber der reinen Formel:
@@ -854,7 +904,8 @@ function empWindow(){
   const from = T(TODAY) - (EMP_WINDOW_D-1)*864e5;
   const rows = bodySorted().filter(x=>T(x.date)>=from && T(x.date)<=T(TODAY));
   const ws = rows.filter(x=>x.weight!=null);
-  const kd = rows.filter(x=>x.kcal!=null);
+  // Der heutige Tag ist noch nicht fertig gegessen und wuerde den Schnitt druecken.
+  const kd = rows.filter(x=>x.kcal!=null && x.date<TODAY);
   const span = ws.length>1 ? Math.round((T(ws[ws.length-1].date)-T(ws[0].date))/864e5) : 0;
   return { ws, kd, weights:ws.length, kcalDays:kd.length, spanDays:span };
 }
@@ -912,16 +963,23 @@ function phaseDelta(){
   if(n.phase==='bulk') return (BULK_LEVELS.find(l=>l.id===n.bulkLevel) || BULK_LEVELS[1]).delta;
   return 0; // maintain / recomp
 }
+// Untergrenze fuer das automatische Ziel. Darunter ist eine ausreichende
+// Versorgung ohne aerztliche Begleitung kaum moeglich.
+function kcalFloor(){ return db.sex==='w' ? 1200 : 1500; }
+function flooredTarget(raw){
+  const min = kcalFloor(), k = Math.round(raw);
+  return { kcal: Math.max(min, k), floored: k<min };
+}
 // Das eine Kalorienziel, das die ganze App abfragt (Header, Dashboard, Ziele).
 function calorieTarget(){
   const n = db.nutrition || DEFAULT_NUTRITION;
   if(n.mode==='manual') return { kcal: n.manualKcal!=null ? n.manualKcal : (db.goals.kcalTarget||null), source:'manual' };
   const maint = estimateMaintenance();
   if(maint!=null){ const cov=empiricalCoverage();
-    return { kcal: Math.round(maint + phaseDelta()), source:'auto', phase:n.phase, maint:Math.round(maint), cov }; }
+    return { ...flooredTarget(maint + phaseDelta()), source:'auto', phase:n.phase, maint:Math.round(maint), cov }; }
   // Noch zu wenig gemessen → Formel-Schätzung aus dem Profil
   const est = estimateFormula();
-  if(est!=null) return { kcal: Math.round(est + phaseDelta()), source:'formel', phase:n.phase, maint:Math.round(est) };
+  if(est!=null) return { ...flooredTarget(est + phaseDelta()), source:'formel', phase:n.phase, maint:Math.round(est) };
   const miss = missingProfileFields();
   return { kcal:null, source:'auto', reason: miss.length
     ? 'zu wenig Daten — im Profil ' + miss.join(' & ') + ' eintragen'
@@ -1166,6 +1224,7 @@ function addBlock(exName, prefill=true, data=null){
     sel.innerHTML = exOptions(n);
     pk.textContent = n;
     fill();
+    markUnsaved();
   };
 
   function addSetRow(w='',r='',rir='',warm=false){
@@ -1223,6 +1282,7 @@ function addBlock(exName, prefill=true, data=null){
         if(!cur) return;
         setsEl.innerHTML='';
         for(const st of cur.sets) addSetRow(st.w, st.r, st.rir!=null?st.rir:'', !!st.warm);
+        markUnsaved();
         toast('Letzte Einheit übernommen');
       };
     }
@@ -1258,6 +1318,7 @@ function addBlock(exName, prefill=true, data=null){
     const rows = setsEl.querySelectorAll('.setrow');
     const last = rows[rows.length-1];
     addSetRow(last?last.querySelectorAll('input')[0].value:'', '', '', false);
+    markUnsaved();
   };
   fill();
   if(data){
@@ -1270,6 +1331,7 @@ function addBlock(exName, prefill=true, data=null){
     const t=b.querySelector('.blocktog');
     if(t){ t.textContent='▴'; t.setAttribute('aria-expanded','true'); }
   }
+  b.querySelector('.note').addEventListener('input', markUnsaved);
   $('#blocks').appendChild(b);
   markUnsaved();
 }
@@ -1311,7 +1373,7 @@ function updateUnitPill(){
   pill.textContent=name+' · '+fmtDate(d).slice(0,6);
 }
 { const up=$('#unitPill'); if(up) up.onclick=()=>{ const box=$('#unitSetup'); if(!box) return; box.style.display = box.style.display==='none' ? 'block' : 'none'; }; }
-{ const wd=$('#wdate'); if(wd) wd.addEventListener('change', updateUnitPill); }
+{ const wd=$('#wdate'); if(wd) wd.addEventListener('change', ()=>{ updateUnitPill(); markUnsaved(); }); }
 let _daySelPrev = $('#daySel').value;
 $('#daySel').addEventListener('focus', e=>{ _daySelPrev = e.target.value; });
 $('#daySel').addEventListener('change', e=>{
@@ -1468,7 +1530,62 @@ function updateBlockSummaries(){
     b.classList.toggle('block-fertig', rows.length>0 && fertig===rows.length);
   }
 }
+/* Entwurf der laufenden Einheit. iOS beendet Web-Apps im Hintergrund ohne
+   Vorwarnung, deshalb wird nach jeder Eingabe gesichert und beim Start
+   wiederhergestellt. Bewusst ein eigener Schluessel: gespeicherte Einheiten
+   und Backups bleiben davon unberuehrt. */
+const DRAFT_KEY = 'logbuch.draft';
+let draftPaused = true;             // bis restoreDraft() gelaufen ist
+let draftOk = false;
+function saveDraft(){
+  if(draftPaused) return;
+  try{
+    if(!atAllRows().length || !(editingSession || sessionOpen())){ localStorage.removeItem(DRAFT_KEY); draftOk=false; return; }
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      date:$('#wdate').value, dayId:$('#daySel').value, editingSession, editingDayName,
+      hint:$('#dayHint').textContent,
+      blocks: atBlocks().map(b=>({
+        ex:atName(b), planned:b.dataset.planned||'', note:b.querySelector('.note').value,
+        rows: atRows(b).map(r=>{
+          const v=[...r.querySelectorAll('input')].map(i=>i.value);
+          return {w:v[0], r:v[1], rir:v[2], warm:r.dataset.warm==='1', done:r.dataset.done==='1'};
+        })
+      }))
+    }));
+    draftOk = true;
+  }catch(e){ draftOk = false; }
+}
+function restoreDraft(){
+  let d=null;
+  try{ d=JSON.parse(localStorage.getItem(DRAFT_KEY)); }catch(e){}
+  try{
+    if(!d || !Array.isArray(d.blocks) || !d.blocks.length) return false;
+    // Wurde die bearbeitete Einheit inzwischen geloescht, als neue weiterfuehren
+    const edit = d.editingSession && db.workouts.some(w=>(w.sessionId||w.id)===d.editingSession);
+    editingSession = edit ? d.editingSession : null;
+    editingDayName = edit ? d.editingDayName : null;
+    if(d.dayId && findDay(d.dayId)) $('#daySel').value = _daySelPrev = d.dayId;
+    if(isDay(d.date)) $('#wdate').value = d.date;
+    $('#blocks').innerHTML='';
+    for(const x of d.blocks){
+      ensureEx(x.ex);
+      addBlock(x.ex, false, {sets:x.rows, note:x.note});
+      const b = $('#blocks').lastElementChild;
+      b.dataset.planned = x.planned;
+      const swapped = !!x.planned && x.planned!==x.ex;
+      b.classList.toggle('swapped', swapped);
+      b.querySelector('.swap-tag').style.display = swapped ? 'block' : 'none';
+      atRows(b).forEach((r,i)=>{ if(x.rows[i] && x.rows[i].done) r.dataset.done='1'; });
+    }
+    $('#dayHint').textContent = d.hint||'';
+    if(editingSession) $('#saveW').textContent = 'Änderungen speichern';
+    updateUnitPill();
+    return true;
+  }catch(e){ $('#blocks').innerHTML=''; editingSession=null; editingDayName=null; return false; }
+  finally{ draftPaused=false; markUnsaved(); }
+}
 function markUnsaved(){
+  saveDraft();
   updateBlockSummaries();
   if(typeof renderTrainProgress==='function') renderTrainProgress();
   const el=$('#unitDirty');
@@ -1481,10 +1598,9 @@ function confirmDiscard(grund){
     + n + (n===1?' Satz ist':' Sätze sind') + ' eingetragen, aber noch nicht gespeichert.\n'
     + grund + '\n\nTrotzdem fortfahren? Die Eingaben gehen dabei verloren.');
 }
-// Auch beim Schliessen der App warnen — das ist der zweite Weg, auf dem
-// eine halbfertige Einheit verlorengeht.
+// Beim Schliessen nur noch warnen, wenn der Entwurf nicht gesichert werden konnte.
 window.addEventListener('beforeunload', e=>{
-  if(unsavedSets()){ e.preventDefault(); e.returnValue=''; return ''; }
+  if(unsavedSets() && !draftOk){ e.preventDefault(); e.returnValue=''; return ''; }
 });
 $('#saveW').onclick = async ()=>{
   if(saveBlocked()){ toast('Erst die Eingabe abschließen'); return; }
@@ -2430,7 +2546,7 @@ function showFree(barcode){
 foodOv.querySelector('.foodclose').onclick=closeFood;
 foodOv.addEventListener('click', e=>{ if(e.target===foodOv) closeFood(); });
 foodOv.querySelector('.cartgo').onclick=commitCart;
-foodOv.querySelector('.freebtn').onclick=showFree;
+foodOv.querySelector('.freebtn').onclick=()=>showFree();   // nicht direkt: das Klick-Ereignis waere sonst der Barcode
 foodOv.querySelector('.scanbtn').onclick=openScan;
 { const _amt=$('#addMealType'); if(_amt) _amt.onclick=async()=>{ const nm=prompt('Name der neuen Mahlzeit (z. B. Pre-Workout)'); if(!nm||!nm.trim()) return; const name=nm.trim(); if(!db.mealTypes.includes(name)) db.mealTypes.push(name); await Store.save(db); renderMeals(); }; }
 function openFood(){
@@ -2850,7 +2966,7 @@ function renderAT(){
   if(akt){
     q('.at-warm').onclick = ()=>{
       if(akt.dataset.warm==='1') delete akt.dataset.warm; else akt.dataset.warm='1';
-      renderAT();
+      markUnsaved(); renderAT();
     };
     q('.at-ok').onclick = ()=>{
       const w=num(q('.at-w').value), r=num(q('.at-r').value), ri=num(q('.at-rir').value);
@@ -2878,7 +2994,7 @@ function renderAT(){
   trainOv.querySelectorAll('.atset').forEach(el=>el.onclick = ()=>{
     // Auf einen erledigten Satz tippen macht ihn wieder offen
     const r = rows[+el.dataset.i];
-    if(r && r.dataset.done==='1'){ delete r.dataset.done; renderAT(); }
+    if(r && r.dataset.done==='1'){ delete r.dataset.done; markUnsaved(); renderAT(); }
   });
 }
 
@@ -3247,7 +3363,8 @@ function renderAnalysis(){
   const recent = b.filter(x=>x.weight!=null);
   const slope = linSlope(recent.map(x=>({x:T(x.date)/864e5, y:x.weight})));
   const perWk = slope!=null ? slope*7 : null;
-  const kcAll = b.map(x=>x.kcal).filter(v=>v!=null);
+  const kcAll = b.filter(x=>x.date<TODAY).map(x=>x.kcal)   // ohne den unfertigen heutigen Tag
+    .filter(v=>v!=null);
   const kcAvg = kcAll.length ? kcAll.reduce((a,c)=>a+c,0)/kcAll.length : null;
   const bal = perWk!=null ? perWk*7700/7 : null;
   const maint = (bal!=null && kcAvg!=null) ? kcAvg - bal : null;
@@ -3567,11 +3684,12 @@ function guess(head, words, exclude=[]){
     return words.some(w=>l.includes(w)) && !exclude.some(w=>l.includes(w));
   });
 }
-function parseDate(s){
-  s = s.trim();
+function parseDate(s){ const d = parseDateRaw(s.trim()); return isDay(d) ? d : null; }
+function parseDateRaw(s){
   let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return `${m[1]}-${m[2]}-${m[3]}`;
   m = s.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/); if(m) return `${m[3]}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
   m = s.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{2})(?!\d)/); if(m) return `20${m[3]}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
+  if(/^\d{5}([.,]\d+)?$/.test(s)) return excelDay(num(s));   // Excel-Tageszahl
   const d = new Date(s); return isNaN(d) ? null : iso(d);
 }
 let _xlsxP = null;
@@ -3586,13 +3704,18 @@ function loadXLSX(){
   });
   return _xlsxP;
 }
+// Zellen mit Komma ("80,5") quoten, sonst zerfallen sie in zwei Spalten.
+function xlsxCell(c){
+  const t = c==null ? '' : String(c).replace(/[\r\n]+/g,' ');
+  return /[",;]/.test(t) ? '"'+t.replace(/"/g,'""')+'"' : t;
+}
 async function fileLines(f){
   if(/\.xlsx?$/i.test(f.name)){
     const XLSX = await loadXLSX();
     const wb = XLSX.read(await f.arrayBuffer(), {type:'array'});
     const ws = wb.Sheets[wb.SheetNames[0]];
     const rows = XLSX.utils.sheet_to_json(ws, {header:1, blankrows:true});
-    return rows.map(r=> (r && r.length) ? r.map(c=>c==null?'':String(c)).join(',') : '');
+    return rows.map(r=> (r && r.length) ? Array.from(r, xlsxCell).join(',') : '');
   }
   const buf = await f.arrayBuffer();
   let text = new TextDecoder('utf-8').decode(buf);
@@ -3670,21 +3793,31 @@ $('#impJson').onchange = async e=>{
   const f=e.target.files[0]; if(!f) return;
   try{
     const d = JSON.parse(await f.text());
-    if(!Array.isArray(d.workouts) || !Array.isArray(d.body)) throw 0;
+    if(!d || !Array.isArray(d.workouts) || !Array.isArray(d.body)) throw 0;
+    const neu = normalizeDb(d);
+    // Stand im Backup etwas, aber nichts davon ist brauchbar: nicht einspielen.
+    if(d.workouts.length + d.body.length > 0 && !(neu.db.workouts.length + neu.db.body.length)) throw 0;
     // Ueberschreiben ist nicht rueckgaengig zu machen: erst zeigen, was drin ist
     // und was ersetzt wird, dann den aktuellen Stand sicherheitshalber exportieren.
     const hab = db.workouts.length + db.body.length;
-    if(hab > 0){
+    if(hab > 0 || neu.skipped){
       const txt = 'Backup einspielen?\n\n'
-        + 'Datei enthaelt: ' + d.workouts.length + ' Trainings-, ' + d.body.length + ' Koerpereintraege\n'
+        + 'Datei enthaelt: ' + neu.db.workouts.length + ' Trainings-, ' + neu.db.body.length + ' Koerpereintraege\n'
+        + (neu.skipped ? 'Beschaedigt, wird ausgelassen: ' + neu.skipped + '\n' : '')
         + 'Wird ersetzt: ' + db.workouts.length + ' Trainings-, ' + db.body.length + ' Koerpereintraege\n\n'
         + 'Der aktuelle Stand wird vorher als Datei gesichert.';
       if(!confirm(txt)){ e.target.value=''; return; }
-      dl(`logbuch-vor-import-${TODAY}.json`, JSON.stringify(db,null,1));
+      if(hab > 0) dl(`logbuch-vor-import-${TODAY}.json`, JSON.stringify(db,null,1));
     }
-    db = {exercises:d.exercises?.length?d.exercises:[...DEFAULT_EX], workouts:d.workouts, body:d.body, splits:d.splits||[], exGroups:d.exGroups||{}, exNotes:d.exNotes||{}, customBarcodes:d.customBarcodes||{}, sex:d.sex||'m', age:d.age||null, height:d.height||null, heat:d.heat||{}, exRest:d.exRest||{}, savedMeals:d.savedMeals||[], lastExport:d.lastExport||db.lastExport||null, mealTypes:d.mealTypes?.length?d.mealTypes:[...DEFAULT_MEALS], goals:{...DEFAULT_GOALS, ...(d.goals||{})}, foodFav:d.foodFav||[], nutrition:{...DEFAULT_NUTRITION, ...(d.nutrition||{})}, ui:{theme:'auto', activeMode:true, ...(d.ui||{})}};
-    await Store.save(db); renderAll(); toast('Backup eingespielt'); e.target.value='';
-  }catch(err){ toast('Datei nicht lesbar'); }
+    const alt = db;
+    db = neu.db;
+    if(!db.lastExport) db.lastExport = alt.lastExport||null;
+    // Erst anzeigen, dann speichern: scheitert die Anzeige, bleibt der alte Stand.
+    try{ renderAll(); }
+    catch(err){ db = alt; renderAll(); throw err; }
+    if(await Store.save(db)) toast('Backup eingespielt');
+    e.target.value='';
+  }catch(err){ toast('Backup nicht lesbar — nichts geändert'); e.target.value=''; }
 };
 $('#expCsv').onclick = ()=>{
   // Enthaelt jetzt auch Fett, Kohlenhydrate, Salz, Ballaststoffe, Schritte und
@@ -3718,6 +3851,9 @@ $('#expCsv').onclick = ()=>{
 $('#wipe').onclick = async ()=>{
   if(!confirm('Alle Trainings-, Plan- und Körperdaten unwiderruflich löschen?')) return;
   db = freshDb();
+  $('#blocks').innerHTML=''; editingSession=null; editingDayName=null;
+  $('#saveW').textContent = 'Einheit speichern';
+  endSession(); markUnsaved();             // laufenden Entwurf mitloeschen
   await Store.save(db); renderAll(); toast('Zurückgesetzt');
 };
 
@@ -4413,6 +4549,9 @@ function renderNutri(){
     const meta=$('#targetMeta');
     if(meta){
       const _mt=macroTargets();
+      const _min=de(kcalFloor());
+      if(tg.info.floored) metaStr += '<br><span class="tbasis" style="color:var(--signal)">Auf die Untergrenze von '+_min+' kcal angehoben — weniger nur mit ärztlicher Begleitung</span>';
+      else if(n.mode==='manual' && kt!=null && kt<kcalFloor()) metaStr += '<br><span class="tbasis" style="color:var(--signal)">Unter '+_min+' kcal pro Tag — nur mit ärztlicher Begleitung</span>';
       if(_mt.conflict==='protein') metaStr += '<br><span class="tbasis" style="color:var(--signal)">Protein-Ziel passt nicht in das Kalorienziel — Ziel oder Phase anpassen</span>';
       else if(_mt.conflict==='fett') metaStr += '<br><span class="tbasis">Fett wurde reduziert, damit Protein und Kalorienziel zusammenpassen</span>';
       meta.innerHTML=metaStr;
@@ -4464,38 +4603,51 @@ window.addEventListener('orientationchange', function(){ setTimeout(syncViewport
 try{ window.screen.orientation.addEventListener('change', function(){ setTimeout(syncViewport,120); setTimeout(syncScanRotation,140); }); }catch(e){}
 syncViewport();
 
+/* ---------------- Tageswechsel ---------------- */
+function renderToday(){
+  $('#today').textContent = new Date().toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
+}
+// Die App bleibt auf dem Handy oft tagelang im Speicher. Felder, die auf "heute"
+// standen, ziehen mit; bewusst gewaehlte Tage und eine laufende Einheit bleiben.
+function refreshToday(zurueck){
+  const neu = iso(new Date()), alt = TODAY;
+  if(neu===alt) return;
+  const ae = root.activeElement;
+  // Um Mitternacht nicht mitten in eine Eingabe platzen — erst danach nachziehen
+  if(zurueck!==true && (foodOv.style.display!=='none' || (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))) return;
+  if(ae && ae.id==='dayNote') ae.blur();        // Notiz noch unter dem alten Tag sichern
+  TODAY = neu;
+  if($('#bdate').value===alt) $('#bdate').value = neu;
+  if($('#wdate').value===alt && !editingSession && !sessionOpen()) $('#wdate').value = neu;
+  if(calSel===alt) calSel = neu;
+  renderToday();
+  renderAll();
+}
+
 /* ---------------- Start ---------------- */
 (async function init(){
   const saved = await Store.load();
-  if(saved) db = {
-    exercises: saved.exercises?.length ? saved.exercises : [...DEFAULT_EX],
-    workouts: saved.workouts||[],
-    body: saved.body||[],
-    splits: saved.splits||[],
-    exGroups: saved.exGroups||{},
-    exNotes: saved.exNotes||{},
-    customBarcodes: saved.customBarcodes||{},
-    heat: saved.heat||{},
-    exRest: saved.exRest||{},
-    savedMeals: saved.savedMeals||[],
-    lastExport: saved.lastExport||null,
-    sex: saved.sex||'m',
-    age: saved.age||null,
-    height: saved.height||null,
-    mealTypes: saved.mealTypes?.length ? saved.mealTypes : [...DEFAULT_MEALS],
-    goals: {...DEFAULT_GOALS, ...(saved.goals||{})},
-    foodFav: saved.foodFav||[],
-    nutrition: {...DEFAULT_NUTRITION, ...(saved.nutrition||{})},
-    ui: {theme:'auto', activeMode:true, ...(saved.ui||{})}
-  };
+  if(saved){
+    const neu = normalizeDb(saved);
+    db = neu.db;
+    if(neu.skipped){
+      keepBroken(JSON.stringify(saved));
+      await Store.save(db);
+      toast(neu.skipped+' beschädigte Einträge ausgelassen');
+    }
+  }
   if(migrateHeat()) await Store.save(db);   // alte logbuch.heat.* Schluessel einsammeln
   applyTheme();
   setupPWA();
-  $('#today').textContent = new Date().toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
+  renderToday();
   $('#wdate').value = TODAY; $('#bdate').value = TODAY;
   renderAll();
   loadDay();
+  if(restoreDraft()) toast('Laufendes Training wiederhergestellt');
   showView('body');
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) refreshToday(true); });
+  window.addEventListener('pageshow', ()=>refreshToday(true));
+  setInterval(refreshToday, 30000);
 })();
 
 }
