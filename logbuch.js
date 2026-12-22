@@ -1248,7 +1248,8 @@ const Store = {
     let ok = false;
     try{ localStorage.setItem(KEY,s); ok = true; }catch(e){}
     try{ if(window.storage){ await window.storage.set(KEY,s); ok = true; } }catch(e){}
-    if(!ok){ try{ toast('Speichern fehlgeschlagen — bitte Backup exportieren'); }catch(e){} }
+    if(ok) fehlerBis = 0;
+    else { try{ toast('Speichern fehlgeschlagen — bitte Backup exportieren', true); }catch(e){} }
     return ok;
   }
 };
@@ -1329,6 +1330,11 @@ const NUM_MEAL = ['kcal','protein','fat','carbs','salt','fiber','g','k100','p100
 const NUM_CART = ['kc','pr','ft','cb','salt','fib','g','k100','p100','f100','c100','s100','fib100'];
 const NUM_PROD = ['kc100','pr100','ft100','cb100','s100','fib100','serving'];
 const NUM_GOAL = ['sessions','setsPerMuscle','kcalTarget','proteinTarget','proteinPerKg','restSec'];
+// Ohne Mahlzeiten heisst eine 0 "nichts eingetragen", sonst zaehlt der Tag als
+// Fastentag in den Bedarf. Importierte Summen sind groesser als 0 und bleiben.
+function ohneLeereSummen(e){
+  if(e.meals && !e.meals.length) for(const k of ['kcal','protein','fat','carbs']) if(e[k]===0) delete e[k];
+}
 function normalizeDb(d){
   let skipped = 0;
   const toNum = v => typeof v==='number' ? (isFinite(v)?v:null) : typeof v==='string' ? num(v) : null;
@@ -1367,6 +1373,7 @@ function normalizeDb(d){
     if(!isDay(date)){ skipped++; continue; }
     const e = {...nums(b, NUM_DAY), date};
     if(e.meals!=null) e.meals = list(e.meals, isObj).map(x=>nums(withId(x), NUM_MEAL));
+    ohneLeereSummen(e);   // Altlast: geloeschte Mahlzeiten hinterliessen 0 kcal
     if(e.meas!=null) e.meas = numMap(obj(e.meas));
     const da = m && body.find(x=>x.date===date);
     if(da){ for(const k in e) if(da[k]==null) da[k]=e[k]; }
@@ -1431,7 +1438,13 @@ const round = (n,d=1) => Math.round(n*10**d)/10**d;
 const uid = () => Math.random().toString(36).slice(2,9);
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
-function toast(msg){ const t=$('#toast'); t.textContent=msg;
+// Ein Speicherfehler bleibt stehen: die Erfolgsmeldung des Aufrufers darf ihn nicht
+// ueberdecken. Aufgehoben nach Ablauf oder sobald wieder gespeichert wurde.
+let fehlerBis = 0;
+function toast(msg, fehler){
+  if(fehler) fehlerBis = Date.now()+2200;
+  else if(Date.now()<fehlerBis) return;
+  const t=$('#toast'); t.textContent=msg;
   // In offenen Fenstern liegen unten die Hauptknoepfe: Meldung dann oben zeigen
   t.classList.toggle('oben', $$('.pickov,#trainOv').some(o=>o.style.display && o.style.display!=='none'));
   t.classList.add('on'); clearTimeout(t._x); t._x=setTimeout(()=>t.classList.remove('on'),2200); }
@@ -2116,7 +2129,7 @@ function saveDraft(){
   }catch(e){
     draftOk = false;
     // Einmal sagen, nicht bei jeder Eingabe
-    if(!draftGewarnt){ draftGewarnt = true; toast('Eingaben nicht gesichert. Bitte die App offen lassen.'); }
+    if(!draftGewarnt){ draftGewarnt = true; toast('Eingaben nicht gesichert. Bitte die App offen lassen.', true); }
   }
 }
 function restoreDraft(){
@@ -2625,6 +2638,7 @@ function renderMeals(){
     if(m.fat!=null) e.fat = Math.max(0, Math.round((e.fat||0) - m.fat));
     if(m.carbs!=null) e.carbs = Math.max(0, Math.round((e.carbs||0) - m.carbs));
     e.meals = e.meals.filter(x=>x.id!==m.id);
+    ohneLeereSummen(e);
     if(await sichern()) toast('Mahlzeit entfernt');
   });
   $$('#mealList [data-medit]').forEach(b=>b.onclick=async()=>{
@@ -3263,7 +3277,7 @@ async function commitCart(){
   const auswahl=foodCart, n=auswahl.length; foodCart=[]; saveCarts();
   if(!await sichern()){
     foodCart=auswahl; showList(); renderCart();
-    toast('Nicht gespeichert, vermutlich ist der Speicher voll. Deine Auswahl ist noch da.');
+    toast('Nicht gespeichert, vermutlich ist der Speicher voll. Deine Auswahl ist noch da.', true);
     return;
   }
   closeFood(); toast(n===1 ? 'Eingetragen' : n+' Einträge eingetragen');
@@ -4731,8 +4745,8 @@ $('#csvGo').onclick = async ()=>{
     if(!e){ e={date:d}; db.body.push(e); }
     Object.assign(e, patch); n++;
   }
-  await Store.save(db); renderAll();
-  $('#csvInfo').textContent = `${n} Tage importiert.`;
+  const ok = await Store.save(db); renderAll();
+  $('#csvInfo').textContent = ok ? `${n} Tage importiert.` : 'Import nicht gespeichert, vermutlich ist der Speicher voll.';
   toast(n+' Tage importiert');
 };
 

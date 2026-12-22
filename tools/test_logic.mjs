@@ -26,7 +26,7 @@ function grab(startRe){
 const line = re => { const m = src.match(re); if(!m) throw new Error('nicht gefunden: ' + re); return m[0]; };
 const fns = ['linSlope','empWindow','empiricalCoverage','estimateMaintenance','latestWeight','bmrMifflin','activityFactor',
   'estimateFormula','missingProfileFields','phaseDelta','kcalFloor','flooredTarget','calorieTarget','bodySorted',
-  'leseNaehrwerte','pruefziffer','freshDb','normalizeDb','parseDate','parseDateRaw','xlsxCell','parseCSV'];
+  'leseNaehrwerte','pruefziffer','freshDb','ohneLeereSummen','normalizeDb','parseDate','parseDateRaw','xlsxCell','parseCSV'];
 const pieces = [
   ...['DEFAULT_EX','DEFAULT_MEALS','DEFAULT_GOALS','CUT_LEVELS','BULK_LEVELS','DEFAULT_NUTRITION','GROUP_ORDER'].map(n=>grab(new RegExp('const '+n+'\\s*='))),
   ...[/^const EMP_MIN_WEIGHTS.*$/m, /^const EMP_WINDOW_D.*$/m, /^const iso = .*$/m, /^const num = .*$/m, /^const uid = .*$/m, /^const NUM_SET[\s\S]*?^const NUM_GOAL.*$/m, /^const isDay = .*$/m, /^const excelDay = .*$/m].map(line),
@@ -128,6 +128,10 @@ check('Gültige Daten bleiben vollständig', nz.skipped===0 && sortiert(nz.db)==
 // 14) Falsch importiertes Excel-Jahr wird repariert und mit dem Tag zusammengefuehrt
 const rp = api.normalizeDb({ body:[{date:'2025-12-01',kcal:2000},{date:'+045992-01',weight:80,kcal:1}], workouts:[] });
 check('Jahr 45992 wird repariert', rp.db.body.length===1 && rp.db.body[0].weight===80 && rp.db.body[0].kcal===2000, rp.db.body);
+
+// 14a) Geloeschte Mahlzeiten hinterliessen 0 kcal; importierte Summen und echte Eintraege bleiben
+const ls = api.normalizeDb({ workouts:[], body:[{date:'2026-01-01',kcal:0,protein:0,meals:[]},{date:'2026-01-02',kcal:2000,protein:0,meals:[]},{date:'2026-01-03',kcal:0,meals:[{id:'m',name:'Snack',kcal:0}]},{date:'2026-01-04',kcal:0}] }).db.body;
+check('Leerer Tag zählt nicht als 0 kcal', !('kcal' in ls[0]) && !('protein' in ls[0]) && ls[1].kcal===2000 && ls[2].kcal===0 && ls[3].kcal===0, ls);
 
 // 14b) Naehrwerte aus erkanntem Packungstext. Erfundene Texte in ueblichen Aufteilungen.
 const nw = (name, text, soll) => { const w=api.leseNaehrwerte(text), ist=['kc100','pr100','ft100','cb100','s100'].map(k=>w[k]); check('Packungstext: '+name, JSON.stringify(ist)===JSON.stringify(soll), w); };

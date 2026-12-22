@@ -228,6 +228,12 @@ async function run(){
     q('.cart-save').click(); await sl(30); q('.askinput').value='Abend'; q('.askok').click(); await sl(80); o.mahl=meld(); o.liste=qa('.mealset').length;
     window.fetch=async()=>new Response('{"status":0}'); q('.scancode').value='4006381333931'; q('.scancode').dispatchEvent(new Event('input')); q('.scango').click(); await sl(150); q('.missnew').click(); q('.ff-name').value='Quark'; q('.ff-kc').value='67'; q('.ff-g').value='100'; q('.ff-add').click(); await sl(80); o.code=meld(); return o;`);
   check('22 Mahlzeit und Barcode gelten nur als gemerkt, wenn sie gespeichert sind', /fehlgeschlagen/.test(r?.mahl) && r.liste===0 && /fehlgeschlagen/.test(r.code), r);
+  await load(TELLER);
+  r = await step(`${ESSEN} const s=async v=>{ q('#steps').value=v; q('#steps').dispatchEvent(new Event('change')); await sl(80); return meld(); }; voll(alles); const o={voll:await s('5000')}; voll([]); o.frei=await s('6000'); return o;`);
+  check('22 Erfolgsmeldung überdeckt den Speicherfehler nicht', /fehlgeschlagen/.test(r?.voll) && /gespeichert/.test(r.frei), r);
+  await load(TELLER);
+  r = await step(`${ESSEN} auf(); q('[data-mdel]').click(); await sl(80); return heute();`);
+  check('22 Letzte Mahlzeit gelöscht: Tag hat keine 0 kcal', !!r && r.meals.length===0 && !('kcal' in r) && !('protein' in r), r);
 
   }
   if(TEIL2){
