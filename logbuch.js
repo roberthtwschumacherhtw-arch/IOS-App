@@ -246,20 +246,6 @@ h1{white-space:nowrap}
 .eb-s{font-size:12px;line-height:1.45;color:var(--ink-60);margin-top:6px;max-width:34ch;margin-left:auto;margin-right:auto}
 .card.compact .emptybox{padding:14px 12px}
 
-/* ---- Scanner: dreht sich NICHT mit dem Geraet ----
-   Kippt man das Handy, um an einen schlecht erreichbaren Barcode zu kommen,
-   dreht der Browser die Oberflaeche mit. Hier drehen wir das Sheet um denselben
-   Winkel zurueck, damit es am Geraet klebt. Nebeneffekt und eigentlicher Zweck:
-   der Barcode bleibt waagerecht im Kamerabild, der Decoder tut sich leichter. */
-#scanOv .picksheet{transition:none}
-#scanOv.scan-rot .picksheet{
-  position:absolute;top:50%;left:50%;
-  width:min(var(--vvh,100%),580px);
-  max-height:92vw;
-  border-radius:16px;
-  transform-origin:50% 50%;
-}
-#scanOv.scan-rot .scanwrap{aspect-ratio:3/4}
 .missbox{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center}
 .miss-t{font-weight:650;font-size:15px;margin-bottom:4px}
 .miss-s{font-size:12.5px;color:var(--ink-60);line-height:1.5}
@@ -1041,7 +1027,6 @@ ul.list li{border-color:var(--grid)}
 /* --- Fenster von unten --- */
 .pickov{background:rgba(28,13,37,.6)}
 .picksheet{border:0;border-radius:30px 30px 0 0;padding:22px 18px calc(16px + env(safe-area-inset-bottom))}
-#scanOv.scan-rot .picksheet{border-radius:30px}
 .foodtitle,.grptitle,.term-h,.intro-h{font:800 24px/1.15 var(--sans);letter-spacing:-.02em;color:var(--ink);margin-bottom:12px}
 .cart-t{font-size:16px}
 .cart-k,.cart-sum{font-size:15px}
@@ -1053,6 +1038,14 @@ ul.list li{border-color:var(--grid)}
 .sw-erg{font-size:15px}
 .sw-erg b{font:800 30px/1.2 var(--sans)}
 .scanwrap{border-radius:24px}
+/* Quer gehalten: Kamera links, Eingabe rechts, damit beides ohne Scrollen passt */
+@media (orientation:landscape) and (max-height:520px){
+  #scanOv:not(.ohne-kamera) .picksheet{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;column-gap:18px;align-items:start;
+    max-width:none;overflow-y:auto;padding:14px calc(18px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left))}
+  #scanOv:not(.ohne-kamera) .picksheet > *{grid-column:2}
+  #scanOv .picksheet > .scanwrap{grid-column:1;grid-row:1 / -1;aspect-ratio:auto;height:calc(var(--vvh,100vh)*.94 - 30px - env(safe-area-inset-bottom));min-height:150px}
+  #scanOv .scanclose{align-self:end}
+}
 .cal-head .t{font:800 20px/1.1 var(--sans);letter-spacing:-.02em;text-transform:none}
 .cal-day{border:2px solid transparent;border-radius:16px;font-size:16px;font-weight:600;height:48px}
 .pickov .legend i{vertical-align:2px}
@@ -3363,25 +3356,9 @@ scanOv.innerHTML=`<div class="picksheet">
 </div>`;
 root.appendChild(scanOv);
 let scanStream=null, scanRAF=null, scanZX=null, scanActive=false;
-// Winkel, um den der Browser den Inhalt beim Kippen bereits gedreht hat.
-// screen.orientation.angle ist der Standard; window.orientation ist das alte
-// iOS-Pendant mit umgekehrtem Vorzeichen und dient nur als Rueckfalloption.
-function _screenAngle(){
-  const so = window.screen && window.screen.orientation;
-  let a = (so && typeof so.angle === 'number') ? so.angle : (360 - (window.orientation||0));
-  return ((a % 360) + 360) % 360;
-}
-function syncScanRotation(){
-  if(!scanOv || scanOv.style.display === 'none') return;
-  const sheet = scanOv.querySelector('.picksheet');
-  if(!sheet) return;
-  const a = _screenAngle();
-  const quer = (a === 90 || a === 270);
-  scanOv.classList.toggle('scan-rot', quer);
-  // Gegen den Winkel drehen, den der Browser bereits aufgelegt hat.
-  const g = (360 - a) % 360;
-  sheet.style.transform = g ? (quer ? 'translate(-50%,-50%) rotate('+g+'deg)' : 'rotate('+g+'deg)') : (quer ? 'translate(-50%,-50%)' : '');
-}
+// Beim Drehen des Handys wechselt das Kamerabild zwischen hoch und quer. ZXing
+// merkt sich die Bildgroesse vom Start und wuerde danach nur einen Ausschnitt lesen.
+scanOv.querySelector('.scanvid').addEventListener('resize', ()=>{ if(scanZX && scanZX._destroyCaptureCanvas) scanZX._destroyCaptureCanvas(); });
 // iOS merkt sich die Kamera-Erlaubnis bei Homescreen-Web-Apps nicht (bekannte
 // WebKit-Einschraenkung) — jedes getUserMedia fragt erneut. Deshalb laeuft der
 // Stream nach dem Schliessen noch kurz weiter: Wer im Laden mehrere Produkte
@@ -3429,8 +3406,6 @@ function stopScan(hart){
 function closeScan(){
   stopScan();
   scanOv.style.display='none';
-  scanOv.classList.remove('scan-rot');
-  const _sh=scanOv.querySelector('.picksheet'); if(_sh) _sh.style.transform='';
 }
 scanOv.querySelector('.scanclose').onclick=closeScan;
 scanOv.addEventListener('click', e=>{ if(e.target===scanOv) closeScan(); });
@@ -3474,18 +3449,39 @@ async function handleCode(code){
 // Ohne Kamera bleibt nur das Zahlenfeld, kein leerer schwarzer Kasten
 function ohneKamera(){
   scanActive=false; releaseCam();
-  scanOv.querySelector('.scanwrap').style.display='none';
+  scanOv.querySelector('.scanwrap').style.display='none'; scanOv.classList.add('ohne-kamera');
   scanOv.querySelector('.scaninfo').textContent='Die Kamera ist nicht verfügbar. Tipp die Zahlen unter dem Barcode ab.';
   scanOv.querySelector('.scanlab').textContent='Barcode-Nummer';
 }
+// ZXing liest nur waagerechte Barcodes. Dreht man das Handy, stehen sie im Bild
+// senkrecht: deshalb zusaetzlich ein um 90 Grad gedrehtes Bild pruefen. (Der
+// Hinweis TRY_HARDER taugt dafuer nicht, er macht waagerechte unlesbar.)
+function scanGedreht(ZX, vid, fund){
+  const mein=scanZX, leser=new ZX.MultiFormatReader(), k=document.createElement('canvas'), x=k.getContext('2d',{willReadFrequently:true});
+  const Quelle=ZX.HTMLCanvasElementLuminanceSource;
+  const lauf=()=>{
+    if(!scanActive || scanZX!==mein) return;
+    const w=vid.videoWidth, h=vid.videoHeight;
+    if(w && h){
+      const f=Math.min(1, 800/Math.max(w,h)), takt=Quelle.FRAME_INDEX;
+      k.width=Math.round(h*f); k.height=Math.round(w*f);
+      x.translate(k.width/2,k.height/2); x.rotate(Math.PI/2); x.drawImage(vid,-w*f/2,-h*f/2,w*f,h*f);
+      let treffer=null;
+      try{ treffer=leser.decode(new ZX.BinaryBitmap(new ZX.HybridBinarizer(new Quelle(k)))); }catch(e){}   // kein Barcode im Bild
+      Quelle.FRAME_INDEX=takt;     // ZXing zaehlt Bilder mit; der Hauptleser darf nicht aus dem Takt kommen
+      if(treffer){ fund(treffer); return; }
+    }
+    setTimeout(lauf, 350);
+  };
+  lauf();
+}
 async function openScan(){
-  scanOv.querySelector('.scanwrap').style.display='';
+  scanOv.querySelector('.scanwrap').style.display=''; scanOv.classList.remove('ohne-kamera');
   scanOv.querySelector('.scanlab').textContent='oder Barcode-Nummer eingeben';
   scanOv.querySelector('.scancode').value=''; scanGoSync();
   const vid=scanOv.querySelector('.scanvid'), info=scanOv.querySelector('.scaninfo');
   info.textContent='Kamera wird gestartet…';
   scanOv.style.display='flex';
-  syncScanRotation();
   scanActive=true;
   // Weg 1: nativer BarcodeDetector (Android/Chrome)
   if('BarcodeDetector' in window){
@@ -3505,6 +3501,7 @@ async function openScan(){
     scanZX=new ZX.BrowserMultiFormatReader();
     const cb=(result)=>{ if(result && scanActive){ scanActive=false; handleCode(result.getText()); } };
     info.textContent='Kamera auf den Barcode richten.';
+    scanGedreht(ZX, vid, cb);
     // Erst den Stream selbst holen, dann ZXing darauf ansetzen — nur so bleibt
     // die Kamera in unserer Hand und kann warm gehalten werden.
     try{
@@ -5842,14 +5839,13 @@ function syncViewport(){
   if(!vv){ de.style.setProperty('--vvh','100%'); de.style.setProperty('--vvt','0px'); return; }
   de.style.setProperty('--vvh', vv.height+'px');
   de.style.setProperty('--vvt', Math.max(0, vv.offsetTop||0)+'px');
-  syncScanRotation();
 }
 if(window.visualViewport){
   window.visualViewport.addEventListener('resize', syncViewport);
   window.visualViewport.addEventListener('scroll', syncViewport);
 }
-window.addEventListener('orientationchange', function(){ setTimeout(syncViewport,200); setTimeout(syncScanRotation,220); });
-try{ window.screen.orientation.addEventListener('change', function(){ setTimeout(syncViewport,120); setTimeout(syncScanRotation,140); }); }catch(e){}
+window.addEventListener('orientationchange', function(){ setTimeout(syncViewport,200); });
+try{ window.screen.orientation.addEventListener('change', function(){ setTimeout(syncViewport,120); }); }catch(e){}
 syncViewport();
 
 /* ---------------- Tageswechsel ---------------- */
