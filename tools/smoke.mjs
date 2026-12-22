@@ -358,7 +358,7 @@ async function run(){
     q('#today').click(); q('.calclose').click(); await imp({workouts:[],body:[{date:tag(0),weight:66.6}]}); await sl(50);
     return {beimSichern, offen, wasser, sofort:q('#weightSel').textContent};`);
   check('16 Sichern lässt die unsichtbare Analyse in Ruhe', r?.beimSichern===0, r);
-  check('16 Analyse ist beim Öffnen und in der offenen Ansicht aktuell', /77\.7/.test(r?.offen) && /2,0/.test(r.wasser) && /66\.6/.test(r.sofort), r);
+  check('16 Analyse ist beim Öffnen und in der offenen Ansicht aktuell', /77,7/.test(r?.offen) && /2,0/.test(r.wasser) && /66,6/.test(r.sofort), r);
 
   // 17) Online-Suche nur auf Wunsch
   await load({ workouts:[], body:[] });
