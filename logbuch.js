@@ -1102,6 +1102,9 @@ ul.list li{border-color:var(--grid)}
   .atnow-a .at-ok .ic{display:none}
 }
 
+/* Seitliches Wischen gehoert der App (Reiterwechsel), nicht dem Browser */
+:host{overflow-x:clip}
+:host,.pickov,.picksheet,.picklist,.atov,.atbody{touch-action:pan-y pinch-zoom}
 /* ---- Zusammengelegtes: Tag, Menue, Ziele ---- */
 .daybar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:0 4px}
 .daybar label{font:800 22px/1.15 var(--sans);letter-spacing:-.02em;color:var(--ink)}
@@ -4575,6 +4578,37 @@ $$('nav button').forEach(b=>b.onclick=()=>{
   if(b.dataset.v==='data') renderDataStats();
   if(typeof renderResumeBar==='function') renderResumeBar();
 });
+
+/* Wischen wechselt zum Nachbarn in der unteren Leiste. Nur auf der Seite selbst:
+   Fenster und das aktive Training liegen ausserhalb von <main>. Ausgenommen sind
+   das Gewichtsdiagramm (dort zieht man die Linie), das gerade benutzte Feld und
+   die Bildschirmraender, die iOS fuer seine eigenen Gesten braucht. */
+{
+  let start = null;
+  const host = root.host;
+  host.addEventListener('touchstart', e=>{
+    start = null;
+    const t = e.composedPath()[0], x = e.touches[0].clientX;
+    if(e.touches.length>1 || x<24 || x>innerWidth-24) return;
+    if(window.visualViewport && visualViewport.scale>1.05) return;
+    if(t!==host && !t.closest('main,header')) return;
+    if(t!==host && (t.closest('.wchart') || (t===root.activeElement && t.matches('input,select,textarea')))) return;
+    start = {x, y:e.touches[0].clientY, zeit:Date.now()};
+  }, {passive:true});
+  host.addEventListener('touchcancel', ()=>{ start = null; });
+  host.addEventListener('touchend', e=>{
+    if(!start) return;
+    const p = e.changedTouches[0], dx = p.clientX-start.x, dy = p.clientY-start.y, dauer = Date.now()-start.zeit;
+    start = null;
+    if(Math.abs(dx)<60 || Math.abs(dx)<2*Math.abs(dy) || dauer>700) return;
+    const tabs = $$('nav button'), ziel = tabs[tabs.findIndex(b=>b.hasAttribute('aria-current')) + (dx<0 ? 1 : -1)];
+    if(!ziel) return;
+    ziel.click();
+    if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    $('#v-'+ziel.dataset.v).animate([{transform:'translateX('+(dx<0?56:-56)+'px)', opacity:.3},{transform:'none', opacity:1}],
+      {duration:220, easing:'cubic-bezier(.2,.8,.2,1)'});
+  });
+}
 
 function showView(v){
   $$('.view').forEach(function(x){ x.classList.remove('on'); });
