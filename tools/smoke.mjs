@@ -337,6 +337,21 @@ async function run(){
     q('#addSplit').click(); await sl(30); q('.askcancel').click(); await sl(50); out.abbruch=dbNow().splits.length;
     return {...out, alt};`);
   check('12 Eingaben laufen über den eigenen Dialog', r && r.menge===50 && r.split===2 && r.protein===2 && r.tag==='Push' && r.datum==='2026-01-05' && r.ziele==='4/12' && r.abbruch===2 && r.alt===0, r);
+  // 23) Uebungen und Saetze im laufenden Training aendern
+  await load({...PLAN, workouts:[{id:'a',sessionId:'a',date:'2026-01-05',exercise:'Kniebeuge',sets:[{w:100,r:5},{w:100,r:5},{w:90,r:6}],note:null}]});
+  r = await step(`const o={}, saetze=()=>qa('#trainOv .atset').length, waehle=async n=>{ await sl(50); qa('.pickitem').find(b=>b.offsetParent&&b.textContent.trim()===n).click(); await sl(80); };
+    q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100);
+    o.start=saetze(); q('.at-add').click(); o.dazu=saetze(); q('.at-weg').click(); o.weg=saetze();
+    q('[data-at=tausch]').click(); await waehle('Kniebeuge'); o.name=q('.atex').textContent; o.getauscht=saetze(); o.kg=q('.at-w').value;
+    q('.at-r').value='5'; q('.at-ok').click(); await sl(30);
+    q('[data-at=neu]').click(); await waehle('Dips'); o.neu=q('.atcount').textContent; q('[data-at=weg]').click(); await sl(50); o.entfernt=q('.atcount').textContent;
+    await sl(750); await q('#saveW').onclick(); o.w=dbNow().workouts.filter(w=>w.id!=='a').map(w=>[w.exercise,w.swapped,w.sets.length,w.sets[0].w]); return o;`);
+  check('23 Satz dazu, Satz weg, tauschen, Übung dazu und weg', r?.start===2 && r.dazu===3 && r.weg===2 && r.name==='Kniebeuge' && r.getauscht===3 && r.kg==='100' && /von 3/.test(r.neu) && /von 2/.test(r.entfernt) && JSON.stringify(r.w)==='[["Kniebeuge","Bankdrücken",1,100]]', r);
+  await load(PLAN);
+  r = await step(`const taste=(k,shift)=>(R.activeElement||document.body).dispatchEvent(new KeyboardEvent('keydown',{key:k,shiftKey:!!shift,bubbles:true,composed:true,cancelable:true})), auf=x=>q(x).style.display!=='none';
+    q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100); const h=q('#trainOv .hilfe'); h.focus(); h.click(); await sl(50);
+    const o={offen:auf('#termOv')}; taste('Tab',true); o.tab=R.activeElement.className; taste('Escape'); await sl(50); o.zu=!auf('#termOv'); o.training=auf('#trainOv'); o.fokus=R.activeElement===h; taste('Escape'); await sl(50); o.danach=!auf('#trainOv'); return o;`);
+  check('23 Escape schließt nur das oberste Fenster, Tab bleibt darin', r?.offen && r.tab==='term-ok' && r.zu && r.training && r.fokus && r.danach, r);
   }
   if(TEIL4){
   // 13) Manipuliertes Backup darf nichts ausfuehren und nichts ins HTML schmuggeln

@@ -9,8 +9,10 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.join(TOOLS, "..", "logbuch.js")
 src = open(APP, encoding="utf-8", newline="").read()
 
+HELL = src[src.index("const PALETTE_CSS"):]
+
 def tok(name):  # erster Treffer = helle Palette
-    return re.search(re.escape(name) + r":\s*(#[0-9A-Fa-f]{6});", src).group(1)
+    return re.search(re.escape(name) + r":\s*(#[0-9A-Fa-f]{6});", HELL).group(1)
 
 GRUND, FRUCHT, BLATT = tok("--sonne"), tok("--mp"), tok("--auf-sonne")
 
@@ -46,6 +48,5 @@ for sz in (180, 512):
     b64 = base64.b64encode(buf.getvalue()).decode()
     src, n = re.subn(r"(const ICON%d='data:image/png;base64,)[^']*'" % sz, lambda m: m.group(1) + b64 + "'", src)
     assert n == 1, "ICON%d nicht gefunden" % sz
-    open(os.path.join(TOOLS, "icon%d.txt" % sz), "w", newline="").write(b64)
     print("icon", sz, len(b64), "Zeichen")
 open(APP, "w", encoding="utf-8", newline="").write(src)

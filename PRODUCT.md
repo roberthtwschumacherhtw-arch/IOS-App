@@ -85,7 +85,7 @@ später geändert werden.
 
 - Laufende App: `index.html`, erzeugt aus `logbuch.js`
 - Automatische Tests: `tools/test_logic.mjs`, `tools/smoke.mjs`
-- App-Icons als Textdaten: `tools/icon180.txt`, `tools/icon512.txt`
+- App-Icons: `ICON180` und `ICON512` in `logbuch.js`
 
 Nutzerstimmen, Nutzerzahlen und Studien liegen nicht vor. Nichts davon
 erfinden.

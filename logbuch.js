@@ -1,4 +1,30 @@
 (function(){
+// Dunkle Palette, gilt fuer "Auto" und "Dunkel"
+const DUNKEL = `  --bg:#1C0D25;
+  --card:#311B3D;
+  --field:#432A50;
+  --line:#543A62;
+  --grid:#4B3158;
+
+  --ink:#FAF3FD;
+  --ink-60:#CDB8DA;
+  --ink-30:#C3ADD0;
+
+  --accent:#FFD12E;
+  --on-accent:#2B1236;
+  --blue:#A3B1FF;
+
+  --teal:#5FD08B;
+  --ochre:#FFB04A;
+  --signal:#FF8A7D;
+  --auf-signal:#2B1236;
+
+  --mp:#4CC47C;
+  --mf:#FFA62B;
+  --mc:#CF9BF0;
+  --vol:#9A72B2;
+  --fiber:#A4D96C;
+  --salt:#F08DB8;`;
 const PALETTE_CSS = `
 /* ===================================================================
    DESIGN-TOKENS — einzige Quelle für Farben, Radien und Schriften.
@@ -29,8 +55,8 @@ const PALETTE_CSS = `
    Schrift      --sans Fließtext      --mono Zahlen (gleiche Schrift)
 
    Wichtig beim Austausch: Jeder Token, der unten im hellen :host-Block
-   steht, muss dort einen Wert haben. Die beiden Dark-Blöcke überschreiben
-   nur, was sich im Dunkelmodus tatsächlich ändert.
+   steht, muss dort einen Wert haben. DUNKEL überschreibt nur, was sich im
+   Dunkelmodus tatsächlich ändert.
    =================================================================== */
 
 /* ---------- Hell (Standard) ---------- */
@@ -73,62 +99,13 @@ const PALETTE_CSS = `
 /* ---------- Dunkel: automatisch nach Systemeinstellung ---------- */
 @media (prefers-color-scheme:dark){
   :host([theme="auto"]){
-  --bg:#1C0D25;
-  --card:#311B3D;
-  --field:#432A50;
-  --line:#543A62;
-  --grid:#4B3158;
-
-  --ink:#FAF3FD;
-  --ink-60:#CDB8DA;
-  --ink-30:#C3ADD0;
-
-  --accent:#FFD12E;
-  --on-accent:#2B1236;
-  --blue:#A3B1FF;
-
-  --teal:#5FD08B;
-  --ochre:#FFB04A;
-  --signal:#FF8A7D;
-  --auf-signal:#2B1236;
-
-  --mp:#4CC47C;
-  --mf:#FFA62B;
-  --mc:#CF9BF0;
-  --vol:#9A72B2;
-  --fiber:#A4D96C;
-  --salt:#F08DB8;
+${DUNKEL}
   }
 }
 
-/* ---------- Dunkel: manuell erzwungen ----------
-   Muss wertgleich zum Auto-Block darüber bleiben. */
+/* ---------- Dunkel: manuell erzwungen ---------- */
 :host([theme="dark"]){
-  --bg:#1C0D25;
-  --card:#311B3D;
-  --field:#432A50;
-  --line:#543A62;
-  --grid:#4B3158;
-
-  --ink:#FAF3FD;
-  --ink-60:#CDB8DA;
-  --ink-30:#C3ADD0;
-
-  --accent:#FFD12E;
-  --on-accent:#2B1236;
-  --blue:#A3B1FF;
-
-  --teal:#5FD08B;
-  --ochre:#FFB04A;
-  --signal:#FF8A7D;
-  --auf-signal:#2B1236;
-
-  --mp:#4CC47C;
-  --mf:#FFA62B;
-  --mc:#CF9BF0;
-  --vol:#9A72B2;
-  --fiber:#A4D96C;
-  --salt:#F08DB8;
+${DUNKEL}
 }
 `;
 // Liest einen Token-Wert direkt aus der Palette. Gebraucht fuer Stellen, die
@@ -138,144 +115,155 @@ function tok(name, dark){
   const m = block.match(new RegExp("\\"+name+"\\s*:\\s*([^;]+);"));
   return m ? m[1].trim() : "#000";
 }
-const CSS = "\n:host{\n  display:block; min-height:100vh;\n  background:var(--bg); color:var(--ink);\n  font-family:var(--sans); font-size:15px; line-height:1.5;\n  padding-bottom:calc(86px + env(safe-area-inset-bottom));\n  -webkit-font-smoothing:antialiased;\n}\n:host([paper=\"true\"]){\n  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);\n  background-size:22px 22px;\n}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n.wrap{max-width:580px;margin:0 auto;padding:0 16px}\n\nheader{\n  padding:calc(16px + env(safe-area-inset-top)) 16px 13px;\n  border-bottom:1px solid var(--line);\n  background:color-mix(in srgb,var(--bg) 86%,transparent);\n  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);\n  position:sticky;top:0;z-index:20;\n}\nheader .inner{max-width:580px;margin:0 auto;display:flex;align-items:baseline;justify-content:space-between}\nh1{font:650 17px/1 var(--sans);letter-spacing:-.01em;margin:0}\nh1::before{content:\"\";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:1px}\n#today{font-family:var(--mono);font-size:12px;color:var(--ink-60);letter-spacing:.02em}\n\n.card{\n  background:var(--card);\n  border:1px solid var(--line);\n  border-radius:var(--r);\n  padding:18px;\n  margin:14px 0;\n  box-shadow:0 1px 2px rgba(15,23,32,.04);\n}\n.card > h2{\n  font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;\n  color:var(--ink-60);margin:0 0 14px;\n}\n.hint{font-size:12.5px;color:var(--ink-60);margin:8px 0 0}\n:host([compact=\"true\"]) .card{padding:13px;margin:10px 0}\n\nlabel.f{display:block;font:550 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-60);margin:0 0 6px}\ninput,select,textarea,button{font-family:inherit;font-size:16px;color:var(--ink)}\ninput,select,textarea{\n  width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--ri);\n  background:var(--field);appearance:none;\n}\ninput[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}\ninput:focus,select:focus,textarea:focus{\n  outline:none;border-color:var(--accent);\n  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent);\n}\nbutton:focus-visible{outline:2px solid var(--accent);outline-offset:2px}\n.row{display:flex;gap:10px}\n.row > *{flex:1;min-width:0}\n\nbutton{cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);\n  padding:11px 16px;border-radius:var(--ri);font-weight:600;letter-spacing:.01em}\nbutton.ghost{background:transparent;color:var(--ink);border-color:var(--line)}\nbutton.tiny{padding:7px 10px;font-size:13px}\nbutton.link{background:none;border:0;padding:4px 0;font-size:13px;color:var(--ink-60);font-weight:500}\nbutton.link.warn{color:var(--signal)}\nbutton:active{transform:translateY(1px)}\n\n.block{\n  border:1px solid var(--line);border-radius:var(--r);background:var(--card);\n  padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(15,23,32,.04);\n}\n.block.swapped{box-shadow:inset 3px 0 0 var(--ochre),0 1px 2px rgba(15,23,32,.04)}\n.block-head{display:flex;gap:8px;align-items:center;margin-bottom:10px}\n.block-head select{flex:1;font-weight:600}\n.block-head .rm{flex:none;width:38px;padding:8px 0;text-align:center;border:0;\n  background:transparent;color:var(--ink-30);font-weight:400;border-radius:var(--ri)}\n.swap-tag{font:600 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ochre);margin:-4px 0 8px}\n.ref{font-family:var(--mono);font-size:11.5px;color:var(--ink-60);margin:0 0 12px;word-break:break-word}\n\n.setrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}\n.setno{font-family:var(--mono);font-size:12px;color:var(--ink-30);width:20px;flex:none;text-align:right}\n.setrow input{flex:1}\n.setrow .del{flex:none;width:38px;padding:9px 0;text-align:center;border:0;\n  background:transparent;color:var(--ink-30);font-weight:400;border-radius:var(--ri)}\n.block input.note{margin-top:4px;font-size:14px}\n\n\n.stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}\n.stat{background:var(--card);padding:12px 13px}\n.stat .k{font:550 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-60)}\n.stat .v{font-family:var(--mono);font-size:19px;font-variant-numeric:tabular-nums;margin-top:6px}\n.stat .s{font-size:11.5px;color:var(--ink-30);font-family:var(--mono)}\n\n.legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 0;font-size:11.5px;color:var(--ink-60)}\n.legend i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:5px;border-radius:1px}\n\nul.list{list-style:none;margin:0;padding:0}\nul.list li{border-top:1px solid var(--grid);padding:11px 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}\nul.list li:first-child{border-top:0}\n.li-main{min-width:0;flex:1}\n.li-t{font-weight:600;font-size:14px}\n.li-s{font-family:var(--mono);font-size:12px;color:var(--ink-60);margin-top:3px;word-break:break-word}\n.li-d{font-family:var(--mono);font-size:11px;color:var(--ink-30);flex:none;text-align:right}\n.pr{color:var(--signal);font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase}\n\n.split{border:1px solid var(--line);border-radius:var(--r);background:var(--card);margin-bottom:12px;overflow:hidden}\n.split-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--field)}\n.split-head .t{font-weight:650;font-size:14px}\n.day{border-top:1px solid var(--grid);padding:11px 14px}\n.day:first-of-type{border-top:0}\n.day-head{display:flex;align-items:center;justify-content:space-between;gap:8px}\n.day-head .t{font-weight:600;font-size:14px}\n.day-ex{font-family:var(--mono);font-size:12px;color:var(--ink-60);margin-top:3px}\n.day-edit{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}\n.day-edit .exline{display:flex;align-items:center;gap:8px;padding:5px 0}\n.day-edit .exline .n{flex:1;font-size:14px}\n.day-edit .exline button{flex:none}\n\n.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}\n.cal-head .t{font:600 13px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase}\n.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}\n.cal-dow{font:550 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-30);text-align:center;padding:4px 0 6px}\n.cal-day{\n  position:relative;aspect-ratio:1;border:1px solid transparent;border-radius:9px;\n  background:var(--field);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;\n  font-family:var(--mono);font-size:13px;font-weight:400;color:var(--ink);letter-spacing:0;\n}\n.cal-day.today{border-color:var(--accent)}\n.cal-day.sel{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}\n.cal-dots{display:flex;gap:3px;height:4px}\n.cal-dots i{width:4px;height:4px;border-radius:50%;display:block}\n.cal-sec{border-top:1px solid var(--grid);padding:10px 0}\n.cal-sec:first-child{border-top:0;padding-top:0}\n.cal-sec:last-child{padding-bottom:0}\n.cal-sec-t{font-weight:600;font-size:14px;margin-bottom:4px}\n.cal-sec .li-s{margin-top:3px}\n\nnav{\n  position:fixed;left:0;right:0;bottom:0;z-index:30;\n  background:color-mix(in srgb,var(--bg) 88%,transparent);\n  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);\n  border-top:1px solid var(--line);\n  padding-bottom:env(safe-area-inset-bottom);\n}\nnav .inner{max-width:580px;margin:0 auto;display:flex}\nnav button{\n  flex:1;background:none;border:0;color:var(--ink-30);\n  padding:14px 0 15px;font:600 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;\n  border-radius:0;\n}\nnav button[aria-current=page]{color:var(--accent);font-weight:700}\nnav button:active{transform:none}\n\n.view{display:none}.view.on{display:block}\nsvg.chart{display:block;width:100%;height:auto;overflow:visible}\n.empty{color:var(--ink-30);font-size:13px;text-align:center;padding:24px 0;font-family:var(--mono)}\n.toast{\n  position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));\n  background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;\n  font-size:13px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;font-family:var(--mono);\n  max-width:86vw;text-align:center;box-shadow:0 6px 24px rgba(15,23,32,.25);\n}\n.toast.on{opacity:1}\n@media (prefers-reduced-motion:reduce){*{transition:none!important}}\n\n/* 1b Bottom-Nav mit Icons */\nnav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}\nnav .inner{display:flex;max-width:580px;margin:0 auto;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}\nnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;cursor:pointer;padding:6px 2px;min-height:46px;color:var(--ink-30);font:600 11px/1 var(--sans);letter-spacing:.01em}\nnav button svg{width:22px;height:22px;display:block}\nnav button[aria-current=\"page\"]{color:var(--accent)}\nh1{cursor:pointer}\n.mac-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}\n.mac-t{font:650 15px var(--sans)}\n.pill{display:inline-flex;background:var(--field);border:1px solid var(--line);border-radius:99px;padding:4px 11px;font:600 11.5px var(--sans);color:var(--ink-60);cursor:pointer}\n.more{width:100%;background:none;border:0;color:var(--ink-60);font:600 12px var(--sans);padding:8px;cursor:pointer}\n.meals-head{display:flex;align-items:center;justify-content:space-between}\n.meals-head .t{font:650 15px var(--sans)}\n.meals-head .k{font-family:var(--mono);font-size:13px;color:var(--ink-60)}\n";
-const MARKUP = "<header><div class=\"inner\">\n  <h1>Logbuch</h1>\n  <div class=\"head-right\"><button class=\"today\" id=\"today\" aria-label=\"Kalender\"></button><button class=\"kopfbtn\" id=\"openData\" aria-label=\"Einstellungen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"5.4\" stroke-width=\"3.2\"/><path d=\"M20.0 12.0L21.6 12.0M17.7 17.7L18.8 18.8M12.0 20.0L12.0 21.6M6.3 17.7L5.2 18.8M4.0 12.0L2.4 12.0M6.3 6.3L5.2 5.2M12.0 4.0L12.0 2.4M17.7 6.3L18.8 5.2\" stroke-width=\"3.6\" stroke-linecap=\"round\"/></svg></button></div>\n</div></header>\n\n<main class=\"wrap\">\n\n<!-- ============ TRAINING ============ -->\n<section class=\"view\" id=\"v-log\">\n\n  <div class=\"seg\" id=\"logSub\" role=\"group\" aria-label=\"Bereich\"><button data-s=\"heute\" aria-pressed=\"true\">Heute</button><button data-s=\"plaene\" aria-pressed=\"false\">Pl\u00e4ne</button></div>\n\n  <div id=\"v-heute\">\n  <div class=\"card held heute\" id=\"heuteCard\" style=\"display:none\"></div>\n  <button class=\"startbtn js-start\" id=\"startTrain\"></button>\n\n  <!-- Die Eingabefelder der laufenden Einheit. Bedient werden sie nur aus dem Vollbild. -->\n  <div id=\"unitCard\" style=\"display:none\">\n    <select id=\"daySel\" aria-label=\"Trainingstag\"></select>\n    <input type=\"date\" id=\"wdate\" aria-label=\"Datum\">\n    <p id=\"dayHint\"></p>\n    <div id=\"blocks\"></div>\n    <button id=\"saveW\">Speichern</button>\n  </div>\n\n  <div class=\"card compact\">\n    <div class=\"cardhead\"><h2>Wochenziele</h2><button class=\"link\" id=\"goalEdit\">anpassen</button></div>\n    <div id=\"goals\"></div>\n  </div>\n\n  <div class=\"card\" id=\"histCard\">\n    <h2>Letzte Einheiten</h2>\n    <ul class=\"list\" id=\"wlist\"></ul>\n    <button class=\"ghost tiny\" id=\"wlistMore\" style=\"width:100%;margin-top:10px;display:none\">Mehr anzeigen</button>\n  </div>\n\n  </div>\n\n  <div id=\"v-plaene\" style=\"display:none\">\n    <div id=\"splits\"></div>\n    <div id=\"planUnten\">\n      <button class=\"ghost planneu\" id=\"addSplit\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Plan anlegen</button>\n      <div class=\"card\">\n        <h2>\u00dcbungskatalog</h2>\n        <input class=\"picksearch\" id=\"exSearch\" type=\"text\" placeholder=\"\u00dcbung suchen\u2026\" aria-label=\"\u00dcbung im Katalog suchen\">\n        <ul class=\"list\" id=\"exlist\"></ul>\n        <button class=\"ghost tiny\" id=\"addExCat\" style=\"width:100%;margin-top:10px\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>\u00dcbung anlegen</button>\n      </div>\n    </div>\n  </div>\n</section>\n\n<!-- ============ ESSEN ============ -->\n<section class=\"view on\" id=\"v-body\">\n  <div id=\"introHost\"></div>\n  <div id=\"backupHost\"></div>\n\n  <input type=\"date\" id=\"bdate\" aria-label=\"Gew\u00e4hlter Tag\" style=\"display:none\">\n  <div class=\"daybar\"><button class=\"rund\" data-tag=\"-1\" aria-label=\"Einen Tag zur\u00fcck\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 6l-6 6 6 6\"/></svg></button><button class=\"tagwahl\"><b></b><span></span></button><button class=\"link tagheute\" data-tag=\"0\">Heute</button><button class=\"rund\" data-tag=\"1\" aria-label=\"Einen Tag vor\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg></button></div>\n\n  <div class=\"card held\" id=\"ringCard\"></div>\n\n  <div class=\"card\" id=\"macroCard\">\n    <div class=\"mac-head\"><span class=\"mac-t\">Makros</span><button class=\"pill\" id=\"phasePill\"></button></div>\n    <div id=\"macroBars\"></div>\n    <button class=\"more\" id=\"macroMore\"></button>\n    <div id=\"macroExtra\"></div>\n    <div class=\"tmeta\" id=\"targetMeta\"></div>\n  </div>\n\n  <div class=\"card meals\">\n    <div class=\"meals-head\"><span class=\"t\" id=\"mealTitle\">Mahlzeiten heute</span><span class=\"k\" id=\"mealTotal\"></span></div>\n    <ul class=\"list\" id=\"mealList\"></ul>\n    <div class=\"row\" style=\"margin-top:12px\"><button class=\"ghost tiny\" id=\"addMealType\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Weitere Mahlzeit</button><button class=\"ghost tiny\" id=\"copyDayBtn\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 9h11v11H9zM5 15H4V4h11v1\"/></svg>Tag kopieren</button></div>\n  </div>\n\n  <div class=\"card\" id=\"waterCard\"></div>\n</section>\n\n<!-- ============ K\u00d6RPER ============ -->\n<section class=\"view\" id=\"v-koerper\">\n  <div class=\"daybar\"><button class=\"rund\" data-tag=\"-1\" aria-label=\"Einen Tag zur\u00fcck\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 6l-6 6 6 6\"/></svg></button><button class=\"tagwahl\"><b></b><span></span></button><button class=\"link tagheute\" data-tag=\"0\">Heute</button><button class=\"rund\" data-tag=\"1\" aria-label=\"Einen Tag vor\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg></button></div>\n  <div class=\"card wcard gew\" id=\"weightCard\"></div>\n\n  <div class=\"card\" id=\"measCard\"></div>\n\n  <div class=\"card tagwerte\">\n    <h2>Schritte und Notiz</h2>\n    <div class=\"profrow\"><label class=\"proflab\" for=\"steps\">Schritte</label><input type=\"text\" id=\"steps\" class=\"profnum\" inputmode=\"numeric\" autocomplete=\"off\" placeholder=\"\u2014\"></div>\n    <label class=\"f\" for=\"dayNote\">Notiz zum Tag</label>\n    <input id=\"dayNote\" type=\"text\" autocomplete=\"off\" placeholder=\"z. B. schlecht geschlafen\">\n  </div>\n</section>\n\n<!-- ============ ANALYSE ============ -->\n<section class=\"view\" id=\"v-an\">\n  <div class=\"pickchips anperiod\" id=\"anPeriod\" role=\"group\" aria-label=\"Zeitraum\"></div>\n  <div class=\"seg ansub-seg\" id=\"anSub\"><button data-s=\"koerper\" aria-pressed=\"true\">K\u00f6rper</button><button data-s=\"kraft\" aria-pressed=\"false\">Kraft</button><button data-s=\"ernaehrung\" aria-pressed=\"false\">Ern\u00e4hrung</button></div>\n\n  <div class=\"ansub\" data-sub=\"koerper\">\n    <div class=\"card gew\">\n      <h2>Gewicht</h2>\n      <div class=\"aninsight\" id=\"i-weight\"></div>\n      <div class=\"wsel\" id=\"weightSel\"></div>\n      <div id=\"c-weight\"></div>\n      <p class=\"legende\" id=\"weightLegende\"></p>\n      <div class=\"stats\" id=\"bodyStats\"></div>\n    </div>\n    <div class=\"card\">\n      <h2>Umf\u00e4nge</h2>\n      <div id=\"c-meas\"></div>\n      <div class=\"legend\" id=\"measLegend\"></div>\n      <div class=\"stats\" id=\"measStats\"></div>\n    </div>\n    <div class=\"card\">\n      <h2>Schritte</h2>\n      <div class=\"aninsight\" id=\"i-steps\"></div>\n      <div id=\"c-steps\"></div>\n      <p class=\"legende\" id=\"stepsLegende\"></p>\n    </div>\n  </div>\n\n  <div class=\"ansub\" data-sub=\"kraft\" style=\"display:none\">\n    <div id=\"krListe\">\n      <div class=\"card\">\n        <div class=\"cardhead\"><h2>Deine \u00dcbungen</h2><button class=\"hilfe\" data-term=\"e1rm\" aria-label=\"Was bedeutet e1RM?\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1\"></path></svg></button></div>\n        <div class=\"aninsight\" id=\"i-kraft\"></div>\n        <ul class=\"list\" id=\"exUebersicht\"></ul>\n      </div>\n      <div class=\"card\">\n        <div class=\"cardhead\"><h2>Training pro Woche</h2><button class=\"hilfe\" data-term=\"volumen\" aria-label=\"Was bedeutet Volumen?\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1\"></path></svg></button></div>\n        <div class=\"aninsight\" id=\"i-woche\"></div>\n        <div id=\"c-vol\"></div>\n        <p class=\"legende\" id=\"volLegende\"></p>\n        <div class=\"stats\" id=\"consist\"></div>\n      </div>\n      <div class=\"card\">\n        <h2>Muskelgruppen</h2>\n        <p class=\"hint\" id=\"muscleHint\" style=\"margin:0 0 12px\"></p>\n        <div id=\"muscleBal\"></div>\n      </div>\n      <div class=\"card\">\n        <h2>Rekorde im Zeitraum</h2>\n        <ul class=\"list\" id=\"prlog\"></ul>\n      </div>\n    </div>\n    <div id=\"krDetail\" style=\"display:none\">\n      <button class=\"link zurueck\" id=\"krZurueck\">Alle \u00dcbungen</button>\n      <div class=\"card\">\n        <div class=\"cardhead\"><h2 id=\"exTitel\"></h2><button class=\"ghost tiny\" id=\"anExBtn\" aria-label=\"Andere \u00dcbung w\u00e4hlen\">Wechseln</button></div>\n        <div class=\"aninsight\" id=\"i-str\"></div>\n        <div id=\"c-str\"></div>\n        <p class=\"legende\" id=\"strLegende\">Gesch\u00e4tztes H\u00f6chstgewicht (e1RM) in kg. Ein gelber Punkt ist ein neuer Bestwert.</p>\n        <div class=\"stats\" id=\"exStats\"></div>\n      </div>\n      <div class=\"card\" id=\"exVolCard\">\n        <h2>Volumen</h2>\n        <div id=\"c-exvol\"></div>\n        <p class=\"legende\" id=\"exVolLegende\"></p>\n      </div>\n      <div class=\"card\" id=\"relCard\">\n        <div class=\"cardhead\"><h2>Kraft und Gewicht</h2><button class=\"hilfe\" data-term=\"relativ\" aria-label=\"Was bedeutet relative Kraft?\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1\"></path></svg></button></div>\n        <div class=\"aninsight\" id=\"i-rel\"></div>\n        <div id=\"c-rel\"></div>\n        <div class=\"legend\"><span><i style=\"background:var(--blue)\"></i>Kraft</span><span><i style=\"background:var(--ochre)\"></i>K\u00f6rpergewicht</span><span>Ver\u00e4nderung in %</span></div>\n      </div>\n    </div>\n  </div>\n\n  <div class=\"ansub\" data-sub=\"ernaehrung\" style=\"display:none\">\n    <div class=\"card\">\n      <h2>Kalorien</h2>\n      <div class=\"aninsight\" id=\"i-kcal\"></div>\n      <div id=\"c-kcaltarget\"></div>\n      <p class=\"legende\" id=\"kcalCoverage\"></p>\n      <div class=\"stats\" id=\"kcalStats\"></div>\n    </div>\n    <div class=\"card\">\n      <h2>Makros</h2>\n      <div id=\"macroSplit\"></div>\n    </div>\n    <div class=\"card\">\n      <h2>Wasser</h2>\n      <div class=\"aninsight\" id=\"waterStats\"></div>\n      <div id=\"c-water\"></div>\n      <p class=\"legende\" id=\"waterLegende\"></p>\n    </div>\n  </div>\n</section>\n\n<!-- ============ DATEN ============ -->\n<section class=\"view\" id=\"v-data\">\n  <button class=\"link zurueck\" id=\"dataZu\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 6l-6 6 6 6\"/></svg><span></span></button>\n  <h2 class=\"seitent\">Einstellungen</h2>\n  <div class=\"card\">\n    <h2>Sicherung</h2>\n    <p class=\"hint\" id=\"backupWarn\" style=\"margin:0 0 12px;display:none\"></p>\n    <p class=\"hint\" style=\"margin:0 0 12px\">Ein Backup enth\u00e4lt alle deine Daten in einer Datei, zum Beispiel f\u00fcr ein neues Handy.</p>\n    <div class=\"row\">\n      <button id=\"expJson\">Backup exportieren</button>\n      <button class=\"ghost\" id=\"impJsonBtn\">Backup einspielen</button>\n    </div>\n    <input type=\"file\" id=\"impJson\" accept=\".json\" style=\"display:none\">\n    <button class=\"ghost tiny\" id=\"expCsv\" style=\"width:100%;margin-top:10px\">Als CSV exportieren</button>\n  </div>\n\n  <div class=\"card\">\n    <h2>Teilen</h2>\n    <p class=\"hint\" style=\"margin:0 0 12px\">Gib Produkte, Mahlzeiten und Pläne als Datei weiter. Deine Einträge und Körperwerte sind nicht dabei.</p>\n    <div class=\"row\">\n      <button class=\"ghost\" id=\"teilAuswahl\">Auswählen</button>\n      <button class=\"ghost\" id=\"teilOeffnen\">Datei öffnen</button>\n    </div>\n    <input type=\"file\" id=\"teilDatei\" accept=\".json\" style=\"display:none\">\n  </div>\n\n  <div class=\"card profcard\" id=\"profileCard\">\n    <h2>Profil</h2>\n    <div class=\"profrow\">\n      <span class=\"proflab\">Geschlecht</span>\n      <div class=\"phaseseg\" id=\"sexSeg\" role=\"group\" aria-label=\"Geschlecht\"><button data-sex=\"m\" aria-pressed=\"true\">M\u00e4nnlich</button><button data-sex=\"w\">Weiblich</button></div>\n    </div>\n    <div class=\"profrow\">\n      <span class=\"proflab\">Alter</span>\n      <input type=\"number\" id=\"pAge\" aria-label=\"Alter in Jahren\" class=\"profnum\" inputmode=\"numeric\" min=\"10\" max=\"100\" step=\"1\" placeholder=\"\u2014\">\n      <span class=\"profunit\">Jahre</span>\n      <span class=\"proflab\" style=\"margin-left:14px\">Gr\u00f6\u00dfe</span>\n      <input type=\"number\" id=\"pHeight\" aria-label=\"Gr\u00f6\u00dfe in cm\" class=\"profnum\" inputmode=\"numeric\" min=\"120\" max=\"230\" step=\"1\" placeholder=\"\u2014\">\n      <span class=\"profunit\">cm</span>\n    </div>\n    <p class=\"hint\" id=\"profHint\" style=\"margin:8px 0 0\"></p>\n  </div>\n\n  <div class=\"card\">\n    <h2>Training</h2>\n    <div class=\"profrow\" style=\"margin-top:10px\">\n      <span class=\"proflab\" style=\"flex:1\">Pause zwischen S\u00e4tzen</span>\n      <input type=\"number\" id=\"restSec\" aria-label=\"Pause zwischen S\u00e4tzen in Sekunden\" class=\"profnum\" inputmode=\"numeric\" min=\"20\" max=\"600\" step=\"10\">\n      <span class=\"profunit\">Sek.</span>\n    </div>\n    <p class=\"hint\" style=\"margin:10px 0 0\">Gilt als Vorgabe. Im Training l\u00e4sst sich die laufende Pause jederzeit anpassen.</p>\n  </div>\n\n  <div class=\"card\">\n    <h2>Darstellung</h2>\n    <div class=\"profrow\" style=\"margin-top:10px\">\n      <span class=\"proflab\" style=\"flex:1\">Design</span>\n      <div class=\"phaseseg\" id=\"themeSeg\" role=\"group\" aria-label=\"Design\"><button data-t=\"auto\">Auto</button><button data-t=\"light\">Hell</button><button data-t=\"dark\">Dunkel</button></div>\n    </div>\n    <p class=\"hint\" id=\"themeHint\" style=\"margin:10px 0 0\"></p>\n  </div>\n\n  <div class=\"card\">\n    <h2>Hilfe</h2>\n    <p class=\"hint\" style=\"margin:0 0 12px\">Begriffe aus der App, kurz erkl\u00e4rt.</p>\n    <div class=\"pickchips\" id=\"termChips\" style=\"margin-bottom:14px\"></div>\n    <button class=\"ghost\" id=\"introAgain\" style=\"width:100%\">Erste Schritte anzeigen</button>\n  </div>\n\n  <div class=\"card\">\n    <h2>Import</h2>\n    <div class=\"improw\">\n      <span class=\"impic\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v10M8 9l4 4 4-4M5 17v3h14v-3\"></path></svg></span>\n      <div class=\"impmain\"><div class=\"impt\">Gewicht / CSV</div><div class=\"imps\">Renpho- oder eigener CSV-Export</div></div>\n      <button class=\"ghost tiny\" data-pick=\"csvFile\">Datei</button>\n    </div>\n    <input type=\"file\" id=\"csvFile\" accept=\".csv,.xlsx,.xls,text/csv,text/plain\" style=\"display:none\">\n    <div id=\"csvMap\" style=\"display:none;margin-top:12px\">\n      <div class=\"row\" style=\"margin-bottom:8px\">\n        <div><label class=\"f\">Datum</label><select aria-label=\"Datum\" id=\"mapDate\"></select></div>\n        <div><label class=\"f\">Gewicht</label><select aria-label=\"Gewicht\" id=\"mapW\"></select></div>\n      </div>\n      <div class=\"row\">\n        <div><label class=\"f\">Kalorien</label><select aria-label=\"Kalorien\" id=\"mapK\"></select></div>\n        <div><label class=\"f\">Protein</label><select aria-label=\"Protein\" id=\"mapP\"></select></div>\n      </div>\n      <button id=\"csvGo\" style=\"width:100%;margin-top:12px\">Importieren</button>\n    </div>\n    <div id=\"csvInfo\" class=\"hint\"></div>\n  </div>\n\n  <div class=\"card\">\n    <h2>Als App installieren</h2>\n    <p class=\"hint\" style=\"margin:0\">Safari \u00f6ffnen \u2192 Teilen-Symbol \u2192 \u201eZum Home-Bildschirm\". Danach startet das Logbuch im Vollbild mit eigenem Icon und funktioniert offline.</p>\n  </div>\n\n  <div class=\"card\">\n    <h2>Zur\u00fccksetzen</h2>\n    <button class=\"ghost\" id=\"wipe\" style=\"width:100%;color:var(--signal);border-color:var(--signal)\">Alle Daten l\u00f6schen</button>\n  </div>\n</section>\n\n</main>\n\n<nav><div class=\"inner\"><button data-v=\"log\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><rect x=\"1\" y=\"8.5\" width=\"4\" height=\"7\" rx=\"2\"/><rect x=\"4.5\" y=\"5\" width=\"4.5\" height=\"14\" rx=\"2.2\"/><rect x=\"15\" y=\"5\" width=\"4.5\" height=\"14\" rx=\"2.2\"/><rect x=\"19\" y=\"8.5\" width=\"4\" height=\"7\" rx=\"2\"/><rect x=\"8\" y=\"10.5\" width=\"8\" height=\"3\"/></svg><span>Training</span></button><button data-v=\"body\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12.5 6.2C12.5 3.5 14.5 2 17 2c0 2.4-1.5 4.2-3.8 4.5C18 5.5 21 8.5 21 12.8 21 17.8 17.8 22 14.8 22c-1.2 0-1.8-.6-2.8-.6s-1.6.6-2.8.6C6.2 22 3 17.8 3 12.8 3 8.3 6.4 5.3 12.5 6.2z\"/></svg><span>Essen</span></button><button data-v=\"koerper\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"6\" r=\"4.5\"/><path d=\"M12 12c5 0 8.5 3.2 8.5 8 0 1.2-.8 2-2 2h-13c-1.2 0-2-.8-2-2 0-4.8 3.5-8 8.5-8z\"/></svg><span>K\u00f6rper</span></button><button data-v=\"an\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><rect x=\"2.5\" y=\"12\" width=\"5\" height=\"9.5\" rx=\"2\"/><rect x=\"9.5\" y=\"3\" width=\"5\" height=\"18.5\" rx=\"2\"/><rect x=\"16.5\" y=\"8\" width=\"5\" height=\"13.5\" rx=\"2\"/></svg><span>Analyse</span></button></div></nav>\n\n\n<div class=\"pickov\" id=\"goalOv\" style=\"display:none\">\n  <div class=\"picksheet\">\n    <div class=\"foodtitle\">Ziele</div>\n    <div class=\"zielwert\" id=\"goalKcal\"></div>\n    <div class=\"goalmeta\" id=\"goalMeta\"></div>\n    <div class=\"phaserow\">\n      <span class=\"phaselab\">Phase</span><button class=\"hilfe\" data-term=\"phase\" aria-label=\"Was bedeutet Phase?\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1\"></path></svg></button>\n      <div class=\"phaseseg\" id=\"phaseSeg\" role=\"group\" aria-label=\"Phase\"><button data-phase=\"cut\">Abnehmen</button><button data-phase=\"maintain\" aria-pressed=\"true\">Halten</button><button data-phase=\"bulk\">Aufbauen</button></div>\n    </div>\n    <p class=\"hint\" id=\"phaseHint\" style=\"margin:0 0 14px\"></p>\n    <div id=\"nutriBars\"></div>\n    <div class=\"profrow zielprot\"><span class=\"proflab\">Protein</span><span class=\"zielprot-v\" id=\"goalProt\"></span><button class=\"ghost tiny\" id=\"nutriEdit\" aria-label=\"Protein-Ziel \u00e4ndern\">\u00c4ndern</button></div>\n    <div class=\"phaserow\">\n      <span class=\"phaselab\" id=\"heatLab\">Wetter</span>\n      <div class=\"phaseseg\" id=\"heatSeg\" role=\"group\" aria-labelledby=\"heatLab\"><button data-h=\"0\">Normal</button><button data-h=\"1\">Warm</button><button data-h=\"2\">Hei\u00df</button></div>\n    </div>\n    <p class=\"hint\" style=\"margin:0 0 14px\">W\u00e4rme erh\u00f6ht dein Ziel f\u00fcr Wasser und Salz, nur an diesem Tag.</p>\n    <div id=\"goalTrain\">\n      <div class=\"zielkopf\">Training</div>\n      <div class=\"profrow\"><label class=\"proflab\" for=\"gSess\">Einheiten pro Woche</label><input type=\"number\" id=\"gSess\" class=\"profnum\" inputmode=\"numeric\" min=\"1\" max=\"21\" step=\"1\"></div>\n      <div class=\"profrow\"><label class=\"proflab\" for=\"gSets\">S\u00e4tze pro Muskelgruppe</label><input type=\"number\" id=\"gSets\" class=\"profnum\" inputmode=\"numeric\" min=\"1\" max=\"99\" step=\"1\"></div>\n    </div>\n    <button class=\"ghost pickclose\" id=\"goalClose\">Schlie\u00dfen</button>\n  </div>\n</div>\n\n<div class=\"pickov\" id=\"measOv\" style=\"display:none\">\n  <div class=\"picksheet\">\n    <div class=\"foodtitle\" id=\"measTitle\">Umf\u00e4nge</div>\n    <p class=\"hint\" style=\"margin:0 0 12px\">In Zentimetern, leer lassen was du nicht misst. Immer zur gleichen Tageszeit und ohne anzuspannen messen.</p>\n    <div id=\"measForm\"></div>\n    <button id=\"measSave\" style=\"width:100%;margin-top:12px\">Speichern</button>\n    <button class=\"link measClose\" style=\"margin-top:6px;text-align:center;width:100%\">Abbrechen</button>\n  </div>\n</div>\n\n<div class=\"pickov\" id=\"copyOv\" style=\"display:none\">\n  <div class=\"picksheet\">\n    <div class=\"foodtitle\">Tag kopieren</div>\n    <p class=\"hint\" id=\"copyHint\" style=\"margin:0 0 10px\"></p>\n    <div class=\"picklist\" id=\"copyList\"></div>\n    <button class=\"link copyClose\" style=\"margin-top:6px;text-align:center;width:100%\">Schlie\u00dfen</button>\n  </div>\n</div>\n\n<div class=\"pickov\" id=\"startOv\" style=\"display:none\">\n  <div class=\"picksheet\">\n    <div class=\"foodtitle\">Training starten</div>\n    <p class=\"hint\" id=\"startHint\" style=\"margin:0 0 12px\">Trainingstag w\u00e4hlen \u2014 die \u00dcbungen werden vorausgef\u00fcllt.</p>\n    <div class=\"picklist\" id=\"startList\"></div>\n    <button class=\"link startClose\" style=\"margin-top:6px;text-align:center;width:100%\">Abbrechen</button>\n  </div>\n</div>\n\n<div class=\"resumebar\" id=\"resumeBar\" style=\"display:none\">\n  <span class=\"rb-dot\"></span>\n  <span class=\"rb-t\"></span>\n  <span class=\"rb-r\"></span>\n  <button class=\"rb-go\">Fortsetzen</button>\n</div>\n\n<div class=\"toast\" id=\"toast\" role=\"status\" aria-live=\"polite\"></div>\n\n";
-// Zeichen: runde, kraeftige Striche. Einbinden mit ic('plus').
-const ICONS = {'plus': 'M12 5v14M5 12h14', 'weg': 'M6 6l12 12M18 6L6 18', 'unten': 'M6 9l6 6 6-6', 'oben': 'M6 15l6-6 6 6', 'rechts': 'M9 6l6 6-6 6', 'links': 'M15 6l-6 6 6 6', 'ok': 'M5 12.5l4.5 4.5L19 7.5', 'kopie': 'M9 9h11v11H9zM5 15H4V4h11v1', 'neu': 'M9 5L4.5 9.5 9 14M5 9.5h9a5 5 0 010 10h-3', 'stift': 'M5 19l1-4L16.5 4.5l3 3L9 18z', 'code': 'M4 6v12M8 6v12M11.5 6v12M16 6v12M20 6v12', 'mehr': 'M5.5 12h.01M12 12h.01M18.5 12h.01'};
-const ic = n => '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+ICONS[n]+'"/></svg>';
-const EXTRA_CSS = `
+const CSS = `
+:host{display:block;min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;color-scheme:light;--hinweis:30%}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:580px;margin:0 auto}
+
+header .inner{max-width:580px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}
+.hint{color:var(--ink-60);margin:8px 0 0}
+label.f{display:block;font:550 11px/1 var(--sans);margin:0 0 6px}
+input,select,textarea,button{font-family:inherit;font-size:16px;color:var(--ink)}
+input[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px}
+.row > *{flex:1;min-width:0}
+
+button.link{background:none;border:0;padding:10px 4px}
+.stats{display:grid}
+.stat .k{color:var(--ink-60);letter-spacing:0;text-transform:none}
+.stat .v{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.stat .s{font-family:var(--mono)}
+
+.legend{display:flex;flex-wrap:wrap;margin:10px 0 0;color:var(--ink-60)}
+.legend i{display:inline-block}
+
+ul.list{list-style:none;margin:0;padding:0}
+ul.list li:first-child{border-top:0}
+.li-main{min-width:0;flex:1}
+.li-t{font-weight:600}
+.li-s{font-family:var(--mono);color:var(--ink-60);margin-top:3px;word-break:break-word}
+.li-d{font-family:var(--mono);flex:none;text-align:right}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-grid{display:grid;gap:4px;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-dow{font:550 11px/1 var(--sans);text-align:center;padding:4px 0 6px}
+.cal-day{position:relative;background:var(--field);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-family:var(--mono);color:var(--ink);letter-spacing:0}
+.cal-day.today{border-color:var(--accent)}
+.cal-day.sel{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.cal-dots{display:flex;gap:3px}
+.cal-dots i{border-radius:50%;display:block}
+.cal-sec{border-top:1px solid var(--grid);padding:10px 0}
+.cal-sec:first-child{border-top:0;padding-top:0}
+.cal-sec:last-child{padding-bottom:0}
+.cal-sec-t{font-weight:600;margin-bottom:4px}
+.cal-sec .li-s{margin-top:3px}
+
+nav button[aria-current=page]{color:var(--accent);font-weight:700}
+.view{display:none}.view.on{display:block}
+svg.chart{display:block;width:100%;height:auto;overflow:visible}
+.empty{text-align:center;padding:24px 0;font-family:var(--mono)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .2s;max-width:86vw;text-align:center}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Navigation unten, siehe auch "schwebende Pille" */
+nav .inner{display:flex;max-width:580px;margin:0 auto}
+
 /* Auf iOS schrumpft bei offener Tastatur nur der visuelle Viewport — position:fixed
    bleibt am Layout-Viewport haengen, das Sheet landet also hinter der Tastatur.
    --vvh/--vvt werden per visualViewport-API gesetzt (siehe syncViewport). */
-.pickov{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100%);z-index:60;background:rgba(15,23,32,.45);display:flex;align-items:flex-end;justify-content:center}
-.picksheet{background:var(--card);border:1px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-width:580px;max-height:94%;display:flex;flex-direction:column;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+.pickov{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100%);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.picksheet{background:var(--card);width:100%;max-width:580px;max-height:94%;display:flex;flex-direction:column}
 .picksearch{margin-bottom:10px}
-.pickchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.chip{padding:6px 11px;font-size:12px;border-radius:99px;background:var(--field);color:var(--ink);border:1px solid var(--line);font-weight:600}
-.chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.pickchips{display:flex;flex-wrap:wrap;margin-bottom:10px}
+.chip.on{border-color:var(--accent)}
 .picklist{overflow-y:auto;flex:1 1 auto;min-height:64px}
 /* Titel, Suchfeld und Aktionen bleiben ausserhalb des Scrollbereichs sichtbar */
 #foodOv .picksheet{min-height:min(62%,420px)}
 #foodOv .foodtitle,#foodOv .foodhead,#foodOv .foodacts{flex:0 0 auto}
-.pickgrp{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-60);padding:10px 0 4px}
-.pickitem{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--grid);color:var(--ink);padding:10px 2px;font-size:15px;font-weight:500;border-radius:0}
+.pickgrp{font:600 11px/1 var(--sans);padding:10px 0 4px}
+.pickitem{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--grid);color:var(--ink);border-radius:0}
 .picknew{width:100%;margin-top:10px}
 .pickclose{width:100%;margin-top:6px;text-align:center}
-.block-head .expick{flex:1;text-align:left;font-weight:600;background:var(--field);color:var(--ink);border-color:var(--line)}
-.goal{margin-bottom:14px}
 .goal:last-child{margin-bottom:0}
-.goal-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
-.goal-t{font-weight:600;font-size:14px}
-.goal-v{font-family:var(--mono);font-size:12.5px;color:var(--ink-60)}
+.goal-top{display:flex;justify-content:space-between;align-items:baseline}
+.goal-t{font-weight:600}
+.goal-v{font-family:var(--mono)}
 .goal-v b{color:var(--ink);font-weight:700}
-.goal-bar{height:8px;border-radius:5px;background:var(--grid);overflow:hidden}
-.goal-bar i{display:block;height:100%;border-radius:5px;background:var(--accent);transition:width .3s}
+.goal-bar{overflow:hidden}
+.goal-bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
 .goal-bar i.done{background:var(--teal)}
 .foodhead{display:flex;gap:8px;margin-bottom:10px}
 .foodhead .picksearch{margin-bottom:0;flex:1}
 .prod{border-top:1px solid var(--grid)}
 .prod .li-t{font-weight:600;font-size:15px}
 .prod .li-s{margin-top:2px}
-.scanwrap{position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:12px;overflow:hidden}
+.scanwrap{position:relative;width:100%;aspect-ratio:4/3;background:#000;overflow:hidden}
 .scanvid{width:100%;height:100%;object-fit:cover}
 .prodcalc{font-family:var(--mono);font-size:15px}
 .prodcalc b{font-size:20px}
 .head-right{display:flex;align-items:center;gap:8px}
-#today{background:none;border:1px solid var(--line);border-radius:99px;padding:7px 11px;min-height:34px;font-family:var(--mono);font-size:12px;color:var(--ink-60);letter-spacing:.02em;font-weight:600;cursor:pointer}
-#today{display:inline-flex;align-items:center;gap:8px}
-#today::before{content:"";width:15px;height:15px;flex:none;background:currentColor;
-  --kal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v15H4zM8 2.5v4M16 2.5v4M4 10h16'/%3E%3C/svg%3E");
-  -webkit-mask:var(--kal) center/contain no-repeat;mask:var(--kal) center/contain no-repeat}
-#today:active{transform:none}
 .calov .picksheet{max-height:94%;overflow-y:auto}
-.seg{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-bottom:10px}
-.seg button{flex:1;background:var(--field);border:0;border-radius:0;color:var(--ink-60);padding:9px 0;font:600 12px/1 var(--sans);min-height:40px;cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.seg{display:flex;margin-bottom:10px}
+.seg button{flex:1;border:0;cursor:pointer}
 .lvlrow{margin-bottom:10px}
 .manualrow{display:flex;gap:8px;align-items:flex-end;margin-bottom:6px}
-nav button{min-height:46px}
-.block-head .rm,.setrow .del{min-width:44px}
-.phaseseg{display:flex;background:var(--field);border:1px solid var(--line);border-radius:99px;padding:2px}
-.phaseseg button{border:0;background:none;border-radius:99px;padding:5px 9px;font:600 11.5px/1 var(--sans);color:var(--ink-60);cursor:pointer;min-height:0}
-.phaseseg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
-h1{white-space:nowrap}
-#today{white-space:nowrap}
+.phaseseg{display:flex;border-radius:99px}
+.phaseseg button{border:0;cursor:pointer}
 .phaserow{display:flex;align-items:center;gap:10px;margin:0 0 14px}
-.phaselab{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-30);flex:none}
+.phaselab{font:600 11px/1 var(--sans);flex:none}
 .phaserow .phaseseg{flex:1}
-.phaserow .phaseseg button{flex:1;padding:8px 6px;font-size:12.5px}
-.tmeta{font-family:var(--mono);font-size:11px;color:var(--ink-30);text-align:left;margin:10px 0 2px}
-.sf{flex:1;min-width:0}
-.card.input{background:var(--field);box-shadow:none}
-.card.input > h2{color:var(--ink-30)}
-.mealgrp{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
-.mealgrp:first-child{border-top:0;margin-top:2px;padding-top:0}
-.mealgrp-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.mealgrp-k{font-family:var(--mono);font-size:13px;color:var(--ink);font-weight:500;flex:none}
-.mealgrp-sub{font-family:var(--mono);font-size:11.5px;color:var(--ink-60);margin-top:3px}
-.mi{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--grid);padding:9px 0}
+.tmeta{margin:10px 0 2px}
+.mealgrp:first-child{border-top:0}
+.mealgrp-k{font-family:var(--mono);color:var(--ink);font-weight:500;flex:none}
+.mealgrp-sub{font-family:var(--mono);margin-top:3px}
+.mi{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--grid)}
 .mi-main{min-width:0;flex:1}
-.mi-t{font-weight:600;font-size:14px}
-.mi-amt{color:var(--teal);font-family:var(--mono);font-size:12px;margin-top:2px}
-.mi-macros{font-family:var(--mono);font-size:11.5px;color:var(--ink-30);margin-top:3px}
+.mi-t{font-weight:600}
+.mi-amt{font-family:var(--mono);margin-top:2px}
+.mi-macros{font-family:var(--mono);margin-top:3px}
 .mi-side{flex:none;text-align:right}
-.mi-k{font-family:var(--mono);font-size:14px;font-weight:500}
-.mi-side .link{display:block;margin-top:2px;padding:2px 0}
+.mi-k{font-family:var(--mono)}
 .mealgrp-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.mealgrp-toggle{background:none;border:0;padding:0;font:650 15px/1.2 var(--sans);color:var(--ink);display:flex;align-items:center;gap:7px;cursor:pointer;min-height:0}
-.mealgrp-toggle .chev{color:var(--ink-30);font-size:11px;width:10px;display:inline-block;text-align:center}
+.mealgrp-toggle{background:none;border:0;color:var(--ink);display:flex;align-items:center;cursor:pointer}
+.mealgrp-toggle .chev{color:var(--ink-30);display:inline-block;text-align:center}
 .mealgrp-right{display:flex;align-items:center;gap:12px;flex:none}
-.mealgrp-add{background:var(--accent);color:var(--on-accent);border:0;border-radius:50%;width:28px;height:28px;font-size:17px;line-height:1;padding:0;cursor:pointer}
+.mealgrp-add{cursor:pointer}
 .mi-empty{font-size:12.5px;color:var(--ink-30);padding:9px 0}
-.foodtitle{font-weight:650;font-size:15px;margin-bottom:10px}
 .askinput{font-size:16px}
-.exmenu{background:none;border:1px solid var(--line);border-radius:9px;color:var(--ink-60);font-size:18px;line-height:1;padding:0;width:44px;height:38px;cursor:pointer}
+.exmenu{font-size:18px;line-height:1;padding:0;cursor:pointer}
 .exmenu:active{background:var(--field)}
 .exed-groups{margin-top:2px}
 .exed-info{margin-top:10px}
 .scanreticle{position:absolute;top:14%;bottom:14%;left:10%;right:10%;border:2px solid rgba(255,255,255,.5);border-radius:12px;pointer-events:none}
 .scanline{position:absolute;left:-2px;right:-2px;top:50%;height:2px;background:var(--sonne);box-shadow:0 1px 8px rgba(0,0,0,.5)}
 /* Hinweis, wenn zu lange kein Backup gezogen wurde */
-.warnbox{color:var(--signal)!important;border-left:3px solid var(--signal);padding-left:10px}
-.tbasis{color:var(--ink-30);font-size:11px}
-/* Hinweis, dass eine begonnene Einheit noch nicht gespeichert ist */
-.dirty{font:600 11px/1 var(--sans);color:var(--signal);letter-spacing:0;margin-left:6px;text-transform:none}
+.warnbox{color:var(--signal)!important}
 /* Einheitliche Leerzustaende: sagen was fehlt UND was zu tun ist */
-.emptybox{text-align:center;padding:22px 14px;border:1px dashed var(--line);border-radius:12px;background:var(--field)}
-.eb-t{font:650 13.5px/1.3 var(--sans);color:var(--ink-60)}
-.eb-s{font-size:12px;line-height:1.45;color:var(--ink-60);margin-top:6px;max-width:34ch;margin-left:auto;margin-right:auto}
+.emptybox{text-align:center}
+.eb-s{line-height:1.45;margin-top:6px;max-width:34ch;margin-left:auto;margin-right:auto}
 .card.compact .emptybox{padding:14px 12px}
 
-.missbox{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center}
+.missbox{text-align:center}
 .miss-t{font-weight:650;font-size:15px;margin-bottom:4px}
 .miss-s{font-size:12.5px;color:var(--ink-60);line-height:1.5}
 .miss-code{font-family:var(--mono);font-size:14px;color:var(--ink);margin-top:8px;letter-spacing:.04em}
-.missbanner{background:color-mix(in srgb,var(--accent) 12%,var(--field));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:9px;padding:8px 10px;font-size:12px;color:var(--ink-60);margin:8px 0}
-.wsel{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;min-height:24px}
-.wsel-w{font-family:var(--mono);font-size:23px;font-weight:600;color:var(--blue)}
-.wsel-d{font-family:var(--mono);font-size:12px;color:var(--ink-60)}
-.wsel-hint{font-size:12px;color:var(--ink-30)}
+.missbanner{margin:8px 0}
+.wsel{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;min-height:24px;flex-wrap:wrap}
+.wsel-w{font-family:var(--mono)}
+.wsel-d{font-family:var(--mono)}
 .wchart .wgrab{cursor:ew-resize}
 .foodacts{display:flex;gap:8px;margin:0 0 10px}
 .foodacts button{flex:1}
 .foodcart{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
-.cart-h{font:600 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-60);margin-bottom:8px}
+.cart-h{font:600 11px/1 var(--sans);margin-bottom:8px}
 .cart-i{display:flex;align-items:center;gap:10px;padding:5px 0}
-.cart-t{flex:1;min-width:0;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cart-k{font-family:var(--mono);font-size:12px;color:var(--ink-60);flex:none}
+.cart-t{flex:1;min-width:0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cart-k{font-family:var(--mono);color:var(--ink-60);flex:none}
 .cart-x{flex:none;padding:2px 4px}
-.cart-sum{font-family:var(--mono);font-size:12.5px;color:var(--ink);font-weight:500;margin-top:8px;text-align:right}
-.card.compact{padding:13px}
-.card.compact > h2{margin-bottom:10px}
-.card.compact .goal{margin-bottom:9px}
+.cart-sum{font-family:var(--mono);color:var(--ink);font-weight:500;margin-top:8px;text-align:right}
 .card.compact .goal:last-child{margin-bottom:0}
-.card.compact .goal-bar{height:6px}
 .card.compact .pickgrp{padding:9px 0 5px}
 .card.compact .empty{padding:10px 0}
-.pnote{margin-top:8px;font-size:13.5px;padding:9px 12px;border-radius:9px}
-.block input.pnote{background:color-mix(in srgb,var(--ochre) 10%,var(--card));border:1px solid color-mix(in srgb,var(--ochre) 28%,var(--line));border-left:3px solid var(--ochre)}
-.block input.pnote::placeholder{color:color-mix(in srgb,var(--ochre) 62%,var(--ink-30))}
-.block input.pnote:focus{border-left-color:var(--ochre);box-shadow:0 0 0 3px color-mix(in srgb,var(--ochre) 15%,transparent)}
 .ff-hint{font-size:11.5px;color:var(--ink-60);margin-top:14px}
 .ff-calc{font-family:var(--mono);font-size:14px;margin-top:10px;color:var(--ink-60)}
 .ff-calc b{color:var(--ink);font-weight:500}
@@ -284,224 +272,102 @@ h1{white-space:nowrap}
 .ff-gml>label.f,.ff-piece>label.f{margin-top:8px}
 ul.list li.exgrp-head{display:block;border-top:1px solid var(--grid);padding:0}
 ul.list li.exgrp-head:first-child{border-top:0}
-.exgrp-toggle{background:none;border:0;padding:0;width:100%;text-align:left;font:650 14px/1.2 var(--sans);color:var(--ink);display:flex;align-items:center;gap:8px;cursor:pointer;min-height:0}
-.exgrp-toggle .chev{color:var(--ink-30);font-size:11px;width:10px;text-align:center;display:inline-block}
-.exgrp-n{color:var(--ink-30);font-family:var(--mono);font-size:12px;margin-left:auto}
-.exsub .li-t{padding-left:18px}
-.exsub .li-s{padding-left:18px}
-.ansub-seg{margin:16px 0 16px}
+.exgrp-toggle{background:none;border:0;padding:0;width:100%;text-align:left;color:var(--ink);display:flex;align-items:center;gap:8px;cursor:pointer}
+.exgrp-toggle .chev{color:var(--ink-30);font-size:11px;text-align:center;display:inline-block}
+.exgrp-n{font-family:var(--mono);margin-left:auto}
 .wchart{touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:ew-resize}
-.wsel{flex-wrap:wrap}
-.wsel .wsel-hint{margin-left:auto}
-.profcard{padding:14px}
-.profcard > h2{margin:0 0 11px}
 .profcard.flash{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);transition:box-shadow .3s,border-color .3s}
 .tmeta .tofix{padding:0;font-size:inherit;text-align:left;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:2px}
-.profrow{display:flex;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap}
+.profrow{display:flex;align-items:center;flex-wrap:wrap}
 .profrow:last-of-type{margin-bottom:0}
-.proflab{font:550 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-30);flex:none}
+.proflab{font:550 11px/1 var(--sans);flex:none}
 .profrow .phaseseg{margin-left:auto}
-.profnum{width:62px;min-height:32px;padding:5px 8px;text-align:center;font-family:var(--mono);font-size:14px}
-.profunit{font-family:var(--mono);font-size:11.5px;color:var(--ink-30);flex:none}
-#profHint{font-size:11.5px;color:var(--ink-30)}
-.aninsight{font-size:12.5px;line-height:1.5;color:var(--ink-60);background:var(--field);border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-top:12px}
-.aninsight b{color:var(--ink);font-weight:600}
-.mbar{margin-bottom:11px}.mbar:last-child{margin-bottom:0}
-.mbar-top{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px}
+.profnum{text-align:center;font-family:var(--mono)}
+.profunit{font-family:var(--mono);flex:none}
+.aninsight{margin-top:12px}
+.aninsight b{color:var(--ink)}
+.mbar:last-child{margin-bottom:0}
+.mbar-top{display:flex;justify-content:space-between}
 .mbar-top span:first-child{font-weight:600}
 .mbar-v{font-family:var(--mono);color:var(--ink-60)}
-.mbar-track{height:8px;border-radius:5px;background:var(--grid);overflow:hidden}
-.mbar-track i{display:block;height:100%;border-radius:5px;background:var(--accent)}
-.macrolegend .ml{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:13px}
+.mbar-track{overflow:hidden}
+.mbar-track i{display:block;height:100%;background:var(--accent)}
+.macrolegend .ml{display:flex;align-items:center;gap:8px;margin-bottom:9px}
 .macrolegend .ml:last-child{margin-bottom:0}
-.macrolegend .ml i{width:11px;height:11px;border-radius:3px;flex:none}
-.macrolegend .ml b{font-family:var(--mono);font-weight:500}
-.macrolegend .ml span{color:var(--ink-30);font-family:var(--mono);font-size:12px;margin-left:auto}
+.macrolegend .ml span{font-family:var(--mono);margin-left:auto;font-size:14px;color:var(--ink-60);padding-left:6px}
 
 /* ---- Körper-Dashboard (Prototyp-Layout) ---- */
-.wcard .lab{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-30);margin-bottom:10px}
-.w-big{font-family:var(--mono);font-size:26px;font-weight:600;line-height:1}
+.w-big{font-family:var(--mono)}
 .w-big span{font-size:12px;color:var(--ink-30)}
-.w-delta{font-family:var(--mono);font-size:12px;font-weight:600;margin-top:5px;color:var(--ink-60)}
+.w-delta{font-family:var(--mono)}
 .w-delta.gut{color:var(--teal)}
 .w-delta.weg{color:var(--ochre)}
-.w-sub{font-family:var(--mono);font-size:11px;color:var(--ink-30);margin-top:4px}
-.w-spark{margin-top:10px;display:block}
-.mac-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.w-sub{font-family:var(--mono)}
+.w-spark{display:block}
+.mac-head{display:flex;align-items:center;justify-content:space-between}
 .mac-t{font:650 14px var(--sans)}
-.pill{display:inline-flex;align-items:center;background:var(--field);border:1px solid var(--line);border-radius:99px;padding:4px 11px;font:600 11px var(--sans);color:var(--ink-60);min-height:0;cursor:pointer}
-.pill:active{transform:none}
+.pill{display:inline-flex;cursor:pointer}
 .bar{margin-bottom:11px}
 .bar:last-child{margin-bottom:0}
-.bar-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.bar-top{display:flex;justify-content:space-between}
 .bar-top .k{font-weight:600}
 .bar-top .v{font-family:var(--mono);color:var(--ink-60)}
 .bar-top .v b{color:var(--ink);font-weight:600}
-.track{height:7px;border-radius:5px;background:var(--grid);overflow:hidden}
-.track i{display:block;height:100%;border-radius:inherit}
-.track.sm{height:6px}
-.more{width:100%;margin-top:8px;background:none;border:0;color:var(--ink-60);font:600 12px var(--sans);padding:6px;min-height:0;cursor:pointer}
-.more:active{transform:none}
-.extra{padding-top:8px;border-top:1px solid var(--grid);margin-top:2px}
+.track{overflow:hidden}
+.track i{display:block;height:100%}
+.more{width:100%;background:none;border:0;cursor:pointer}
 .extra .bar{margin:11px 0}
-.tmeta{font-family:var(--mono);font-size:11px;color:var(--ink-30);margin-top:10px;text-align:right}
-.card.meals{padding:6px 16px 14px}
-.meals-head{display:flex;align-items:center;justify-content:space-between;padding:12px 0 2px}
+.tmeta{font-family:var(--mono);margin-top:10px}
+.meals-head{display:flex;align-items:center;justify-content:space-between}
 .meals-head .t{font:650 15px var(--sans)}
-.meals-head .k{font-family:var(--mono);font-size:13px;color:var(--ink-60)}
+.meals-head .k{font-family:var(--mono)}
 .card.meals .list{margin:0;padding:0;list-style:none}
-.mealgrp-add{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;min-height:26px;border:0;border-radius:99px;background:var(--accent);color:var(--on-accent);font-size:15px;line-height:1;padding:0;flex:none}
+.mealgrp-add{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:99px;background:var(--accent);color:var(--on-accent);line-height:1;padding:0;flex:none}
 
-
-/* ==== Redesign 07/26 ==== */
-/* Bottom-Nav: safe-area nur einmal zaehlen */
-:host{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
-nav{padding-bottom:0}
-nav .inner{padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-nav button{min-height:44px;padding:5px 2px;gap:3px}
-.toast{bottom:calc(82px + env(safe-area-inset-bottom));z-index:95}
+.toast{z-index:95}
 
 /* Karten-Ueberschriften */
-.card > h2{font:650 15px/1.25 var(--sans);letter-spacing:-.01em;text-transform:none;color:var(--ink);margin:0 0 12px}
-.card.input > h2{color:var(--ink)}
-.card.compact > h2{margin-bottom:10px}
-.cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
-.cardhead > h2{margin:0}
-.cardmeta{font-family:var(--mono);font-size:11.5px;color:var(--ink-30);flex:none}
-
+.card > h2{font:650 15px/1.25 var(--sans);letter-spacing:-.01em;text-transform:none;color:var(--ink)}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 /* Daten: Uebersicht + Import */
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.tiles > div{background:var(--card);padding:12px 3px;text-align:center}
-.tiles b{display:block;font-family:var(--mono);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
-.tiles span{display:block;font:600 11px/1.2 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--ink-30);margin-top:6px}
-.improw{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--grid)}
+.improw{display:flex;align-items:center;gap:12px;border-top:1px solid var(--grid)}
 .improw:first-of-type{border-top:0;padding-top:2px}
-.impic{flex:none;width:36px;height:36px;border-radius:10px;background:var(--field);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--ink-60)}
-.impic svg{width:18px;height:18px}
+.impic{flex:none;display:flex;align-items:center;justify-content:center}
 .impmain{flex:1;min-width:0}
-.impt{font-weight:600;font-size:14px}
-.imps{font-size:12px;color:var(--ink-30);margin-top:2px}
+.impt{font-weight:600}
+.imps{margin-top:2px}
 .improw button{flex:none}
-
-/* Koerper: kompakte Eingabezeile */
 
 /* Ziel-Sheet */
 #goalOv .picksheet{max-height:94%;overflow-y:auto}
 #goalOv .phaserow{margin:2px 0 14px}
 .goalmeta{font-family:var(--mono);font-size:11.5px;color:var(--ink-30);margin-top:10px}
 
-/* Plan: Tages-Badges */
-.split-head .splitmeta{font-family:var(--mono);font-size:11.5px;color:var(--ink-30);flex:none}
-.dayline{display:flex;align-items:center;gap:9px;min-width:0}
-.daybadge{display:inline-flex;align-items:center;background:color-mix(in srgb,var(--accent) 16%,transparent);border:1px solid color-mix(in srgb,var(--accent) 34%,transparent);color:var(--accent);border-radius:99px;padding:3px 10px;font:650 11.5px/1 var(--sans);flex:none}
-.daycount{font-family:var(--mono);font-size:12px;color:var(--ink-60)}
-.day .day-ex{margin-top:7px}
-
-/* Training: Einheit-Karte */
-#unitCard .block{background:var(--field);box-shadow:none}
-`;
-
-const TAP_CSS = `
-/* ===================================================================
-   TOUCH-TARGETS
-   Alles Anklickbare auf mindestens --tap (44 px, Apples Mindestmass
-   fuer Trefferflaechen) und optisch etwas grosszuegiger. Bewusst als
-   eigener Block ganz am Ende, damit sich die Groessen an einer Stelle
-   nachjustieren oder komplett wieder entfernen lassen.
-   Reihenfolge beachten: die Ausnahmen stehen absichtlich hinter der
-   allgemeinen button-Regel und ueberschreiben sie.
-   =================================================================== */
-
-/* --- Buttons allgemein --- */
-button{padding:13px 18px;min-height:var(--tap)}
-button.tiny{padding:11px 14px;font-size:13.5px;min-height:var(--tap)}
-button.link{padding:10px 4px;font-size:13.5px;min-height:40px}
-
-/* --- Kopfzeile --- */
-#today{padding:9px 13px;font-size:12.5px;min-height:40px}
-
-/* --- Bottom-Nav: das am haeufigsten getroffene Element der App --- */
-nav button{min-height:54px;padding:8px 2px;gap:5px;font-size:11px}
-nav button svg{width:25px;height:25px}
-
+/* Trefferflaechen: mindestens --tap (44 px, Apples Mindestmass) */
 /* --- Pills, Chips, Segmente --- */
-.pill{padding:8px 14px;font-size:12.5px;min-height:36px;align-items:center}
-.chip{display:inline-flex;align-items:center;padding:10px 15px;font-size:13px;min-height:40px}
+.pill{align-items:center}
+.chip{display:inline-flex;align-items:center}
 .pickchips{gap:8px}
-.seg button{min-height:46px;padding:12px 0;font-size:12.5px}
-.phaseseg{padding:3px}
-.phaseseg button{padding:8px 14px;font-size:12px;min-height:34px}
-.more{padding:13px 8px;font-size:12.5px;min-height:var(--tap)}
+.more{padding:13px 8px;min-height:var(--tap)}
 
 /* --- Listen und Auswahl --- */
 .pickitem{padding:13px 4px;min-height:52px}
-ul.list li{padding:13px 0}
 .improw{padding:13px 0}
 
 /* --- Mahlzeiten --- */
 .mealgrp-toggle{min-height:var(--tap);padding:2px 0}
-.mealgrp-toggle .chev{font-size:13px;width:13px}
-.mealgrp-add{width:38px;height:38px;min-height:38px;font-size:21px}
+.mealgrp-toggle .chev{font-size:13px}
+.mealgrp-add{font-size:21px}
 .mi-side .link{display:block;margin-top:0;padding:9px 0;min-height:38px}
-
-/* --- Trainingslog: Saetze loeschen, Bloecke entfernen --- */
-.block-head .rm,.setrow .del{min-width:var(--tap);min-height:var(--tap);padding:10px 0;font-size:17px}
-
-/* --- Eingabefelder: zaehlen als Trefferflaeche, oft einhaendig bedient --- */
-input,select,textarea{padding:12px 13px;min-height:var(--tap)}
 
 /* --- Warenkorb der Produktsuche --- */
 button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
-`;
 
-const GYM_CSS = `
 /* ===================================================================
-   TRAINING: Satzzeile mit RIR und Aufwärmen, Startknopf, aktiver Modus
+   TRAINING: Startknopf und Vollbild
    =================================================================== */
-
-/* --- Satzzeile: vier Felder plus zwei Knöpfe, deshalb enger geführt --- */
-.setrow{gap:6px}
-.setrow .setno{width:18px}
-.block .pnote{margin-bottom:8px}
-.setrow input{padding-left:4px;padding-right:4px;text-align:center}
-.setrow input.rir{flex:0 0 48px}
-/* Weniger Rand um die Saetze, damit Gewicht und Wdh. ganz lesbar bleiben */
-#unitCard{padding-left:12px;padding-right:12px}
-#unitCard .block{padding-left:10px;padding-right:10px}
-/* Sehr schmale Geraete: W und Loeschen rutschen in eine zweite Zeile */
-@media (max-width:359px){
-  .setrow{flex-wrap:wrap}
-  .setrow input:not(.rir){flex-basis:64px}
-  .setrow .warmtog{margin-left:auto}
-  .block .setrow[data-done="1"]::after{top:22px}
-  .block-head{gap:4px}
-  .block-head .expick{min-width:0;padding-left:10px;padding-right:10px;overflow-wrap:anywhere}
-}
-.setrow .warmtog{
-  flex:none;width:38px;min-width:38px;padding:9px 0;text-align:center;border:1px solid var(--line);
-  background:transparent;color:var(--ink-30);font:700 12px/1 var(--sans);border-radius:var(--ri)
-}
-.setrow .warmtog[aria-pressed="true"]{background:var(--ochre);border-color:var(--ochre);color:var(--on-accent)}
-.setrow[data-warm="1"] input{opacity:.72}
-.setrow[data-done="1"]{position:relative}
-.setrow[data-done="1"]::after{
-  content:"✓";position:absolute;left:-2px;top:50%;transform:translateY(-50%);
-  color:var(--teal);font-weight:700;font-size:13px;pointer-events:none
-}
-.setrow[data-done="1"] input{border-color:color-mix(in srgb,var(--teal) 45%,var(--line))}
-
 /* --- Startknopf: der wichtigste Knopf der App --- */
-.startbtn{
-  width:100%;display:flex;align-items:center;justify-content:center;gap:9px;
-  padding:16px 18px;font-size:16px;font-weight:700;letter-spacing:.01em;
-  border-radius:14px;min-height:56px;
-  box-shadow:0 2px 10px color-mix(in srgb,var(--accent) 28%,transparent)
-}
-.startbtn .sb-s{font:500 12px/1 var(--sans);opacity:.85;display:block;margin-top:3px}
-.startbtn{flex-direction:column;gap:0}
-/* Laeuft noch eine Einheit, wechselt der Knopf auf die Signalfarbe */
-.startbtn.resume{background:var(--ochre);border-color:var(--ochre);color:var(--on-accent);box-shadow:0 2px 10px color-mix(in srgb,var(--ochre) 30%,transparent)}
-
+.startbtn{width:100%;display:flex;align-items:center;justify-content:center;padding:16px 18px;flex-direction:column;gap:0}
 /* --- Aktiver Trainingsmodus: eigener Vollbildmodus --- */
 .atov{
   position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100%);
@@ -512,118 +378,59 @@ const GYM_CSS = `
   display:flex;flex-direction:column;
   padding:calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom))
 }
-.athead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
-.atcount{font:600 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-60)}
-.atdur{font-family:var(--mono);font-size:12px;color:var(--ink-30);font-variant-numeric:tabular-nums;margin-left:auto;margin-right:12px}
-.atbar{height:6px;border-radius:99px;background:var(--grid);overflow:hidden;margin:10px 0 6px;flex:none}
-.atbar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .25s}
-.atprog{font-family:var(--mono);font-size:11.5px;color:var(--ink-30);flex:none}
+.athead{display:flex;align-items:center;justify-content:space-between;flex:none}
+.atcount{font:600 11px/1 var(--sans)}
+.atdur{font-family:var(--mono);font-variant-numeric:tabular-nums;margin-left:auto;margin-right:12px}
+.atbar{overflow:hidden;margin:10px 0 6px;flex:none}
+.atbar i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.atprog{font-family:var(--mono);flex:none}
 .atbody{flex:1;min-height:0;overflow-y:auto;padding:12px 0 4px}
 
-.atex{font:700 24px/1.15 var(--sans);letter-spacing:-.01em;margin-bottom:6px}
-.atref{font-family:var(--mono);font-size:11.5px;color:var(--ink-60);line-height:1.5}
-.atsug{
-  margin-top:10px;padding:10px 12px;border-radius:11px;background:var(--field);
-  border:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--ink);
-  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap
-}
-.atsug .link{color:var(--accent);font-weight:600;white-space:nowrap}
-
+.atex{margin-bottom:6px}
+.atref{font-family:var(--mono);color:var(--ink-60);line-height:1.5}
+.atsug{margin-top:10px;font-family:var(--mono);color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap}
 .atsets{margin:14px 0 0}
-.atset{
-  display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:11px;
-  background:var(--field);border:1px solid var(--line);margin-bottom:7px;min-height:var(--tap);cursor:pointer
-}
-.atset.done{background:color-mix(in srgb,var(--teal) 12%,var(--card));border-color:color-mix(in srgb,var(--teal) 35%,var(--line))}
-.atset.warm{border-style:dashed}
-.ats-n{font-family:var(--mono);font-size:12px;color:var(--ink-30);width:22px;flex:none}
-.ats-v{font-family:var(--mono);font-size:14px;flex:1}
+.atset{display:flex;align-items:center;gap:10px;margin-bottom:7px;cursor:pointer}
+.atset.done{border-color:color-mix(in srgb,var(--teal) 35%,var(--line))}
+.ats-n{font-family:var(--mono);width:22px;flex:none}
+.ats-v{font-family:var(--mono);flex:1}
 .ats-c{color:var(--teal);font-weight:700;flex:none}
 
-.atnow{margin-top:16px;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
-.atnow-l{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-60);margin-bottom:10px}
+.atnow{margin-top:16px}
+.atnow-l{font:600 11px/1 var(--sans);margin-bottom:10px}
 .atnow-in{display:flex;gap:9px}
 .atnow-in label{flex:1;display:block}
-.atnow-in span{display:block;font:550 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-30);margin-bottom:5px}
-.atnow-in input{font-family:var(--mono);font-size:22px;text-align:center;padding:12px 6px;min-height:56px}
+.atnow-in span{display:block;font:550 11px/1 var(--sans);margin-bottom:5px}
+.atnow-in input{font-family:var(--mono);text-align:center}
 .atnow-a{display:flex;gap:9px;margin-top:12px}
-.atnow-a .at-warm{flex:0 0 auto;font-size:13px}
-.atnow-a .at-ok{flex:1;font-size:16px;min-height:54px}
+.atnow-a .at-warm{flex:0 0 auto}
+.atnow-a .at-ok{flex:1}
 
-.atrest{flex:none;margin-top:10px;padding:12px 14px;border-radius:13px;background:var(--field);border:1px solid var(--line);text-align:center}
-.atrest.over{background:color-mix(in srgb,var(--signal) 16%,var(--card));border-color:var(--signal)}
-.atrest-l{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-60)}
-.atrest-v{font-family:var(--mono);font-size:32px;font-variant-numeric:tabular-nums;margin:5px 0 9px}
-.atrest.over .atrest-v{color:var(--signal)}
-.atrest-a{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.atrest{flex:none;margin-top:10px}
+.atrest.over{border-color:var(--signal)}
+.atrest-l{font:600 11px/1 var(--sans)}
+.atrest-v{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.atrest-a{display:flex;justify-content:center}
 
 .atnav{display:flex;gap:9px;margin-top:10px;flex:none}
-.atnav button{flex:1}
-.atsave{width:100%;margin-top:9px;flex:none;min-height:52px;font-size:15px}
-
-/* --- iOS zoomt beim Antippen in jedes Feld unter 16 px hinein und bleibt dort.
-       !important, weil viele Einzelregeln kleinere Werte setzen. --- */
-input,select,textarea{font-size:16px!important}
-.atnow-in input{font-size:22px!important}
-.profnum{width:70px}
+.atsave{width:100%;margin-top:9px;flex:none;min-height:52px}
 
 /* --- Fortsetzen-Leiste ueber der Navigation --- */
-.resumebar{
-  position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:45;
-  display:flex;align-items:center;gap:10px;
-  background:var(--ochre);color:var(--on-accent);
-  border-radius:14px;padding:11px 12px 11px 14px;
-  box-shadow:0 8px 24px color-mix(in srgb,var(--ochre) 40%,transparent);
-  max-width:560px;margin:0 auto
-}
-.resumebar.over{background:var(--signal);box-shadow:0 8px 24px color-mix(in srgb,var(--signal) 40%,transparent)}
-.rb-dot{width:8px;height:8px;border-radius:50%;background:var(--on-accent);flex:none;opacity:.9}
-.rb-t{flex:1;font:600 13px/1.2 var(--sans);min-width:0}
-.rb-r{font-family:var(--mono);font-size:15px;font-variant-numeric:tabular-nums;flex:none}
-.rb-go{flex:none;background:var(--on-accent);color:var(--ochre);border:0;padding:9px 14px;font-size:13px;font-weight:700;min-height:38px;border-radius:10px}
-.resumebar.over .rb-go{color:var(--signal)}
-
-/* --- Uebungsbloecke: zugeklappt als Uebersicht, aufgeklappt zum Korrigieren --- */
-.block .blockbody{display:none}
-.block[data-open="1"] .blockbody{display:block}
-.block[data-open="1"] .blocksum{display:none}
-.blocksum{
-  display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%;
-  background:none;border:0;padding:2px 0 2px;text-align:left;min-height:34px;color:var(--ink)
-}
-.bs-v{font-family:var(--mono);font-size:12.5px;color:var(--ink-60);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bs-v.bs-leer{color:var(--ink-30)}
-.bs-n{font-family:var(--mono);font-size:11px;color:var(--ink-30);flex:none}
-.blocktog{
-  flex:none;width:38px;min-width:38px;padding:9px 0;text-align:center;border:0;
-  background:transparent;color:var(--ink-30);font-size:13px;border-radius:var(--ri)
-}
-.block-fertig{box-shadow:inset 3px 0 0 var(--teal),0 1px 2px rgba(15,23,32,.04)}
-.block-fertig .bs-n{color:var(--teal)}
-
+.resumebar{position:fixed;z-index:45;display:flex;align-items:center;gap:10px;max-width:560px;margin:0 auto}
+.rb-dot{width:8px;height:8px;border-radius:50%;flex:none;opacity:.9}
+.rb-t{flex:1;min-width:0}
+.rb-r{font-family:var(--mono);font-variant-numeric:tabular-nums;flex:none}
+.rb-go{flex:none;border:0;font-weight:700}
 /* --- Tagebuch: Wasser, Umfaenge und Notiz kompakt in einer Karte --- */
-.drow-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:7px}
-.dh-t{font:650 13.5px var(--sans)}
-.dh-v{font-family:var(--mono);font-size:12.5px;color:var(--ink-60)}
-.dh-s{font-family:var(--mono);font-size:11.5px;color:var(--ink-30);line-height:1.45}
-.dchips{display:flex;gap:6px;flex-wrap:wrap}
-/* Timerzeile im klassischen Loggen */
-/* Historie zugeklappt */
-.histtog{width:100%;background:none;border:0;padding:0;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:var(--tap);color:var(--ink)}
-.histtog h2{margin:0}
-.histchev{color:var(--ink-30);font-size:13px}
-.dchip{
-  flex:1 1 auto;min-width:52px;padding:9px 6px;font:600 12.5px var(--sans);
-  background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:9px;min-height:40px
-}
-
+.drow-h{display:flex;justify-content:space-between;gap:10px}
+.dh-v{font-family:var(--mono)}
+.dh-s{font-family:var(--mono);line-height:1.45}
+.dchips{display:flex}
 /* Waehrend getippt wird, ist Speichern gesperrt — sichtbar, damit der
    ausgegraute Knopf nicht wie ein Fehler wirkt. */
 :host([typing="1"]) #saveW,
 :host([typing="1"]) .atsave{opacity:.4;filter:grayscale(.5)}
-.refsug{color:var(--accent);font-weight:600;margin-top:4px}
-`;
-const INTRO_CSS = `
+
 /* ===================================================================
    EINSTIEG: Erste Schritte, Begriffe, Startwerte
    =================================================================== */
@@ -633,26 +440,23 @@ const INTRO_CSS = `
 .hilfe svg{width:18px;height:18px;display:block}
 .hilfe::after{content:"";position:absolute;inset:-12px}
 .stat:has(.hilfe){position:relative}
-.stat .hilfe{position:absolute;right:12px;top:32px}
-.cardhead:has(> .hilfe) > h2{font:650 15px/1.25 var(--sans);letter-spacing:-.01em}
+.stat .hilfe{position:absolute}
 #splits .emptybox{margin-bottom:10px}
 
-.intro-h{font:650 18px/1.25 var(--sans);letter-spacing:-.01em;margin:0 0 4px;color:var(--ink)}
-.intro-p{font-size:13.5px;line-height:1.5;color:var(--ink-60);margin:0;text-wrap:pretty}
-.intro-note{font-size:13px;line-height:1.5;color:var(--ink);background:var(--field);border:1px solid var(--line);
-  border-radius:var(--ri);padding:10px 12px;margin:12px 0 0}
+.intro-h{margin:0 0 4px}
+.intro-p{line-height:1.5;color:var(--ink-60);margin:0;text-wrap:pretty}
+.intro-note{margin:12px 0 0}
 .intro-list{list-style:none;margin:12px 0 0;padding:0}
 .intro-list li{border-top:1px solid var(--grid)}
 .intro-list li:first-child{border-top:0}
 .istep{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 0;
   background:none;border:0;border-radius:var(--ri);color:var(--ink);text-align:left;font-weight:400;letter-spacing:0}
-.istep-m{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--ink-30);
-  display:flex;align-items:center;justify-content:center;color:transparent}
+.istep-m{flex:none;border-radius:50%;border:1.5px solid var(--ink-30);display:flex;align-items:center;justify-content:center;color:transparent}
 .istep-m svg{width:15px;height:15px}
 .istep.fertig .istep-m{background:var(--teal);border-color:var(--teal);color:var(--card)}
 .istep-t{flex:1;min-width:0}
-.istep-t b{display:block;font-weight:600;font-size:15px;line-height:1.3}
-.istep-t span{display:block;font-size:12.5px;line-height:1.4;color:var(--ink-60);margin-top:2px}
+.istep-t b{display:block;font-weight:600;line-height:1.3}
+.istep-t span{display:block;line-height:1.4;color:var(--ink-60);margin-top:2px}
 .istep.fertig b{color:var(--ink-60);font-weight:500}
 .istep-p{flex:none;color:var(--ink-60)}
 .istep-p svg{width:18px;height:18px;display:block}
@@ -664,53 +468,33 @@ const INTRO_CSS = `
 .pickov.ueber,#notizOv{z-index:80}
 #termOv .picksheet,#startwertOv .picksheet{overflow-y:auto}
 #termOv .picksheet > *,#startwertOv .picksheet > *{flex-shrink:0}
-.term-h{font:650 19px/1.25 var(--sans);letter-spacing:-.01em;margin:0 0 8px}
-.term-p{font-size:15px;line-height:1.55;margin:0 0 10px;color:var(--ink);text-wrap:pretty}
-.term-b{font-size:13.5px;line-height:1.5;color:var(--ink-60);background:var(--field);border:1px solid var(--line);
-  border-radius:var(--ri);padding:10px 12px;margin:0 0 14px}
+.term-h{margin:0 0 8px}
+.term-p{line-height:1.55;margin:0 0 10px;color:var(--ink);text-wrap:pretty}
+.term-b{margin:0 0 14px}
 
 .sw-f{margin-top:14px}
 .sw-l{display:block;font:600 13px/1.3 var(--sans);color:var(--ink);margin:0 0 6px}
-.sw-f .seg{margin-bottom:0;border-radius:var(--ri)}
-.sw-f .seg button{font-size:13px}
+.sw-f .seg{margin-bottom:0}
 .sw-f .seg button:focus-visible{outline-offset:-3px}
 .sw-row{display:flex;gap:10px}
 .sw-row > div{flex:1;min-width:0}
 .sw-row input{font-family:var(--mono);text-align:center}
-.sw-erg{min-height:62px;margin:16px 0 12px;font-size:13.5px;line-height:1.5;color:var(--ink-60)}
-.sw-erg b{display:block;font:600 22px/1.25 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.sw-erg{min-height:62px;margin:16px 0 12px;line-height:1.5;color:var(--ink-60)}
+.sw-erg b{display:block;color:var(--ink);letter-spacing:-.02em}
 .sw-erg .warn{color:var(--signal)}
 
-.eb-a{margin-top:12px}
 .atnow-in .atf{flex:1}
-.atnow-in .atf-l{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;height:10px}
 .atnow-in .atf-l span{margin:0}
 .atnow-in .atf-l .hilfe::after{inset:-16px -12px -6px}
 .anfang{font:400 13px/1.5 var(--sans);color:var(--ink-60);margin-top:6px}
-.termzeile{display:flex;flex-wrap:wrap;justify-content:center;gap:0 20px}
-
-/* ===================================================================
-   LESBARKEIT UND BEDIENUNG (12/26)
-   =================================================================== */
 ::placeholder{color:var(--ink-30);opacity:1}
-.cardhead > h2{font:650 15px/1.25 var(--sans);letter-spacing:-.01em}
-.stat .k{font:550 12px/1.2 var(--sans);letter-spacing:0;text-transform:none}
-.stat .s{margin-top:2px}
-/* Fuenf Werte: drei oben, zwei unten, kein leeres Feld */
-.tiles{grid-template-columns:repeat(6,1fr)}
-.tiles > div{grid-column:span 2}
-.tiles > div:nth-child(n+4){grid-column:span 3}
-.tiles span{letter-spacing:.04em}
+.cardhead > h2{margin:0;font:650 15px/1.25 var(--sans);letter-spacing:-.01em}
 /* Trefferflaechen */
-button.link,.chip,.pill,#today,.dchip{min-height:var(--tap)}
-.phaseseg button{min-height:38px}
-.profnum{min-height:var(--tap)}
 .mealgrp-add,.wadd{width:var(--tap);height:var(--tap);min-height:var(--tap)}
-.exgrp-toggle{min-height:48px}
 .rb-go{min-height:var(--tap)}
 /* Gewichtskarte: ganz antippbar, das Plus zeigt es */
 .wcard{position:relative;cursor:pointer}
-.wcard .lab{padding-right:36px;letter-spacing:0;text-transform:none;font-size:12px;line-height:1.3}
+.wcard .lab{letter-spacing:0;text-transform:none}
 .wadd{position:absolute;top:4px;right:4px;padding:0;border:0;background:none;color:var(--accent);
   display:flex;align-items:center;justify-content:center}
 .wadd svg{width:22px;height:22px}
@@ -719,44 +503,34 @@ button.link,.chip,.pill,#today,.dchip{min-height:var(--tap)}
 .li-mehr .more{margin:0}
 .cal-day.sel .cal-dots i{background:var(--on-accent)!important}
 /* Aktives Training */
-.atsug{flex-wrap:nowrap;padding:4px 12px}
 div.atset{cursor:default}
 button.atset{width:100%;color:var(--ink);text-align:left;font-weight:400;letter-spacing:0}
-.atrest{padding:8px 12px;text-align:left}
+.atrest{text-align:left}
 .atrest-z{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
-.atrest-v{font-size:24px;line-height:1;margin:4px 0 0}
+.atrest-v{line-height:1;margin:4px 0 0}
 .atrest-a{gap:6px;flex-wrap:nowrap}
-.atrest-a button.tiny{padding:10px;white-space:nowrap}
 .picksheet:focus,.atwrap:focus{outline:none}
 /* Kein leeres Feld bei ungerader Anzahl */
 .stats > .stat:last-child:nth-child(odd){grid-column:1/-1}
 /* Schmale Geraete */
-.proflab{letter-spacing:.05em}
-.profrow .profnum{width:62px;padding-left:4px;padding-right:4px}
-.cal-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
-.cal-day{width:100%;min-width:0;aspect-ratio:auto;height:46px}
+.profrow .profnum{padding-left:4px;padding-right:4px;width:62px}
+.cal-day{width:100%;min-width:0;aspect-ratio:auto}
 .macrolegend b,.macrolegend span{white-space:nowrap}
 .toast{width:max-content}
-.toast.oben{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 @media (max-width:359px){
-  .dchip{min-width:44px;padding-left:2px;padding-right:2px}
-  .macrolegend .ml{gap:5px;font-size:12px}
-  .macrolegend .ml span{font-size:11px}
-}
-`;
+  .macrolegend .ml{gap:5px}
+  }
 
-const MARKT_CSS = `
 /* ===================================================================
    MARKT (12/26): das Aussehen der App
    Große runde Farbflächen, eine kräftige Schrift, Pillenknöpfe.
-   Steht am Ende und legt Form und Schriftgrößen aller Bausteine fest.
+   Legt Form und Schriftgrößen aller Bausteine fest.
    =================================================================== */
 :host{font-size:16px;line-height:1.35;font-variant-numeric:tabular-nums;
   padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .wrap{padding:0 12px}
 .ic{width:20px;height:20px;flex:none;display:inline-block;vertical-align:-4px}
 /* Browser-eigene Zeichen (Datumsfeld, Rollbalken) folgen dem Modus */
-:host{color-scheme:light;--hinweis:30%}
 :host([theme="dark"]){color-scheme:dark;--hinweis:14%}
 @media (prefers-color-scheme:dark){:host([theme="auto"]){color-scheme:dark;--hinweis:14%}}
 ::selection{background:var(--sonne);color:var(--auf-sonne)}
@@ -775,34 +549,27 @@ const MARKT_CSS = `
   --blue:#23410A;--accent:#23410A;--on-accent:#C6F08A;--teal:#23410A;--ochre:#6B3300}
 
 /* --- Kopfzeile --- */
-header{background:var(--bg);border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:calc(16px + env(safe-area-inset-top)) 22px 12px}
-header .inner{align-items:center}
-h1{font:800 30px/1 var(--sans);letter-spacing:-.03em}
-h1::before{content:none}
-#today{background:var(--card);border:0;color:var(--ink);font:600 15px/1 var(--sans);letter-spacing:0;padding:0 16px}
-
+header{position:sticky;top:0;z-index:20;background:var(--bg);border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:calc(16px + env(safe-area-inset-top)) 22px 12px}
+h1{margin:0;cursor:pointer;white-space:nowrap;font:800 30px/1 var(--sans);letter-spacing:-.03em}
+h1::before{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:1px;content:none}
 /* --- Karten und Überschriften --- */
-.card,.card.compact,.card.meals,.profcard,:host([compact="true"]) .card{background:var(--card);color:var(--ink);border:0;border-radius:var(--r);box-shadow:none;padding:22px 20px;margin:10px 0}
+.card,.card.compact,.card.meals,.profcard{background:var(--card);color:var(--ink);border:0;border-radius:var(--r);box-shadow:none;padding:22px 20px;margin:10px 0}
 .view > .card:first-child,.ansub > .card:first-child{margin-top:0}
 .card > h2,.cardhead > h2,.cardhead:has(> .hilfe) > h2,.mac-t,.meals-head .t{font:800 22px/1.15 var(--sans);letter-spacing:-.02em;color:var(--ink)}
 .card > h2,.card.compact > h2,.profcard > h2{margin:0 0 14px}
 .cardhead,.mac-head{margin:0 0 14px;min-height:32px}
 .meals-head{padding:0 0 4px}
-.meals-head .k,.cardmeta{font-size:15px;color:var(--ink-60)}
-.histtog{margin:-6px 0;min-height:44px}
+.meals-head .k{font-size:15px;color:var(--ink-60)}
 #ringCard{margin-top:0}
-.histchev,.chev{color:var(--ink-60);display:inline-flex}
+.chev{color:var(--ink-60);display:inline-flex}
 .hint{font-size:14px;line-height:1.45}
 #profHint,.imps{font-size:14px;color:var(--ink-60)}
-.pickgrp,.cart-h,.atnow-l,.atrest-l,.atcount,label.f,.phaselab,.proflab,.cal-dow,.swap-tag,
-.atnow-in span,.tiles span,.pr{font-family:var(--sans);font-weight:600;font-size:14px;line-height:1.2;letter-spacing:0;text-transform:none;color:var(--ink-60)}
+.pickgrp,.cart-h,.atnow-l,.atrest-l,.atcount,label.f,.phaselab,.proflab,.cal-dow,.atnow-in span,.pr{font-family:var(--sans);font-weight:600;font-size:14px;line-height:1.2;letter-spacing:0;text-transform:none;color:var(--ink-60)}
 .pickgrp{color:var(--ink);font-weight:800;font-size:16px}
 .proflab,.phaselab{color:var(--ink);font-size:16px}
 .pr{display:inline-block;background:var(--sonne);color:var(--auf-sonne);border-radius:99px;padding:2px 9px;font-weight:800}
-.swap-tag{color:var(--ochre)}
-
 /* --- Knöpfe --- */
-button{border-radius:99px;font-weight:800;letter-spacing:0;min-height:48px;padding:12px 20px;line-height:1.2}
+button{cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);border-radius:99px;font-weight:800;letter-spacing:0;min-height:48px;padding:12px 20px;line-height:1.2}
 button.ghost{background:var(--field);border-color:transparent;color:var(--ink);font-weight:600}
 button.tiny{font-size:15px;padding:11px 14px;min-height:48px}
 button.link{font-size:15px;font-weight:600;color:var(--ink-60);min-height:var(--tap)}
@@ -813,18 +580,18 @@ nav button:active,.pill:active,.more:active,#today:active,.cal-day:active{transf
 button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .pill,.chip,.dchip{background:var(--field);border:0;color:var(--ink);font:600 15px/1.1 var(--sans);border-radius:99px;min-height:46px;padding:0 16px}
 .chip.on{background:var(--accent);color:var(--on-accent)}
-.dchip{padding:0 6px;display:inline-flex;align-items:center;justify-content:center}
 .dchips{gap:8px;flex-wrap:nowrap}
-.dchip{flex:1 1 0;min-width:0}
+.dchip{padding:0 6px;display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;min-width:0}
 .more{font:600 15px/1.2 var(--sans);color:var(--ink-60);margin-top:6px}
 .exmenu{border:0;background:var(--field);border-radius:99px;width:46px;height:44px;color:var(--ink);display:inline-flex;align-items:center;justify-content:center}
 #wipe{border-color:transparent!important}
 
 /* --- Felder --- */
-input,select,textarea{background:var(--field);border:2px solid transparent;border-radius:24px;min-height:48px;padding:11px 16px}
-input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:none}
+/* iOS zoomt beim Antippen in jedes Feld unter 16 px hinein und bleibt dort.
+   !important, weil Einzelregeln kleinere Werte setzen. */
+input,select,textarea{width:100%;appearance:none;font-size:16px!important;background:var(--field);border:2px solid transparent;border-radius:24px;min-height:48px;padding:11px 16px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:none}
 .profnum{width:76px;min-height:48px;padding:8px;font-size:16px;font-weight:600}
-.profrow .profnum{width:62px}
 #pAge ~ .proflab{margin-left:4px!important}
 .profunit{font-size:15px;color:var(--ink-60)}
 
@@ -832,7 +599,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:none
 .seg,.sw-f .seg{background:var(--card);border:0;border-radius:99px;padding:5px;gap:2px;overflow:visible}
 .card .seg,.picksheet .seg,.phaseseg,.sw-f .seg{background:var(--field);border:0;padding:4px}
 .seg button,.sw-f .seg button,.phaseseg button{background:none;border-radius:99px;color:var(--ink-60);font:600 15px/1.1 var(--sans);min-height:44px;padding:0 12px}
-.phaserow .phaseseg button{font-size:15px;padding:0 6px}
+.phaserow .phaseseg button{flex:1;font-size:15px;padding:0 6px}
 .seg button[aria-pressed="true"],.phaseseg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:800}
 .profrow{margin-bottom:12px;gap:8px}
 
@@ -892,18 +659,17 @@ button.gefahr{background:var(--signal);border-color:var(--signal);color:var(--ca
 .mi-k{font-size:16px;font-weight:600}
 .mi{padding:12px 0}
 .drow-h{margin-bottom:8px;align-items:center}
-.dh-t{font:600 17px/1.2 var(--sans)}
 .dh-v{font-size:16px;color:var(--ink)}
 .dh-s{font-size:14px;color:var(--ink-60)}
 
 /* --- Navigation: schwebende Pille --- */
-nav{background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;padding:0 12px max(12px,env(safe-area-inset-bottom))}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;padding:0 12px max(12px,env(safe-area-inset-bottom))}
 nav .inner{pointer-events:auto;background:var(--card);border-radius:99px;padding:6px;box-shadow:0 0 0 4px var(--bg),0 8px 28px 4px rgba(43,18,54,.25)}
-nav button{text-transform:none;flex:1 1 auto;min-width:0;min-height:60px;padding:6px 5px;gap:3px;border-radius:99px;color:var(--ink-60);font:600 12px/1.1 var(--sans);letter-spacing:-.01em}
-nav button svg{width:24px;height:24px}
+nav button{display:flex;flex-direction:column;align-items:center;background:none;border:0;cursor:pointer;text-transform:none;flex:1 1 auto;min-width:0;min-height:60px;padding:6px 5px;gap:3px;border-radius:99px;color:var(--ink-60);font:600 12px/1.1 var(--sans);letter-spacing:-.01em}
+nav button svg{display:block;width:24px;height:24px}
 nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent);font-weight:600}
 .toast{background:var(--ink);color:var(--bg);font:600 15px/1.35 var(--sans);border-radius:24px;padding:13px 20px;bottom:calc(98px + env(safe-area-inset-bottom));box-shadow:0 8px 28px rgba(43,18,54,.28)}
-.toast.oben{bottom:auto}
+.toast.oben{top:calc(12px + env(safe-area-inset-top));bottom:auto}
 .resumebar{left:12px;right:12px;bottom:calc(94px + env(safe-area-inset-bottom));background:var(--sonne);color:var(--auf-sonne);border-radius:99px;padding:8px 8px 8px 20px;box-shadow:0 8px 28px rgba(43,18,54,.25)}
 .resumebar.over{background:var(--signal);color:var(--auf-signal);box-shadow:0 8px 28px rgba(43,18,54,.25)}
 .rb-dot{background:currentColor}
@@ -913,42 +679,23 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent);
 
 /* --- Training --- */
 .startbtn,.startbtn.resume{background:var(--sonne);border-color:var(--sonne);color:var(--auf-sonne);box-shadow:none;border-radius:var(--r);min-height:84px;font:800 24px/1.1 var(--sans);letter-spacing:-.02em}
-.startbtn .sb-s{font:600 15px/1.2 var(--sans);opacity:1;margin-top:5px}
+.startbtn .sb-s{display:block;font:600 15px/1.2 var(--sans);opacity:1;margin-top:5px}
 .goal{margin-bottom:16px}
 .card.compact .goal{margin-bottom:14px}
 .goal-top{margin-bottom:7px}
-.goal-t{font-size:16px}
 .goal-v{font-size:16px;color:var(--ink-60)}
 .goal-v .ic{width:18px;height:18px;color:var(--teal)}
-.tiles,.stats{background:none;border:0;border-radius:0;gap:8px;overflow:visible}
-.tiles > div,.stat{background:var(--field);border-radius:20px;padding:14px}
-.tiles > div{padding:14px 4px}
-.tiles b{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
-.tiles span{margin-top:3px;font-size:13px}
+.stats{background:none;border:0;border-radius:0;gap:8px;overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr))}
+.stat{background:var(--field);border-radius:20px;padding:14px}
 .stat .k{font:600 14px/1.2 var(--sans)}
 .stat .v{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-top:6px}
 .stat .s{font-size:14px;line-height:1.3;color:var(--ink-60);margin-top:3px}
-.stat .hilfe{top:12px;right:12px}
-#unitCard{padding-left:14px;padding-right:14px}
-.block,#unitCard .block{background:var(--field);border:0;border-radius:24px;box-shadow:none;padding:12px 10px}
-.block input,.block .ghost,.block .expick{background:var(--card)}
-#unitCard .block.block-fertig{background:color-mix(in srgb,var(--teal) 16%,var(--card))}
-.block.swapped{box-shadow:none}
-.block .expick{border:0}
-.setno,.ref,.bs-v,.bs-n{font-size:14px;color:var(--ink-60)}
-.setrow input{padding-left:4px;padding-right:4px;font-weight:600}
-.setrow .warmtog{border:0;background:var(--card);color:var(--ink-60);font-size:14px;border-radius:99px;width:42px;min-width:42px;padding:0}
-.setrow .warmtog[aria-pressed="true"]{background:var(--sonne);border-color:var(--sonne);color:var(--auf-sonne)}
 .atnow-a .at-warm[aria-pressed="true"]{background:var(--field);border-color:var(--ink);color:var(--ink);font-weight:800}
-.setrow .del,.block-head .rm,.blocktog{color:var(--ink-60);display:inline-flex;align-items:center;justify-content:center;padding:0}
-.block input.pnote{background:color-mix(in srgb,var(--sonne) var(--hinweis),var(--card));border:2px solid transparent;border-radius:24px;padding:11px 16px;font-size:16px}
-.block input.pnote::placeholder{color:var(--ink-60)}
-.block input.pnote:focus{border-color:var(--blue);box-shadow:none}
 /* Aktives Training */
 .atwrap{padding-left:12px;padding-right:12px}
-.athead{padding:0 6px;gap:6px}
+.athead{padding:0 6px;gap:6px;position:relative}
 .athead .link{padding-left:6px;padding-right:6px}
-.atcount,.atdur,.daycount{white-space:nowrap}
+.atcount,.atdur{white-space:nowrap}
 .atcount{color:var(--ink)}
 .atdur,.atprog{font-size:14px;color:var(--ink-60)}
 .atbar{background:var(--card);height:16px}
@@ -957,7 +704,7 @@ nav button[aria-current="page"]{background:var(--accent);color:var(--on-accent);
 .atref{font-size:14px;padding:0 6px}
 .anfang{font-size:15px;padding:0 6px}
 .atsug{background:var(--card);border:0;border-radius:24px;font-size:15px;padding:6px 8px 6px 16px}
-.atsug .link{padding:0 10px;font-weight:800;color:var(--ink)}
+.atsug .link{white-space:nowrap;padding:0 10px;font-weight:800;color:var(--ink)}
 .atset{background:var(--card);border:0;border-radius:20px;padding:12px 16px;min-height:48px}
 .atset.done{background:color-mix(in srgb,var(--teal) 18%,var(--card))}
 button.atset:has(> .ic),button.atset{display:flex;justify-content:flex-start}
@@ -968,7 +715,7 @@ button.atset:has(> .ic),button.atset{display:flex;justify-content:flex-start}
 .atnow-l{font-size:18px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
 .atnow-in input{font-weight:800;border-radius:22px;min-height:66px;padding:8px 4px;font-size:28px!important}
 .atnow-in label > span{margin-bottom:6px}
-.atnow-in .atf-l{height:17px;margin-bottom:6px}
+.atnow-in .atf-l{display:flex;align-items:center;justify-content:space-between;height:17px;margin-bottom:6px}
 .atnow-a .at-ok{font-size:18px;min-height:58px;padding:0 14px}
 .atnow-a .at-warm{font-size:15px;padding:0 16px}
 .at-add{background:var(--card)!important}
@@ -977,25 +724,18 @@ button.atset:has(> .ic),button.atset{display:flex;justify-content:flex-start}
 .atrest-v{font-size:30px;font-weight:800;letter-spacing:-.02em}
 .atrest.over{background:var(--signal);color:var(--auf-signal)}
 .atrest.over .atrest-v{color:inherit}
-.atrest-a button.tiny{background:#FFF0B8;color:#2B1236;padding:0 12px;min-height:46px}
-.atnav button{background:var(--card)}
+.atrest-a button.tiny{white-space:nowrap;background:#FFF0B8;color:#2B1236;padding:0 12px;min-height:46px}
+.atnav button{flex:1;background:var(--card)}
 .atsave{font-size:17px}
 .atsave.ghost{background:var(--card)}
 
 /* --- Listen, Plan, Katalog --- */
-ul.list li{border-color:var(--grid)}
+ul.list li{border-top:1px solid var(--grid);display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:13px 0;border-color:var(--grid)}
 .li-t,.goal-t,.impt{font-size:16px}
 .li-s{font-size:14px}
 .li-d{font-size:14px;color:var(--ink-60)}
 .pickitem{font-size:17px;font-weight:600;border-color:var(--grid)}
-.split{background:var(--field);border:0;border-radius:24px}
-.split-head{background:none;border:0;padding:16px 16px 6px}
-.split-head .t{font-weight:800;font-size:19px;letter-spacing:-.01em}
-.split-head .splitmeta,.daycount,.exgrp-n{font-size:14px;color:var(--ink-60)}
-.day{padding:10px 16px;border-color:var(--line)}
-.day-ex{font-size:14px;line-height:1.4}
-.split .ghost{background:var(--card)}
-.daybadge{background:var(--accent);color:var(--on-accent);border:0;font:600 15px/1 var(--sans);padding:7px 14px}
+.exgrp-n{font-size:14px;color:var(--ink-60)}
 .exgrp-toggle{font:600 17px/1.2 var(--sans);border-radius:12px;min-height:52px}
 .exgrp-toggle .chev{width:auto}
 .exgrp-toggle .ic{width:16px;height:16px}
@@ -1007,27 +747,25 @@ ul.list li{border-color:var(--grid)}
 /* --- Analyse --- */
 .ansub-seg{margin:0 0 10px}
 .wsel-w{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--ink)}
-.wsel-d,.wsel-hint{font-size:15px;color:var(--ink-60)}
+.wsel-d{font-size:15px;color:var(--ink-60)}
 .legend{font-size:14px;gap:6px 16px}
 .legend i{width:14px;height:14px;border-radius:50%;margin-right:7px;vertical-align:-2px}
 .aninsight,.intro-note,.term-b,.missbanner,.missbox,.emptybox{background:var(--field);border:0;border-radius:20px;font-size:15px;line-height:1.45;color:var(--ink);padding:14px 16px}
 .aninsight b{font-weight:800}
 .mbar{margin-bottom:14px}
 .macrolegend .ml{font-size:15px}
-.macrolegend .ml i{width:16px;height:16px;border-radius:50%}
-.macrolegend .ml b{font-weight:800}
-.macrolegend .ml span{font-size:14px;color:var(--ink-60);padding-left:6px}
+.macrolegend .ml i{flex:none;width:16px;height:16px;border-radius:50%}
+.macrolegend .ml b{font-family:var(--mono);font-weight:800}
 .eb-t{font:800 17px/1.25 var(--sans);color:var(--ink)}
 .eb-s{font-size:14px;color:var(--ink-60)}
 .empty{font-size:15px;color:var(--ink-60)}
 
-.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 .stat .hilfe{top:38px;right:10px}
 
 /* --- Fenster von unten --- */
 .pickov{background:rgba(28,13,37,.6)}
 .picksheet{border:0;border-radius:30px 30px 0 0;padding:22px 18px calc(16px + env(safe-area-inset-bottom))}
-.foodtitle,.grptitle,.term-h,.intro-h{font:800 24px/1.15 var(--sans);letter-spacing:-.02em;color:var(--ink);margin-bottom:12px}
+.foodtitle,.term-h,.intro-h{font:800 24px/1.15 var(--sans);letter-spacing:-.02em;color:var(--ink);margin-bottom:12px}
 .cart-t{font-size:16px}
 .cart-k,.cart-sum{font-size:15px}
 .term-p{font-size:17px}
@@ -1062,13 +800,10 @@ ul.list li{border-color:var(--grid)}
   .dchips{gap:5px}
   .dchip{font-size:14px;padding:0 2px}
   .phaseseg button{padding:0 9px;font-size:14px}
-  .tiles span{font-size:12px}
   .mealgrp-toggle{font-size:17px}
   header{padding-left:18px;padding-right:12px}
   h1{font-size:26px}
   .held-g{font-size:22vw}
-  .day,.split-head{padding-left:12px;padding-right:12px}
-  .split button.link{padding-left:6px;padding-right:6px}
   #pAge + .profunit{flex:1 1 45%}
   #pAge ~ .proflab{margin-left:0!important}
   .macrolegend .ml{font-size:14px}
@@ -1089,8 +824,8 @@ ul.list li{border-color:var(--grid)}
 main{position:relative}
 :host,.pickov,.picksheet,.picklist,.atov,.atbody{touch-action:pan-y pinch-zoom}
 /* ---- Zusammengelegtes: Tag, Menue, Ziele ---- */
-#today{width:46px;min-width:46px;height:46px;min-height:46px;padding:0;gap:0;font-size:0;justify-content:center}
-#today::before{width:20px;height:20px}
+#today{border-radius:99px;cursor:pointer;display:inline-flex;align-items:center;white-space:nowrap;background:var(--card);border:0;color:var(--ink);font:600 15px/1 var(--sans);letter-spacing:0;width:46px;min-width:46px;height:46px;min-height:46px;padding:0;gap:0;font-size:0;justify-content:center}
+#today::before{content:"";flex:none;background:currentColor;--kal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v15H4zM8 2.5v4M16 2.5v4M4 10h16'/%3E%3C/svg%3E");-webkit-mask:var(--kal) center/contain no-repeat;mask:var(--kal) center/contain no-repeat;width:20px;height:20px}
 .kopfbtn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:46px;height:46px;min-height:46px;padding:0;border:0;border-radius:99px;background:var(--card);color:var(--ink)}
 .kopfbtn svg{width:22px;height:22px}
 .kopfbtn[aria-current]{background:var(--accent);color:var(--on-accent)}
@@ -1128,10 +863,9 @@ button:disabled{opacity:.4;cursor:default}
 .te-z[aria-checked="true"] .te-m{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .te-z[aria-checked="true"] .te-m .ic{visibility:visible}
 .te-n{padding:10px 4px;border-top:1px solid var(--grid)}
-.athead{position:relative}
 .athead .atdur{margin:0 0 0 auto}
 .atmehr{background:var(--card)}
-.atmenu{position:absolute;top:calc(100% + 4px);right:6px;z-index:2;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:4px 14px;box-shadow:0 10px 30px rgba(20,8,28,.28)}
+.atmenu{position:absolute;top:calc(100% + 4px);right:6px;z-index:2;background:var(--card);border:2px solid var(--line);border-radius:20px;box-shadow:0 10px 30px rgba(20,8,28,.28)}
 .atwrap > .atex{flex:none;margin:10px 0 6px;font-size:28px;overflow-wrap:anywhere}
 .atwrap > .atbody{padding-top:6px}
 .stats > .emptybox{grid-column:1/-1}
@@ -1202,6 +936,372 @@ button:disabled{opacity:.4;cursor:default}
 #goalTrain{margin-bottom:16px}
 #goalTrain .proflab{flex:1}
 `;
+const MARKUP = `<header><div class="inner">
+  <h1>Logbuch</h1>
+  <div class="head-right"><button class="today" id="today" aria-label="Kalender"></button><button class="kopfbtn" id="openData" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="5.4" stroke-width="3.2"/><path d="M20.0 12.0L21.6 12.0M17.7 17.7L18.8 18.8M12.0 20.0L12.0 21.6M6.3 17.7L5.2 18.8M4.0 12.0L2.4 12.0M6.3 6.3L5.2 5.2M12.0 4.0L12.0 2.4M17.7 6.3L18.8 5.2" stroke-width="3.6" stroke-linecap="round"/></svg></button></div>
+</div></header>
+
+<main class="wrap">
+
+<!-- ============ TRAINING ============ -->
+<section class="view" id="v-log">
+
+  <div class="seg" id="logSub" role="group" aria-label="Bereich"><button data-s="heute" aria-pressed="true">Heute</button><button data-s="plaene" aria-pressed="false">Pläne</button></div>
+
+  <div id="v-heute">
+  <div class="card held heute" id="heuteCard" style="display:none"></div>
+  <button class="startbtn js-start" id="startTrain"></button>
+
+  <!-- Die Eingabefelder der laufenden Einheit. Bedient werden sie nur aus dem Vollbild. -->
+  <div id="unitCard" style="display:none">
+    <select id="daySel" aria-label="Trainingstag"></select>
+    <input type="date" id="wdate" aria-label="Datum">
+    <div id="blocks"></div>
+    <button id="saveW">Speichern</button>
+  </div>
+
+  <div class="card compact">
+    <div class="cardhead"><h2>Wochenziele</h2><button class="link" id="goalEdit">anpassen</button></div>
+    <div id="goals"></div>
+  </div>
+
+  <div class="card" id="histCard">
+    <h2>Letzte Einheiten</h2>
+    <ul class="list" id="wlist"></ul>
+    <button class="ghost tiny" id="wlistMore" style="width:100%;margin-top:10px;display:none">Mehr anzeigen</button>
+  </div>
+
+  </div>
+
+  <div id="v-plaene" style="display:none">
+    <div id="splits"></div>
+    <div id="planUnten">
+      <button class="ghost planneu" id="addSplit"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Plan anlegen</button>
+      <div class="card">
+        <h2>Übungskatalog</h2>
+        <input class="picksearch" id="exSearch" type="text" placeholder="Übung suchen…" aria-label="Übung im Katalog suchen">
+        <ul class="list" id="exlist"></ul>
+        <button class="ghost tiny" id="addExCat" style="width:100%;margin-top:10px"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Übung anlegen</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ESSEN ============ -->
+<section class="view on" id="v-body">
+  <div id="introHost"></div>
+  <div id="backupHost"></div>
+
+  <input type="date" id="bdate" aria-label="Gewählter Tag" style="display:none">
+  <div class="daybar"><button class="rund" data-tag="-1" aria-label="Einen Tag zurück"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="tagwahl"><b></b><span></span></button><button class="link tagheute" data-tag="0">Heute</button><button class="rund" data-tag="1" aria-label="Einen Tag vor"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+
+  <div class="card held" id="ringCard"></div>
+
+  <div class="card" id="macroCard">
+    <div class="mac-head"><span class="mac-t">Makros</span><button class="pill" id="phasePill"></button></div>
+    <div id="macroBars"></div>
+    <button class="more" id="macroMore"></button>
+    <div id="macroExtra"></div>
+    <div class="tmeta" id="targetMeta"></div>
+  </div>
+
+  <div class="card meals">
+    <div class="meals-head"><span class="t" id="mealTitle">Mahlzeiten heute</span><span class="k" id="mealTotal"></span></div>
+    <ul class="list" id="mealList"></ul>
+    <div class="row" style="margin-top:12px"><button class="ghost tiny" id="addMealType"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Weitere Mahlzeit</button><button class="ghost tiny" id="copyDayBtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg>Tag kopieren</button></div>
+  </div>
+
+  <div class="card" id="waterCard"></div>
+</section>
+
+<!-- ============ KÖRPER ============ -->
+<section class="view" id="v-koerper">
+  <div class="daybar"><button class="rund" data-tag="-1" aria-label="Einen Tag zurück"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="tagwahl"><b></b><span></span></button><button class="link tagheute" data-tag="0">Heute</button><button class="rund" data-tag="1" aria-label="Einen Tag vor"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+  <div class="card wcard gew" id="weightCard"></div>
+
+  <div class="card" id="measCard"></div>
+
+  <div class="card tagwerte">
+    <h2>Schritte und Notiz</h2>
+    <div class="profrow"><label class="proflab" for="steps">Schritte</label><input type="text" id="steps" class="profnum" inputmode="numeric" autocomplete="off" placeholder="—"></div>
+    <label class="f" for="dayNote">Notiz zum Tag</label>
+    <input id="dayNote" type="text" autocomplete="off" placeholder="z. B. schlecht geschlafen">
+  </div>
+</section>
+
+<!-- ============ ANALYSE ============ -->
+<section class="view" id="v-an">
+  <div class="pickchips anperiod" id="anPeriod" role="group" aria-label="Zeitraum"></div>
+  <div class="seg ansub-seg" id="anSub"><button data-s="koerper" aria-pressed="true">Körper</button><button data-s="kraft" aria-pressed="false">Kraft</button><button data-s="ernaehrung" aria-pressed="false">Ernährung</button></div>
+
+  <div class="ansub" data-sub="koerper">
+    <div class="card gew">
+      <h2>Gewicht</h2>
+      <div class="aninsight" id="i-weight"></div>
+      <div class="wsel" id="weightSel"></div>
+      <div id="c-weight"></div>
+      <p class="legende" id="weightLegende"></p>
+      <div class="stats" id="bodyStats"></div>
+    </div>
+    <div class="card">
+      <h2>Umfänge</h2>
+      <div id="c-meas"></div>
+      <div class="legend" id="measLegend"></div>
+      <div class="stats" id="measStats"></div>
+    </div>
+    <div class="card">
+      <h2>Schritte</h2>
+      <div class="aninsight" id="i-steps"></div>
+      <div id="c-steps"></div>
+      <p class="legende" id="stepsLegende"></p>
+    </div>
+  </div>
+
+  <div class="ansub" data-sub="kraft" style="display:none">
+    <div id="krListe">
+      <div class="card">
+        <div class="cardhead"><h2>Deine Übungen</h2><button class="hilfe" data-term="e1rm" aria-label="Was bedeutet e1RM?"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1"></path></svg></button></div>
+        <div class="aninsight" id="i-kraft"></div>
+        <ul class="list" id="exUebersicht"></ul>
+      </div>
+      <div class="card">
+        <div class="cardhead"><h2>Training pro Woche</h2><button class="hilfe" data-term="volumen" aria-label="Was bedeutet Volumen?"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1"></path></svg></button></div>
+        <div class="aninsight" id="i-woche"></div>
+        <div id="c-vol"></div>
+        <p class="legende" id="volLegende"></p>
+        <div class="stats" id="consist"></div>
+      </div>
+      <div class="card">
+        <h2>Muskelgruppen</h2>
+        <p class="hint" id="muscleHint" style="margin:0 0 12px"></p>
+        <div id="muscleBal"></div>
+      </div>
+      <div class="card">
+        <h2>Rekorde im Zeitraum</h2>
+        <ul class="list" id="prlog"></ul>
+      </div>
+    </div>
+    <div id="krDetail" style="display:none">
+      <button class="link zurueck" id="krZurueck">Alle Übungen</button>
+      <div class="card">
+        <div class="cardhead"><h2 id="exTitel"></h2><button class="ghost tiny" id="anExBtn" aria-label="Andere Übung wählen">Wechseln</button></div>
+        <div class="aninsight" id="i-str"></div>
+        <div id="c-str"></div>
+        <p class="legende" id="strLegende">Geschätztes Höchstgewicht (e1RM) in kg. Ein gelber Punkt ist ein neuer Bestwert.</p>
+        <div class="stats" id="exStats"></div>
+      </div>
+      <div class="card" id="exVolCard">
+        <h2>Volumen</h2>
+        <div id="c-exvol"></div>
+        <p class="legende" id="exVolLegende"></p>
+      </div>
+      <div class="card" id="relCard">
+        <div class="cardhead"><h2>Kraft und Gewicht</h2><button class="hilfe" data-term="relativ" aria-label="Was bedeutet relative Kraft?"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1"></path></svg></button></div>
+        <div class="aninsight" id="i-rel"></div>
+        <div id="c-rel"></div>
+        <div class="legend"><span><i style="background:var(--blue)"></i>Kraft</span><span><i style="background:var(--ochre)"></i>Körpergewicht</span><span>Veränderung in %</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ansub" data-sub="ernaehrung" style="display:none">
+    <div class="card">
+      <h2>Kalorien</h2>
+      <div class="aninsight" id="i-kcal"></div>
+      <div id="c-kcaltarget"></div>
+      <p class="legende" id="kcalCoverage"></p>
+      <div class="stats" id="kcalStats"></div>
+    </div>
+    <div class="card">
+      <h2>Makros</h2>
+      <div id="macroSplit"></div>
+    </div>
+    <div class="card">
+      <h2>Wasser</h2>
+      <div class="aninsight" id="waterStats"></div>
+      <div id="c-water"></div>
+      <p class="legende" id="waterLegende"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DATEN ============ -->
+<section class="view" id="v-data">
+  <button class="link zurueck" id="dataZu"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span></span></button>
+  <h2 class="seitent">Einstellungen</h2>
+  <div class="card">
+    <h2>Sicherung</h2>
+    <p class="hint" id="backupWarn" style="margin:0 0 12px;display:none"></p>
+    <p class="hint" style="margin:0 0 12px">Ein Backup enthält alle deine Daten in einer Datei, zum Beispiel für ein neues Handy.</p>
+    <div class="row">
+      <button id="expJson">Backup exportieren</button>
+      <button class="ghost" id="impJsonBtn">Backup einspielen</button>
+    </div>
+    <input type="file" id="impJson" accept=".json" style="display:none">
+    <button class="ghost tiny" id="expCsv" style="width:100%;margin-top:10px">Als CSV exportieren</button>
+  </div>
+
+  <div class="card">
+    <h2>Teilen</h2>
+    <p class="hint" style="margin:0 0 12px">Gib Produkte, Mahlzeiten und Pläne als Datei weiter. Deine Einträge und Körperwerte sind nicht dabei.</p>
+    <div class="row">
+      <button class="ghost" id="teilAuswahl">Auswählen</button>
+      <button class="ghost" id="teilOeffnen">Datei öffnen</button>
+    </div>
+    <input type="file" id="teilDatei" accept=".json" style="display:none">
+  </div>
+
+  <div class="card profcard" id="profileCard">
+    <h2>Profil</h2>
+    <div class="profrow">
+      <span class="proflab">Geschlecht</span>
+      <div class="phaseseg" id="sexSeg" role="group" aria-label="Geschlecht"><button data-sex="m" aria-pressed="true">Männlich</button><button data-sex="w">Weiblich</button></div>
+    </div>
+    <div class="profrow">
+      <span class="proflab">Alter</span>
+      <input type="number" id="pAge" aria-label="Alter in Jahren" class="profnum" inputmode="numeric" min="10" max="100" step="1" placeholder="—">
+      <span class="profunit">Jahre</span>
+      <span class="proflab" style="margin-left:14px">Größe</span>
+      <input type="number" id="pHeight" aria-label="Größe in cm" class="profnum" inputmode="numeric" min="120" max="230" step="1" placeholder="—">
+      <span class="profunit">cm</span>
+    </div>
+    <p class="hint" id="profHint" style="margin:8px 0 0"></p>
+  </div>
+
+  <div class="card">
+    <h2>Training</h2>
+    <div class="profrow" style="margin-top:10px">
+      <span class="proflab" style="flex:1">Pause zwischen Sätzen</span>
+      <input type="number" id="restSec" aria-label="Pause zwischen Sätzen in Sekunden" class="profnum" inputmode="numeric" min="20" max="600" step="10">
+      <span class="profunit">Sek.</span>
+    </div>
+    <p class="hint" style="margin:10px 0 0">Gilt als Vorgabe. Im Training lässt sich die laufende Pause jederzeit anpassen.</p>
+  </div>
+
+  <div class="card">
+    <h2>Darstellung</h2>
+    <div class="profrow" style="margin-top:10px">
+      <span class="proflab" style="flex:1">Design</span>
+      <div class="phaseseg" id="themeSeg" role="group" aria-label="Design"><button data-t="auto">Auto</button><button data-t="light">Hell</button><button data-t="dark">Dunkel</button></div>
+    </div>
+    <p class="hint" id="themeHint" style="margin:10px 0 0"></p>
+  </div>
+
+  <div class="card">
+    <h2>Hilfe</h2>
+    <p class="hint" style="margin:0 0 12px">Begriffe aus der App, kurz erklärt.</p>
+    <div class="pickchips" id="termChips" style="margin-bottom:14px"></div>
+    <button class="ghost" id="introAgain" style="width:100%">Erste Schritte anzeigen</button>
+  </div>
+
+  <div class="card">
+    <h2>Import</h2>
+    <div class="improw">
+      <span class="impic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10M8 9l4 4 4-4M5 17v3h14v-3"></path></svg></span>
+      <div class="impmain"><div class="impt">Gewicht / CSV</div><div class="imps">Renpho- oder eigener CSV-Export</div></div>
+      <button class="ghost tiny" data-pick="csvFile">Datei</button>
+    </div>
+    <input type="file" id="csvFile" accept=".csv,.xlsx,.xls,text/csv,text/plain" style="display:none">
+    <div id="csvMap" style="display:none;margin-top:12px">
+      <div class="row" style="margin-bottom:8px">
+        <div><label class="f">Datum</label><select aria-label="Datum" id="mapDate"></select></div>
+        <div><label class="f">Gewicht</label><select aria-label="Gewicht" id="mapW"></select></div>
+      </div>
+      <div class="row">
+        <div><label class="f">Kalorien</label><select aria-label="Kalorien" id="mapK"></select></div>
+        <div><label class="f">Protein</label><select aria-label="Protein" id="mapP"></select></div>
+      </div>
+      <button id="csvGo" style="width:100%;margin-top:12px">Importieren</button>
+    </div>
+    <div id="csvInfo" class="hint"></div>
+  </div>
+
+  <div class="card">
+    <h2>Als App installieren</h2>
+    <p class="hint" style="margin:0">Safari öffnen → Teilen-Symbol → „Zum Home-Bildschirm". Danach startet das Logbuch im Vollbild mit eigenem Icon und funktioniert offline.</p>
+  </div>
+
+  <div class="card">
+    <h2>Zurücksetzen</h2>
+    <button class="ghost" id="wipe" style="width:100%;color:var(--signal);border-color:var(--signal)">Alle Daten löschen</button>
+  </div>
+</section>
+
+</main>
+
+<nav><div class="inner"><button data-v="log"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="1" y="8.5" width="4" height="7" rx="2"/><rect x="4.5" y="5" width="4.5" height="14" rx="2.2"/><rect x="15" y="5" width="4.5" height="14" rx="2.2"/><rect x="19" y="8.5" width="4" height="7" rx="2"/><rect x="8" y="10.5" width="8" height="3"/></svg><span>Training</span></button><button data-v="body"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.5 6.2C12.5 3.5 14.5 2 17 2c0 2.4-1.5 4.2-3.8 4.5C18 5.5 21 8.5 21 12.8 21 17.8 17.8 22 14.8 22c-1.2 0-1.8-.6-2.8-.6s-1.6.6-2.8.6C6.2 22 3 17.8 3 12.8 3 8.3 6.4 5.3 12.5 6.2z"/></svg><span>Essen</span></button><button data-v="koerper"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="6" r="4.5"/><path d="M12 12c5 0 8.5 3.2 8.5 8 0 1.2-.8 2-2 2h-13c-1.2 0-2-.8-2-2 0-4.8 3.5-8 8.5-8z"/></svg><span>Körper</span></button><button data-v="an"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2.5" y="12" width="5" height="9.5" rx="2"/><rect x="9.5" y="3" width="5" height="18.5" rx="2"/><rect x="16.5" y="8" width="5" height="13.5" rx="2"/></svg><span>Analyse</span></button></div></nav>
+
+
+<div class="pickov" id="goalOv" style="display:none">
+  <div class="picksheet">
+    <div class="foodtitle">Ziele</div>
+    <div class="zielwert" id="goalKcal"></div>
+    <div class="goalmeta" id="goalMeta"></div>
+    <div class="phaserow">
+      <span class="phaselab">Phase</span><button class="hilfe" data-term="phase" aria-label="Was bedeutet Phase?"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1"></path></svg></button>
+      <div class="phaseseg" id="phaseSeg" role="group" aria-label="Phase"><button data-phase="cut">Abnehmen</button><button data-phase="maintain" aria-pressed="true">Halten</button><button data-phase="bulk">Aufbauen</button></div>
+    </div>
+    <p class="hint" id="phaseHint" style="margin:0 0 14px"></p>
+    <div id="nutriBars"></div>
+    <div class="profrow zielprot"><span class="proflab">Protein</span><span class="zielprot-v" id="goalProt"></span><button class="ghost tiny" id="nutriEdit" aria-label="Protein-Ziel ändern">Ändern</button></div>
+    <div class="phaserow">
+      <span class="phaselab" id="heatLab">Wetter</span>
+      <div class="phaseseg" id="heatSeg" role="group" aria-labelledby="heatLab"><button data-h="0">Normal</button><button data-h="1">Warm</button><button data-h="2">Heiß</button></div>
+    </div>
+    <p class="hint" style="margin:0 0 14px">Wärme erhöht dein Ziel für Wasser und Salz, nur an diesem Tag.</p>
+    <div id="goalTrain">
+      <div class="zielkopf">Training</div>
+      <div class="profrow"><label class="proflab" for="gSess">Einheiten pro Woche</label><input type="number" id="gSess" class="profnum" inputmode="numeric" min="1" max="21" step="1"></div>
+      <div class="profrow"><label class="proflab" for="gSets">Sätze pro Muskelgruppe</label><input type="number" id="gSets" class="profnum" inputmode="numeric" min="1" max="99" step="1"></div>
+    </div>
+    <button class="ghost pickclose" id="goalClose">Schließen</button>
+  </div>
+</div>
+
+<div class="pickov" id="measOv" style="display:none">
+  <div class="picksheet">
+    <div class="foodtitle" id="measTitle">Umfänge</div>
+    <p class="hint" style="margin:0 0 12px">In Zentimetern, leer lassen was du nicht misst. Immer zur gleichen Tageszeit und ohne anzuspannen messen.</p>
+    <div id="measForm"></div>
+    <button id="measSave" style="width:100%;margin-top:12px">Speichern</button>
+    <button class="link measClose" style="margin-top:6px;text-align:center;width:100%">Abbrechen</button>
+  </div>
+</div>
+
+<div class="pickov" id="copyOv" style="display:none">
+  <div class="picksheet">
+    <div class="foodtitle">Tag kopieren</div>
+    <p class="hint" id="copyHint" style="margin:0 0 10px"></p>
+    <div class="picklist" id="copyList"></div>
+    <button class="link copyClose" style="margin-top:6px;text-align:center;width:100%">Schließen</button>
+  </div>
+</div>
+
+<div class="pickov" id="startOv" style="display:none">
+  <div class="picksheet">
+    <div class="foodtitle">Training starten</div>
+    <p class="hint" id="startHint" style="margin:0 0 12px">Trainingstag wählen — die Übungen werden vorausgefüllt.</p>
+    <div class="picklist" id="startList"></div>
+    <button class="link startClose" style="margin-top:6px;text-align:center;width:100%">Abbrechen</button>
+  </div>
+</div>
+
+<div class="resumebar" id="resumeBar" style="display:none">
+  <span class="rb-dot"></span>
+  <span class="rb-t"></span>
+  <span class="rb-r"></span>
+  <button class="rb-go">Fortsetzen</button>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+`;
+// Zeichen: runde, kraeftige Striche. Einbinden mit ic('plus').
+const ICONS = {'plus': 'M12 5v14M5 12h14', 'weg': 'M6 6l12 12M18 6L6 18', 'unten': 'M6 9l6 6 6-6', 'oben': 'M6 15l6-6 6 6', 'rechts': 'M9 6l6 6-6 6', 'links': 'M15 6l-6 6 6 6', 'ok': 'M5 12.5l4.5 4.5L19 7.5', 'kopie': 'M9 9h11v11H9zM5 15H4V4h11v1', 'neu': 'M9 5L4.5 9.5 9 14M5 9.5h9a5 5 0 010 10h-3', 'stift': 'M5 19l1-4L16.5 4.5l3 3L9 18z', 'code': 'M4 6v12M8 6v12M11.5 6v12M16 6v12M20 6v12', 'mehr': 'M5.5 12h.01M12 12h.01M18.5 12h.01'};
+const ic = n => '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+ICONS[n]+'"/></svg>';
+
+
+
 
 // Bricolage Grotesque (Google Fonts, SIL Open Font License 1.1), lateinischer Teil.
 // Liegt in der Datei, damit die App ohne Internet gleich aussieht. Schriften
@@ -1218,7 +1318,7 @@ class LogbuchApp extends HTMLElement{
     if(this._i) return; this._i = 1;
     ladeSchrift();
     const root = this.attachShadow({mode:'open'});
-    root.innerHTML = '<style>' + PALETTE_CSS + CSS + EXTRA_CSS + TAP_CSS + GYM_CSS + INTRO_CSS + MARKT_CSS + '</style>' + MARKUP;
+    root.innerHTML = '<style>' + PALETTE_CSS + CSS + '</style>' + MARKUP;
     run(root);
   }
 }
@@ -1419,6 +1519,9 @@ const $ = s => root.querySelector(s);
 const $$ = s => [...root.querySelectorAll(s)];
 const iso = d => new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 let TODAY = iso(new Date());   // wird bei Tageswechsel nachgezogen, siehe refreshToday()
+function mittag(s){ return new Date(s+'T12:00:00').getTime(); }
+// Alte Eintraege haben keine sessionId
+function einheitId(w){ return w.sessionId||w.id; }
 const isDay = s => typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s+'T12:00:00'));
 // Excel zaehlt Tage; 25569 entspricht dem 01.01.1970.
 const excelDay = n => new Date((Math.floor(n)-25569)*864e5).toISOString().slice(0,10);
@@ -1472,7 +1575,7 @@ function linSlope(pts){
 // 7 Wiegungen gegen die 7 davor gestellt — wer nur jeden zweiten Tag wiegt, bekam
 // damit etwa den doppelten Wert. Gleiches Fenster wie beim Erhaltungsbedarf.
 function weightTrend(ws){
-  const tag = s => new Date(s+'T12:00:00').getTime()/864e5;
+  const tag = s => mittag(s)/864e5;
   const pts = ws.map(x=>({x:tag(x.date), y:x.weight})).filter(p=>p.x > tag(TODAY)-EMP_WINDOW_D);
   if(pts.length<3 || pts[pts.length-1].x-pts[0].x < 7) return null;
   const m = linSlope(pts);
@@ -1500,7 +1603,7 @@ const EMP_MIN_WEIGHTS = 10, EMP_MIN_SPAN_D = 14, EMP_MIN_KCAL_DAYS = 7;
 // (Wasser, Darminhalt) und Aktualitaet.
 const EMP_WINDOW_D = 28;
 function empWindow(){
-  const T = s => new Date(s+'T12:00:00').getTime();
+  const T = mittag;
   const from = T(TODAY) - (EMP_WINDOW_D-1)*864e5;
   const rows = bodySorted().filter(x=>T(x.date)>=from && T(x.date)<=T(TODAY));
   const ws = rows.filter(x=>x.weight!=null);
@@ -1517,7 +1620,7 @@ function empiricalCoverage(){
 function estimateMaintenance(){
   const w = empWindow();
   if(!empiricalCoverage().enough) return null;
-  const slope = linSlope(w.ws.map(x=>({x:new Date(x.date+'T12:00:00').getTime()/864e5, y:x.weight})));
+  const slope = linSlope(w.ws.map(x=>({x:mittag(x.date)/864e5, y:x.weight})));
   if(slope==null) return null;
   const kcAvg = w.kd.reduce((a,c)=>a+c.kcal,0)/w.kd.length;
   const bal = slope*7700;   // kcal/Tag Ueber- bzw. Unterschuss (7700 kcal ~ 1 kg)
@@ -1800,160 +1903,40 @@ function pickExercise(){
   });
 }
 
-/* ---------------- Training: Übungsblöcke ---------------- */
-function exOptions(sel){
-  if(sel) ensureEx(sel);          // im Plan, aber noch nicht in der eigenen Liste
-  return db.exercises.map(e=>`<option ${e===sel?'selected':''}>${esc(e)}</option>`).join('')
-       + `<option value="__new__">Neue Übung…</option>`;
+/* ---------------- Training: Übungsblöcke ----------------
+   Unsichtbare Felder mit den Werten der laufenden Einheit. Bedient werden sie
+   nur aus dem Vollbild (renderAT). */
+function addSetRow(b, w='', r='', rir='', warm=false){
+  const d = document.createElement('div');
+  d.className='setrow';
+  if(warm) d.dataset.warm='1';
+  d.innerHTML = `<input type="number" step="0.5" value="${w}"><input type="number" step="1" value="${r}"><input type="number" step="1" value="${rir}">`;
+  b.querySelector('.sets').appendChild(d);
 }
-function addBlock(exName, prefill=true, data=null){
+// Saetze vom letzten Mal vorbelegen, die Anzahl kommt aus dem Plan
+function fillBlock(b){
+  const ex = atName(b), sets = b.querySelector('.sets'), l = lastSession(ex), z = zielVon(ex);
+  sets.innerHTML='';
+  if(l) for(const s of l.sets) addSetRow(b, s.w, '', '', !!s.warm);
+  else { addSetRow(b); addSetRow(b); }
+  if(!z) return;
+  const arbeit = ()=>atRows(b).filter(x=>x.dataset.warm!=='1');
+  while(arbeit().length<z.s){ const v=arbeit().pop(); addSetRow(b, v?v.querySelector('input').value:''); }
+  while(arbeit().length>z.s) arbeit().pop().remove();
+  if(!l && z.r) arbeit().forEach(x=>{ x.dataset.vorR=z.r; });
+}
+function setzeUebung(b, ex){ ensureEx(ex); b.dataset.ex = ex; }
+// data: gespeicherte Saetze und Notiz statt der Vorbelegung
+function addBlock(ex, data){
   const b = document.createElement('div');
   b.className='block';
-  b.dataset.planned = exName||'';
-  // Der Block ist standardmaessig zugeklappt: geloggt wird im aktiven Training,
-  // hier geht es um Vorbereitung und Korrektur. Der Kopf zeigt trotzdem, was
-  // drinsteht, damit man nicht aufklappen muss, um sich zu orientieren.
-  b.innerHTML = `
-    <div class="block-head">
-      <button class="ghost expick"></button>
-      <select class="exsel" aria-label="Übung" style="display:none">${exOptions(exName||db.exercises[0])}</select>
-      <button class="blocktog" aria-expanded="false" aria-label="Übung aufklappen">${ic('unten')}</button>
-      <button class="rm" aria-label="Übung entfernen">${ic('weg')}</button>
-    </div>
-    <button class="blocksum" aria-label="Übung aufklappen"></button>
-    <div class="blockbody">
-      <div class="swap-tag" style="display:none">Getauscht — nur diese Einheit</div>
-      <div class="ref"></div>
-      <button class="link repeatlast" style="display:none">${ic('neu')}Letzte Einheit komplett übernehmen</button>
-      <input class="pnote" aria-label="Fester Hinweis zu dieser Übung" placeholder="Fester Hinweis, z. B. Kabelhöhe 4">
-      <div class="sets"></div>
-      <button class="ghost tiny addset" style="width:100%;margin:2px 0 8px">${ic('plus')}Satz</button>
-      ${neuling() ? '<div class="termzeile"><button class="link" data-term="rir">Was ist RIR?</button><button class="link" data-term="aufwaermen">Was ist W?</button></div>' : ''}
-      <input class="note" aria-label="Notiz zu dieser Einheit" placeholder="Notiz für nächstes Mal (optional)">
-    </div>
-  `;
-  const sel = b.querySelector('.exsel');
-  const setsEl = b.querySelector('.sets');
-  const pk = b.querySelector('.expick');
-  pk.textContent = sel.value;
-  pk.onclick = async ()=>{
-    const n = await pickExercise();
-    if(!n) return;
-    ensureEx(n);
-    sel.innerHTML = exOptions(n);
-    pk.textContent = n;
-    fill();
-    markUnsaved();
-  };
-
-  function addSetRow(w='',r='',rir='',warm=false){
-    const d = document.createElement('div');
-    d.className='setrow';
-    if(warm) d.dataset.warm='1';
-    d.innerHTML = `<div class="setno"></div>
-      <input type="number" step="0.5" inputmode="decimal" placeholder="kg" aria-label="Gewicht in kg" value="${w}">
-      <input type="number" step="1" inputmode="numeric" placeholder="Wdh." aria-label="Wiederholungen" value="${r}">
-      <input type="number" step="1" inputmode="numeric" class="rir" placeholder="RIR" aria-label="RIR, Wiederholungen in Reserve" min="0" max="${RIR_MAX}" value="${rir}">
-      <button class="warmtog" title="Aufwärmsatz — zählt nicht ins Volumen" aria-label="Aufwärmsatz">W</button>
-      <button class="del" aria-label="Satz entfernen">${ic('weg')}</button>`;
-    const wt=d.querySelector('.warmtog');
-    const syncWarm=()=>{ wt.setAttribute('aria-pressed', d.dataset.warm==='1'?'true':'false'); };
-    wt.onclick=()=>{ if(d.dataset.warm==='1') delete d.dataset.warm; else d.dataset.warm='1'; syncWarm(); markUnsaved(); };
-    syncWarm();
-    d.querySelector('.del').onclick = ()=>{ d.remove(); renum(); markUnsaved(); };
-    const _ins=d.querySelectorAll('input');
-    _ins.forEach(inp=>inp.addEventListener('input', markUnsaved));
-    _ins.forEach(inp=>inp.addEventListener('change',()=>{ markUnsaved(); if(num(_ins[0].value)!=null && num(_ins[1].value)!=null && num(_ins[1].value)>0) markSet(); }));
-    setsEl.appendChild(d); renum();
-  }
-  function renum(){ [...setsEl.querySelectorAll('.setno')].forEach((n,i)=>n.textContent=i+1); }
-  function fill(){
-    const ex = sel.value;
-    const _pn=b.querySelector('.pnote'); if(_pn) _pn.value=db.exNotes[ex]||'';
-    const l = lastSession(ex);
-    setsEl.innerHTML='';
-    if(l && prefill){
-      for(const s of l.sets) addSetRow(s.w, '', '', !!s.warm);
-      const st = sessionStats(l);
-      b.querySelector('.ref').innerHTML = `Letztes Mal (${fmtDate(l.date)}): ${l.sets.map(x=>`${komma(x.w)}×${x.r}`).join(' · ')} — Vol ${nf(st.vol,0)} kg · e1RM ${nf(st.best,1)}${l.note?`<br>„${esc(l.note)}"`:''}`;
-    } else {
-      addSetRow(); addSetRow();
-      b.querySelector('.ref').textContent = l ? '' : 'Erste Einheit für diese Übung.';
-      if(l){
-        const st = sessionStats(l);
-        b.querySelector('.ref').innerHTML = `Letztes Mal (${fmtDate(l.date)}): ${l.sets.map(x=>`${komma(x.w)}×${x.r}`).join(' · ')} — Vol ${nf(st.vol,0)} kg · e1RM ${nf(st.best,1)}`;
-      }
-    }
-    // Zielsaetze aus dem Plan: fehlende ergaenzen, ueberzaehlige weglassen
-    const z = prefill && !data ? zielVon(ex) : null;
-    if(z){
-      const arbeit = ()=>[...setsEl.children].filter(x=>x.dataset.warm!=='1');
-      while(arbeit().length<z.s){ const v=arbeit().pop(); addSetRow(v?v.querySelector('input').value:''); }
-      while(arbeit().length>z.s) arbeit().pop().remove();
-      if(!l && z.r) arbeit().forEach(x=>{ x.dataset.vorR=z.r; });
-      renum();
-    }
-    // Bisher wurden nur die Gewichte vorbelegt, die Wiederholungen blieben leer.
-    // Der Knopf uebernimmt beides — der haeufigste Handgriff beim Loggen.
-    // Vorschlag direkt unter der Referenz — dieselbe Regel wie im aktiven Modus
-    const _ph = (typeof progressHint==='function') ? progressHint(ex) : null;
-    if(_ph && l){
-      const rf = b.querySelector('.ref');
-      if(rf) rf.insertAdjacentHTML('beforeend', '<div class="refsug">'+esc(_ph.text)+'</div>');
-    }
-    updateBlockSummaries();
-    const rep = b.querySelector('.repeatlast');
-    if(rep){
-      rep.style.display = l ? 'block' : 'none';
-      rep.onclick = ()=>{
-        const cur = lastSession(sel.value);
-        if(!cur) return;
-        setsEl.innerHTML='';
-        for(const st of cur.sets) addSetRow(st.w, st.r, st.rir!=null?st.rir:'', !!st.warm);
-        markUnsaved();
-        toast('Letzte Einheit übernommen');
-      };
-    }
-    const planned = b.dataset.planned;
-    const swapped = planned && planned!==ex;
-    b.classList.toggle('swapped', !!swapped);
-    b.querySelector('.swap-tag').style.display = swapped ? 'block' : 'none';
-  }
-  sel.onchange = async ()=>{
-    if(sel.value==='__new__'){
-      const n = await neueUebung();
-      if(n) sel.innerHTML = exOptions(n);
-      else { sel.innerHTML = exOptions(b.dataset.planned||db.exercises[0]); }
-    }
-    fill();
-  };
-  {
-    const tog = ()=>{
-      const auf = b.dataset.open === '1';
-      if(auf) delete b.dataset.open; else b.dataset.open = '1';
-      const t = b.querySelector('.blocktog');
-      t.innerHTML = ic(auf ? 'unten' : 'oben');
-      t.setAttribute('aria-expanded', String(!auf));
-      t.setAttribute('aria-label', auf ? 'Übung aufklappen' : 'Übung zuklappen');
-    };
-    b.querySelector('.blocktog').onclick = tog;
-    b.querySelector('.blocksum').onclick = tog;
-  }
-  b.querySelector('.rm').onclick = ()=>{ b.remove(); markUnsaved(); };
-  const _pnoteEl=b.querySelector('.pnote');
-  _pnoteEl.addEventListener('change', async()=>{ const ex=sel.value; const v=_pnoteEl.value.trim(); if(v) db.exNotes[ex]=v; else delete db.exNotes[ex]; await Store.save(db); toast('Hinweis gespeichert'); });
-  b.querySelector('.addset').onclick = ()=>{
-    const rows = setsEl.querySelectorAll('.setrow');
-    const last = rows[rows.length-1];
-    addSetRow(last?last.querySelectorAll('input')[0].value:'', '', '', false);
-    markUnsaved();
-  };
-  fill();
+  setzeUebung(b, ex);
+  b.dataset.planned = ex;
+  b.innerHTML = '<div class="sets"></div><input class="note">';
   if(data){
-    setsEl.innerHTML='';
-    for(const s of (data.sets&&data.sets.length?data.sets:[{w:'',r:''}])) addSetRow(s.w??'', s.r??'', s.rir!=null?s.rir:'', !!s.warm);
-    if(data.note) b.querySelector('.note').value = data.note;
-  }
+    for(const s of (data.sets&&data.sets.length?data.sets:[{}])) addSetRow(b, s.w??'', s.r??'', s.rir??'', !!s.warm);
+    b.querySelector('.note').value = data.note||'';
+  } else fillBlock(b);
   b.querySelector('.note').addEventListener('input', markUnsaved);
   $('#blocks').appendChild(b);
   markUnsaved();
@@ -1972,34 +1955,12 @@ function fillDaySel(keep){
   if(cur && findDay(cur)) sel.value = cur;
 }
 function loadDay(){
-  const id = $('#daySel').value;
   $('#blocks').innerHTML='';
   markUnsaved();
-  if(!id){
-    $('#dayHint').textContent = 'Ohne Vorlage — Übungen unten einzeln hinzufügen.';
-    return;
-  }
-  const f = findDay(id);
-  if(!f) return;
-  $('#dayHint').textContent = f.day.ex.length
-    ? `${f.split.name} · ${f.day.ex.length} Übungen vorausgefüllt. Tauschen oder entfernen gilt nur für heute.`
-    : 'Dieser Tag hat noch keine Übungen.';
-  for(const ex of f.day.ex) addBlock(ex);
-
-  if(typeof renderTrainProgress==='function') renderTrainProgress();
+  const f = findDay($('#daySel').value);
+  if(f) for(const ex of f.day.ex) addBlock(ex);
 }
 
-{ const wd=$('#wdate'); if(wd) wd.addEventListener('change', markUnsaved); }
-let _daySelPrev = $('#daySel').value;
-$('#daySel').addEventListener('focus', e=>{ _daySelPrev = e.target.value; });
-$('#daySel').addEventListener('change', async ()=>{
-  if(!await confirmDiscard('Ein anderer Trainingstag lädt neue Übungen und ersetzt sie.')){
-    $('#daySel').value = _daySelPrev;
-    return;
-  }
-  _daySelPrev = $('#daySel').value;
-  loadDay(); markUnsaved();
-});
 let editingSession = null;
 let editingDayName = null;
 // Wird gesetzt, sobald das Overlay des aktiven Trainings existiert. Alles, was
@@ -2037,7 +1998,7 @@ function updateTimer(){
   const rb=$('#resumeBar');
   if(rb) rb.querySelector('.rb-go').onclick=()=>{
     const nb=$$('nav button').find(x=>x.dataset.v==='log'); if(nb) nb.click();
-    zeigeLogSub('heute'); openLogging(); renderResumeBar();
+    zeigeLogSub('heute'); openAT(); renderResumeBar();
   };
   setInterval(renderResumeBar, 1000);
   const rs=$('#restSec');
@@ -2056,7 +2017,7 @@ function updateTimer(){
    schon unterwegs sein kann. */
 let lastFieldFocus = 0;
 function inSetField(el){
-  return !!(el && el.tagName === 'INPUT' && (el.closest('#blocks') || el.closest('.atnow') || el.closest('.picksheet')));
+  return !!(el && el.tagName === 'INPUT' && (el.closest('.atnow') || el.closest('.picksheet')));
 }
 function saveBlocked(){
   const ae = root.activeElement;
@@ -2084,25 +2045,6 @@ function unsavedSets(){
   }
   return n;
 }
-// Kurzfassung je Block: was steht drin, ohne aufzuklappen.
-function updateBlockSummaries(){
-  for(const b of $$('#blocks .block')){
-    const el = b.querySelector('.blocksum'); if(!el) continue;
-    const rows = [...b.querySelectorAll('.setrow')];
-    const fertig = rows.filter(r=>r.dataset.done==='1').length;
-    const gefuellt = rows.filter(r=>{ const i=r.querySelectorAll('input'); return num(i[0].value)!=null && num(i[1].value)!=null && num(i[1].value)>0; });
-    const txt = gefuellt.map(r=>{
-      const i=r.querySelectorAll('input');
-      return (r.dataset.warm==='1'?'W ':'') + komma(i[0].value) + '×' + i[1].value;
-    }).join(' · ');
-    el.innerHTML = gefuellt.length
-      ? '<span class="bs-v">'+esc(txt)+'</span>'
-        + '<span class="bs-n">'+fertig+'/'+rows.length+' Sätze</span>'
-      : '<span class="bs-v bs-leer">Noch nichts eingetragen</span>'
-        + '<span class="bs-n">'+rows.length+' Sätze geplant</span>';
-    b.classList.toggle('block-fertig', rows.length>0 && fertig===rows.length);
-  }
-}
 /* Entwurf der laufenden Einheit. iOS beendet Web-Apps im Hintergrund ohne
    Vorwarnung, deshalb wird nach jeder Eingabe gesichert und beim Start
    wiederhergestellt. Bewusst ein eigener Schluessel: gespeicherte Einheiten
@@ -2116,7 +2058,6 @@ function saveDraft(){
     if(!atAllRows().length || !(editingSession || sessionOpen())){ localStorage.removeItem(DRAFT_KEY); draftOk=false; return; }
     localStorage.setItem(DRAFT_KEY, JSON.stringify({
       date:$('#wdate').value, dayId:$('#daySel').value, editingSession, editingDayName,
-      hint:$('#dayHint').textContent,
       blocks: atBlocks().map(b=>({
         ex:atName(b), planned:b.dataset.planned||'', note:b.querySelector('.note').value,
         rows: atRows(b).map(r=>{
@@ -2138,33 +2079,26 @@ function restoreDraft(){
   try{
     if(!d || !Array.isArray(d.blocks) || !d.blocks.length) return false;
     // Wurde die bearbeitete Einheit inzwischen geloescht, als neue weiterfuehren
-    const edit = d.editingSession && db.workouts.some(w=>(w.sessionId||w.id)===d.editingSession);
+    const edit = d.editingSession && db.workouts.some(w=>einheitId(w)===d.editingSession);
     editingSession = edit ? d.editingSession : null;
     editingDayName = edit ? d.editingDayName : null;
     fillDaySel();
-    if(d.dayId && findDay(d.dayId)) $('#daySel').value = _daySelPrev = d.dayId;
+    if(d.dayId && findDay(d.dayId)) $('#daySel').value = d.dayId;
     if(isDay(d.date)) $('#wdate').value = d.date;
     $('#blocks').innerHTML='';
     for(const x of d.blocks){
-      ensureEx(x.ex);
-      addBlock(x.ex, false, {sets:x.rows, note:x.note});
+      addBlock(x.ex, {sets:x.rows, note:x.note});
       const b = $('#blocks').lastElementChild;
       b.dataset.planned = x.planned;
-      const swapped = !!x.planned && x.planned!==x.ex;
-      b.classList.toggle('swapped', swapped);
-      b.querySelector('.swap-tag').style.display = swapped ? 'block' : 'none';
       atRows(b).forEach((r,i)=>{ if(x.rows[i] && x.rows[i].done) r.dataset.done='1'; if(x.rows[i] && x.rows[i].vorR) r.dataset.vorR=x.rows[i].vorR; });
     }
-    $('#dayHint').textContent = d.hint||'';
-
     return true;
   }catch(e){ $('#blocks').innerHTML=''; editingSession=null; editingDayName=null; return false; }
   finally{ draftPaused=false; markUnsaved(); }
 }
 function markUnsaved(){
   saveDraft();
-  updateBlockSummaries();
-  if(typeof renderTrainProgress==='function') renderTrainProgress();
+  renderTrainProgress();
 }
 async function confirmDiscard(grund){
   const n=unsavedSets();
@@ -2182,11 +2116,10 @@ $('#saveW').onclick = async ()=>{
   const f = dayId ? findDay(dayId) : null;
   const sid = uid();
   const entries = [];
-  const altTag = editingSession ? (db.workouts.find(w=>(w.sessionId||w.id)===editingSession)||{}).dayId : null;
+  const altTag = editingSession ? (db.workouts.find(w=>einheitId(w)===editingSession)||{}).dayId : null;
   const tagId = f ? f.day.id : altTag;
   for(const b of $$('#blocks .block')){
-    const ex = b.querySelector('.exsel').value;
-    if(ex==='__new__') continue;
+    const ex = atName(b);
     const sets = [...b.querySelectorAll('.setrow')].map(r=>{
       const ins = r.querySelectorAll('input');
       const o = {w:num(ins[0].value), r:num(ins[1].value)};
@@ -2203,7 +2136,7 @@ $('#saveW').onclick = async ()=>{
   }
   if(!entries.length) return toast('Keine vollständigen Sätze eingetragen');
   const vorher = db.workouts;
-  db.workouts = vorher.filter(w=>!editingSession || (w.sessionId||w.id)!==editingSession);
+  db.workouts = vorher.filter(w=>!editingSession || einheitId(w)!==editingSession);
   const prs = [];
   for(const e of entries){
     const prior = db.workouts.filter(x=>x.exercise===e.exercise && !(x.sessionId===sid));
@@ -2224,7 +2157,6 @@ $('#saveW').onclick = async ()=>{
   const wasEdit = !!editingSession, dauer = trainState.startAt ? Date.now()-trainState.startAt : null;
   editingSession = null; editingDayName = null; editStand = null; atDatumOffen = false;
   $('#daySel').value = '';
-  _daySelPrev = '';
   $('#wdate').value = TODAY;
   $('#blocks').innerHTML='';
   endSession();
@@ -2241,7 +2173,7 @@ function zeigeAbschluss(g, prs, dauer){
   const z=einheitSumme(g), name=g[0].day||'Freies Training';
   const alt={};
   if(g[0].day) for(const w of db.workouts) if(w.sessionId!==g[0].sessionId && w.date<=g[0].date
-    && (g[0].dayId && w.dayId ? w.dayId===g[0].dayId : w.day===g[0].day)) (alt[w.sessionId||w.id]=alt[w.sessionId||w.id]||[]).push(w);
+    && (g[0].dayId && w.dayId ? w.dayId===g[0].dayId : w.day===g[0].day)) (alt[einheitId(w)]=alt[einheitId(w)]||[]).push(w);
   const letzte=Object.values(alt).sort((a,b)=>a[0].date<b[0].date?1:-1)[0];
   const va=letzte ? einheitSumme(letzte).vol : 0, d=va ? (z.vol/va-1)*100 : null, n=naechsterTag(aktiverPlan());
   const kachel=(k,v)=>'<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>';
@@ -2261,7 +2193,7 @@ let editStand = null;
 const blockStand = () => JSON.stringify([$('#wdate').value, ...atBlocks().map(b=>[atName(b), b.querySelector('.note').value,
   ...atRows(b).map(x=>[...x.querySelectorAll('input')].map(i=>i.value).join('/')+(x.dataset.warm||''))])]);
 async function editSession(key){
-  const entries = db.workouts.filter(w=>(w.sessionId||w.id)===key);
+  const entries = db.workouts.filter(w=>einheitId(w)===key);
   if(!entries.length) return;
   if(!await confirmDiscard('Die Bearbeitung einer alten Einheit ersetzt die aktuelle Eingabe.')) return;
   editingSession = key;
@@ -2271,7 +2203,7 @@ async function editSession(key){
   $('#wdate').value = entries[0].date;
   $('#blocks').innerHTML='';
   markUnsaved();
-  for(const e of entries) addBlock(e.exercise, false, {sets:e.sets, note:e.note});
+  for(const e of entries) addBlock(e.exercise, {sets:e.sets, note:e.note});
   atAllRows().forEach(x=>{ x.dataset.done='1'; });
   endSession();
   markUnsaved();
@@ -2281,7 +2213,7 @@ async function editSession(key){
 }
 
 async function moveSession(key){
-  const entries = db.workouts.filter(w=>(w.sessionId||w.id)===key);
+  const entries = db.workouts.filter(w=>einheitId(w)===key);
   if(!entries.length) return;
   const cur = entries[0].date;
   if(await askText('Datum ändern', '', '', {datum:cur, nurDatum:true})===null) return;
@@ -2298,7 +2230,7 @@ async function moveSession(key){
 }
 
 async function renameSession(key){
-  const entries = db.workouts.filter(w=>(w.sessionId||w.id)===key);
+  const entries = db.workouts.filter(w=>einheitId(w)===key);
   if(!entries.length) return;
   const n = await askText('Einheit umbenennen', entries[0].day||'', 'leer = Freies Training');
   if(n===null) return;
@@ -2312,19 +2244,19 @@ async function assignDay(key){
   const i=await askChoice('Trainingstag zuordnen', [...days, 'Freies Training']);
   if(i===null) return;
   const name = days[i] || null;
-  const entries=db.workouts.filter(w=>(w.sessionId||w.id)===key);
+  const entries=db.workouts.filter(w=>einheitId(w)===key);
   for(const w of entries){ w.day=name; delete w.dayId; }
   await Store.save(db); renderAll(); toast(name?('Übernommen: '+name):'Als Freies Training gesetzt');
 }
 async function deleteSession(key){
   if(!await askJa('Einheit löschen?', 'Sie verschwindet auch aus Verlauf und Rekorden. Das lässt sich nicht rückgängig machen.', 'Löschen', true)) return;
-  db.workouts = db.workouts.filter(w=>(w.sessionId||w.id)!==key);
+  db.workouts = db.workouts.filter(w=>einheitId(w)!==key);
   await Store.save(db); renderAll(); toast('Gelöscht');
 }
 // Ein Menue fuer vergangene Einheiten, gleich in der Liste und im Kalender
 const menuBtn = key => '<button class="mehrbtn" data-smenu="'+esc(key)+'" aria-label="Einheit bearbeiten, verschieben oder löschen">'+ic('mehr')+'</button>';
 async function sessionMenu(key){
-  const w = db.workouts.find(x=>(x.sessionId||x.id)===key);
+  const w = db.workouts.find(x=>einheitId(x)===key);
   if(!w) return;
   const i = await askChoice((w.day||'Freies Training')+' · '+fmtDate(w.date),
     ['Bearbeiten','Umbenennen','Trainingstag zuordnen','Datum ändern','Löschen'], 4);
@@ -2353,7 +2285,7 @@ const uebungZeile = (w, pr) => '<div class="uebung"><b>'+esc(w.exercise)+'</b>'+
 function renderWList(){
   const groups = {};
   for(const w of db.workouts){
-    const k = w.sessionId || w.id;
+    const k = einheitId(w);
     (groups[k] = groups[k]||[]).push(w);
   }
   const gs = Object.values(groups).sort((a,b)=>a[0].date<b[0].date?1:-1).slice(0,wlistLimit);
@@ -2374,7 +2306,7 @@ function renderWList(){
 }
 
 /* ---------------- Plan ---------------- */
-const HILFE_SPLIT = "<button class=\"hilfe\" data-term=\"split\" aria-label=\"Was bedeutet Split?\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1\"></path></svg></button>";
+
 let openDay = null, planOffen = null;     // offener Tag, offener (nicht aktiver) Plan
 const zeileBtn = (attr, titel, unter, marke='') => '<li><button class="zeile" '+attr+'><span class="zeile-m"><span class="li-t">'+titel+marke+'</span><span class="li-s">'+unter+'</span></span>'+ic('rechts')+'</button></li>';
 const mitTage = z => z ? 'zuletzt '+vorTagen(z) : 'noch nicht trainiert';
@@ -2386,7 +2318,7 @@ function renderPlan(){
   if(f){ renderPlanTag(host, f.split, f.day); return; }
   const s = db.splits.find(x=>x.id===planOffen) || aktiv;
   if(!s){
-    host.innerHTML='<div class="card"><div class="cardhead"><h2>Dein Plan</h2>'+HILFE_SPLIT+'</div><p class="hint" style="margin:0 0 14px">Noch kein Plan. Zum Loslegen gibt es eine Vorlage: '+VORLAGE.name+' mit zwei Tagen im Wechsel. Du kannst danach alles ändern.</p><button id="vorlageBtn" style="width:100%">Vorlage übernehmen</button></div>';
+    host.innerHTML='<div class="card"><div class="cardhead"><h2>Dein Plan</h2>'+hilfeBtn('split')+'</div><p class="hint" style="margin:0 0 14px">Noch kein Plan. Zum Loslegen gibt es eine Vorlage: '+VORLAGE.name+' mit zwei Tagen im Wechsel. Du kannst danach alles ändern.</p><button id="vorlageBtn" style="width:100%">Vorlage übernehmen</button></div>';
     $('#vorlageBtn').onclick=async()=>{ await vorlageAnlegen(); toast('Vorlage angelegt'); };
     return;
   }
@@ -2494,11 +2426,11 @@ function renderBody(){
   const last = ws[ws.length-1];
   const m = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
   // Schnitt der 7 Tage bis zur letzten Wiegung
-  const ab = last ? iso(new Date(new Date(last.date+'T12:00:00').getTime()-6*864e5)) : '';
+  const ab = last ? iso(new Date(mittag(last.date)-6*864e5)) : '';
   const cur = m(ws.filter(x=>x.date>=ab).map(x=>x.weight));
   const delta = weightTrend(ws);
   // Linie: gleitender 7-Tage-Schnitt, damit Tagesschwankungen nicht ablenken
-  const tag = x => new Date(x.date+'T12:00:00').getTime();
+  const tag = x => mittag(x.date);
   const zeig = ws.slice(-28);
   const linie = zeig.map(x=>({x:tag(x), y:m(ws.filter(y=>tag(y)<=tag(x) && tag(y)>tag(x)-6.5*864e5).map(y=>y.weight))}));
   const kopf = '<div class="cardhead"><h2>Gewicht</h2><button class="wadd">Wiegen</button></div>';
@@ -2579,6 +2511,14 @@ function tagMerken(d){
     return ok;
   };
 }
+// Tagessumme anpassen: Mahlzeit weg abziehen, Mahlzeit dazu addieren. Nie aus den
+// Mahlzeiten neu berechnen, importierte Tage haben Kalorien ohne Mahlzeiten.
+function tagesSumme(e, weg, dazu){
+  for(const k of ['kcal','protein','fat','carbs']){
+    if(k!=='kcal' && (dazu||weg)[k]==null) continue;
+    e[k] = Math.max(0, Math.round((e[k]||0) - ((weg||{})[k]||0) + ((dazu||{})[k]||0)));
+  }
+}
 function renderMeals(){
   const d = $('#bdate').value||TODAY;
   renderDayName();
@@ -2633,10 +2573,7 @@ function renderMeals(){
     const m = meals.find(x=>x.id===b.dataset.mdel);
     if(!m) return;
     const sichern = tagMerken(d);
-    e.kcal = Math.max(0, Math.round((e.kcal||0) - (m.kcal||0)));
-    e.protein = Math.max(0, Math.round((e.protein||0) - (m.protein||0)));
-    if(m.fat!=null) e.fat = Math.max(0, Math.round((e.fat||0) - m.fat));
-    if(m.carbs!=null) e.carbs = Math.max(0, Math.round((e.carbs||0) - m.carbs));
+    tagesSumme(e, m, null);
     e.meals = e.meals.filter(x=>x.id!==m.id);
     ohneLeereSummen(e);
     if(await sichern()) toast('Mahlzeit entfernt');
@@ -2652,10 +2589,7 @@ function renderMeals(){
     const nf = m.f100!=null?Math.round((m.f100||0)*g/100):null, nc = m.c100!=null?Math.round((m.c100||0)*g/100):null;
     const nsa = m.s100!=null?Math.round((m.s100||0)*g/100*10)/10:null, nfi = m.fib100!=null?Math.round((m.fib100||0)*g/100*10)/10:null;
     const sichern = tagMerken(d);
-    e.kcal = Math.max(0, Math.round((e.kcal||0) - (m.kcal||0) + nk));
-    e.protein = Math.max(0, Math.round((e.protein||0) - (m.protein||0) + np));
-    if(m.fat!=null && nf!=null) e.fat = Math.max(0, Math.round((e.fat||0) - m.fat + nf));
-    if(m.carbs!=null && nc!=null) e.carbs = Math.max(0, Math.round((e.carbs||0) - m.carbs + nc));
+    tagesSumme(e, m, {kcal:nk, protein:np, fat:nf, carbs:nc});
     m.kcal = nk; m.protein = np; if(nf!=null) m.fat = nf; if(nc!=null) m.carbs = nc; if(nsa!=null) m.salt = nsa; if(nfi!=null) m.fiber = nfi; m.g = g;
     if(m.pname) m.text = `${m.pname} — ${g} g`;
     else if(m.text) m.text = m.text.replace(/—\s*[\d.,]+\s*g/, '— '+g+' g');
@@ -3104,11 +3038,7 @@ async function copyDayMeals(vonDatum, art){
   e.meals = e.meals||[];
   for(const m of liste){
     const k = Object.assign({}, m, {id:uid()});
-    e.meals.push(k);
-    e.kcal=Math.round((e.kcal||0)+(k.kcal||0));
-    if(k.protein!=null) e.protein=Math.round((e.protein||0)+k.protein);
-    if(k.fat!=null) e.fat=Math.round((e.fat||0)+k.fat);
-    if(k.carbs!=null) e.carbs=Math.round((e.carbs||0)+k.carbs);
+    e.meals.push(k); tagesSumme(e, null, k);
   }
   if(await sichern()) toast((art ? art+' von ' : anzahl(liste.length,'Eintrag','Einträge')+' von ')+tagKurz(vonDatum)+' übernommen');
 }
@@ -3267,11 +3197,8 @@ async function commitCart(){
   const sichern=tagMerken(date), e=dayEntry(date,true);
   e.meals=e.meals||[];
   for(const it of foodCart){
-    e.kcal=Math.round((e.kcal||0)+(it.kc||0));
-    if(it.pr!=null) e.protein=Math.round((e.protein||0)+it.pr);
-    if(it.ft!=null) e.fat=Math.round((e.fat||0)+it.ft);
-    if(it.cb!=null) e.carbs=Math.round((e.carbs||0)+it.cb);
-    e.meals.push({id:uid(), name:curMeal||'Mahlzeit', text:it.text||'', kcal:Math.round(it.kc||0), protein:it.pr!=null?Math.round(it.pr):null, fat:it.ft!=null?Math.round(it.ft):null, carbs:it.cb!=null?Math.round(it.cb):null, k100:it.k100, p100:it.p100, f100:it.f100, c100:it.c100, salt:it.salt!=null?it.salt:null, fiber:it.fib!=null?it.fib:null, s100:it.s100, fib100:it.fib100, g:it.g, pname:it.pname});
+    const m={id:uid(), name:curMeal||'Mahlzeit', text:it.text||'', kcal:Math.round(it.kc||0), protein:it.pr!=null?Math.round(it.pr):null, fat:it.ft!=null?Math.round(it.ft):null, carbs:it.cb!=null?Math.round(it.cb):null, k100:it.k100, p100:it.p100, f100:it.f100, c100:it.c100, salt:it.salt!=null?it.salt:null, fiber:it.fib!=null?it.fib:null, s100:it.s100, fib100:it.fib100, g:it.g, pname:it.pname};
+    e.meals.push(m); tagesSumme(e, null, m);
   }
   // Sofort leeren, damit ein zweiter Tipp nichts doppelt eintraegt
   const auswahl=foodCart, n=auswahl.length; foodCart=[]; saveCarts();
@@ -3590,27 +3517,24 @@ scanOv.querySelector('.scancode').addEventListener('input', scanGoSync);
 scanOv.querySelector('.scango').onclick=()=>{ const c=scanOv.querySelector('.scancode').value.trim(); if(c) handleCode(c); };
 scanOv.querySelector('.scancode').addEventListener('keydown',e=>{ if(e.key==='Enter'){ const c=e.target.value.trim(); if(c) handleCode(c); } });
 function customToProd(code){ const c=db.customBarcodes&&db.customBarcodes[code]; if(!c) return null; return {code, name:c.name||'Produkt', brand:String(c.brand||''), kc100:c.kc100||0, pr100:c.pr100||0, ft100:c.ft100||0, cb100:c.cb100||0, s100:(c.s100!=null?c.s100:null), fib100:(c.fib100!=null?c.fib100:null), qty:'', serving:0}; }
-function showBarcodeMiss(code){
+function barcodeHinweis(code, titel, text, knoepfe){   // knoepfe: [Klasse, Text, Aktion]
   showPane('free');
   const ff=foodOv.querySelector('.freeform');
-  ff.innerHTML='<button class="link missback">'+ic('links')+'zurück</button><div class="missbox"><div class="miss-t">Kein Produkt gefunden</div><div class="miss-s">Zu diesem Barcode gibt es keinen Eintrag in der Datenbank (auch nicht bei Open Food Facts).'+(pruefziffer(code)?'':' Die letzte Ziffer passt nicht zu den anderen, vielleicht ist es ein Tippfehler.')+'</div><div class="miss-code">'+esc(code)+'</div></div>'
-    +'<button class="missnew" style="width:100%;margin-top:14px">Selbst eintragen und merken</button>'
-    +'<button class="ghost missscan" style="width:100%;margin-top:8px">Erneut scannen</button>';
-  ff.querySelector('.missnew').onclick=()=>showFree(code);
+  ff.innerHTML='<button class="link missback">'+ic('links')+'zurück</button><div class="missbox"><div class="miss-t">'+titel+'</div><div class="miss-s">'+text+'</div><div class="miss-code">'+esc(code)+'</div></div>'
+    + knoepfe.map(([k,t],i)=>'<button class="'+(i?'ghost ':'')+k+'" style="width:100%;margin-top:'+(i?8:14)+'px">'+t+'</button>').join('');
   ff.querySelector('.missback').onclick=showList;
-  ff.querySelector('.missscan').onclick=openScan;
+  for(const [k,,f] of knoepfe) ff.querySelector('.'+k).onclick=f;
+}
+function showBarcodeMiss(code){
+  barcodeHinweis(code, 'Kein Produkt gefunden', 'Zu diesem Barcode gibt es keinen Eintrag in der Datenbank (auch nicht bei Open Food Facts).'
+    +(pruefziffer(code)?'':' Die letzte Ziffer passt nicht zu den anderen, vielleicht ist es ein Tippfehler.'),
+    [['missnew','Selbst eintragen und merken',()=>showFree(code)], ['missscan','Erneut scannen',openScan]]);
 }
 // Kein Netz ist etwas anderes als "gibt es nicht" — sonst legt man Produkte
 // von Hand an, die laengst in der Datenbank stehen.
 function showBarcodeOffline(code){
-  showPane('free');
-  const ff=foodOv.querySelector('.freeform');
-  ff.innerHTML='<button class="link missback">'+ic('links')+'zurück</button><div class="missbox"><div class="miss-t">Keine Verbindung</div><div class="miss-s">Die Produktdatenbank ist gerade nicht erreichbar. Ob es das Produkt gibt, ist deshalb noch offen.</div><div class="miss-code">'+esc(code)+'</div></div>'
-    +'<button class="missretry" style="width:100%;margin-top:14px">Nochmal versuchen</button>'
-    +'<button class="ghost missnew" style="width:100%;margin-top:8px">Selbst eintragen und merken</button>';
-  ff.querySelector('.missretry').onclick=()=>handleCode(code);
-  ff.querySelector('.missnew').onclick=()=>showFree(code);
-  ff.querySelector('.missback').onclick=showList;
+  barcodeHinweis(code, 'Keine Verbindung', 'Die Produktdatenbank ist gerade nicht erreichbar. Ob es das Produkt gibt, ist deshalb noch offen.',
+    [['missretry','Nochmal versuchen',()=>handleCode(code)], ['missnew','Selbst eintragen und merken',()=>showFree(code)]]);
 }
 async function handleCode(code){
   code=String(code).replace(/[\s-]/g,'');      // auf der Packung stehen die Ziffern in Gruppen
@@ -3712,7 +3636,7 @@ let audioCtx = null, beepDone = true;
 
 function atBlocks(){ return $$('#blocks .block'); }
 function atRows(b){ return b ? [...b.querySelectorAll('.setrow')] : []; }
-function atName(b){ const s=b&&b.querySelector('.exsel'); return s?s.value:''; }
+function atName(b){ return b ? b.dataset.ex : ''; }
 function atAllRows(){ return $$('#blocks .setrow'); }
 function atDoneCount(){ return atAllRows().filter(r=>r.dataset.done==='1').length; }
 
@@ -3837,7 +3761,7 @@ function openAT(){
 }
 // Schliessen heisst nur wegklappen: die Pause laeuft weiter und steht in der
 // Fortsetzen-Leiste. Beendet wird sie beim Speichern oder Abbrechen (endSession).
-function closeAT(){ trainOv.style.display='none'; updateBlockSummaries(); renderResumeBar(); }
+function closeAT(){ trainOv.style.display='none'; renderResumeBar(); }
 
 function renderAT(){
   const bs = atBlocks();
@@ -3865,7 +3789,7 @@ function renderAT(){
   $('.atdatum').style.display = edit || atDatumOffen || $('#wdate').value!==TODAY ? '' : 'none';
 
   // Beim Bearbeiten zaehlt nur, was vor dieser Einheit war
-  const l = edit ? db.workouts.filter(w=>w.exercise===ex && w.date<$('#wdate').value && (w.sessionId||w.id)!==editingSession).sort((a,b)=>a.date<b.date?1:-1)[0] || null : lastSession(ex);
+  const l = edit ? db.workouts.filter(w=>w.exercise===ex && w.date<$('#wdate').value && einheitId(w)!==editingSession).sort((a,b)=>a.date<b.date?1:-1)[0] || null : lastSession(ex);
   const ph = edit ? null : progressHint(ex);
   const ziel = edit ? null : zielVon(ex), notiz = b.querySelector('.note').value.trim(), hinweis = (db.exNotes[ex]||'').trim();
   const refText = (ziel ? 'Ziel: '+(ziel.r ? ziel.s+' × '+ziel.r : anzahl(ziel.s,'Satz','Sätze'))+'. ' : '') + (edit && !l ? '' : l
@@ -3934,7 +3858,7 @@ function renderAT(){
     toast('Übernommen für '+n+(n===1?' Arbeitssatz':' Arbeitssätze'));
   };
   if(akt){
-    q('.at-weg').onclick = ()=>{ akt.querySelector('.del').click(); renderAT(); };
+    q('.at-weg').onclick = ()=>{ akt.remove(); markUnsaved(); renderAT(); };
     q('.at-warm').onclick = ()=>{
       if(akt.dataset.warm==='1') delete akt.dataset.warm; else akt.dataset.warm='1';
       markUnsaved(); renderAT();
@@ -3959,9 +3883,9 @@ function renderAT(){
     };
   }
   q('.at-add').onclick = ()=>{
-    const addBtn = b.querySelector('.addset');
-    if(addBtn) addBtn.click();
-    renderAT();
+    const v = rows[rows.length-1];
+    addSetRow(b, v ? v.querySelector('input').value : '');
+    markUnsaved(); renderAT();
   };
   // Das Eingabefeld des aktuellen Satzes bleibt im Blick, auch wenn die Pause laeuft
   const body=q('.atbody'), now=q('.atnow');
@@ -3989,20 +3913,19 @@ const atAktion = {
     const fertig=atRows(b).filter(x=>x.dataset.done==='1').length;
     const n=await pickExercise(); if(!n || n===atName(b)) return;
     if(!editingSession && fertig && !await askJa('Übung tauschen?', (fertig===1?'Der erledigte Satz geht':'Die '+fertig+' erledigten Sätze gehen')+' dabei verloren.', 'Tauschen', true)) return;
-    const sel=b.querySelector('.exsel');
-    sel.innerHTML=exOptions(n); b.querySelector('.expick').textContent=n;
-    if(editingSession) b.dataset.planned=''; else await sel.onchange();   // beim Bearbeiten bleiben die Saetze
+    setzeUebung(b, n);
+    if(editingSession) b.dataset.planned=''; else fillBlock(b);   // beim Bearbeiten bleiben die Saetze
     await Store.save(db);
   },
   async neu(){
     const n=await pickExercise(); if(!n) return;
-    addBlock(n, true); atEx=atBlocks().length-1;
+    addBlock(n); atEx=atBlocks().length-1;
     await Store.save(db);
   },
   async weg(b){
     if(atBlocks().length===1){ toast('Die letzte Übung kannst du nicht entfernen'); return; }
     if(atRows(b).some(x=>x.dataset.done==='1') && !await askJa('Übung entfernen?', '„'+atName(b)+'“ wird mit allen Sätzen aus dieser Einheit entfernt.', 'Entfernen', true)) return;
-    b.querySelector('.rm').click();
+    b.remove();
   },
   datum(){ atDatumOffen=true; },
   notiz(b){
@@ -4012,7 +3935,6 @@ const atAktion = {
       const h=q('#nzHinweis').value.trim(), ex=atName(b);
       b.querySelector('.note').value=q('#nzNotiz').value.trim();
       if(h) db.exNotes[ex]=h; else delete db.exNotes[ex];
-      b.querySelector('.pnote').value=h;
       notizSheet.zu(); markUnsaved(); await Store.save(db); renderAT();
     };
     notizSheet.auf();
@@ -4060,9 +3982,7 @@ async function cancelTraining(){
   $('#blocks').innerHTML='';
   editingSession = null; editingDayName = null;
   $('#daySel').value = '';
-  if(typeof _daySelPrev!=='undefined') _daySelPrev = '';
   $('#wdate').value = TODAY;
-  $('#dayHint').textContent = '';
   fillDaySel();
   endSession();
   markUnsaved(); renderTrainProgress(); renderResumeBar();
@@ -4136,27 +4056,24 @@ function openStartPicker(plan){
 }
 async function startWithDay(dayId){
   $('#daySel').value = dayId;
-  if(typeof _daySelPrev!=='undefined') _daySelPrev = dayId;
   loadDay();
   if(!atBlocks().length){ toast('Dieser Trainingstag hat noch keine Übungen'); return; }
-  openLogging();
+  openAT();
 }
 async function startFree(){
   $('#daySel').value = '';
-  if(typeof _daySelPrev!=='undefined') _daySelPrev = '';
   loadDay();
   const n = await pickExercise();
   if(!n) return;
-  ensureEx(n); addBlock(n, true); await Store.save(db);
-  openLogging();
+  addBlock(n); await Store.save(db);
+  openAT();
 }
-function openLogging(){ openAT(); }
 async function startTraining(){
   const nb = $$('nav button').find(b=>b.dataset.v==='log');
   if(nb) nb.click();
   zeigeLogSub('heute');
   // Laeuft schon etwas, wird nicht gefragt, sondern fortgesetzt.
-  if(atBlocks().length){ openLogging(); return; }
+  if(atBlocks().length){ openAT(); return; }
   if(!allDays().length && db.workouts.length){ await startFree(); return; }
   openStartPicker();
 }
@@ -4241,14 +4158,14 @@ function renderGoals(){
   const host = $('#goals');
   if(!host) return;
   const g = db.goals || DEFAULT_GOALS;
-  const T = s => new Date(s+'T12:00:00').getTime();
+  const T = mittag;
   const _nd=new Date(); const _dow=(_nd.getDay()+6)%7;
   const _mon=new Date(_nd.getFullYear(),_nd.getMonth(),_nd.getDate()-_dow,0,0,0,0).getTime();
   const _sun=_mon+7*864e5;
   const inWeek = d => { const t=T(d); return t>=_mon && t<_sun; };
   // Einheiten (eindeutige Session-IDs mit Datum in den letzten 7 Tagen)
   const sessDates = {};
-  for(const w of db.workouts){ if(inWeek(w.date)){ sessDates[w.sessionId||w.id] = true; } }
+  for(const w of db.workouts){ if(inWeek(w.date)){ sessDates[einheitId(w)] = true; } }
   const sessions = Object.keys(sessDates).length;
   // Sätze pro Muskelgruppe in den letzten 7 Tagen
   const byG = {};
@@ -4270,7 +4187,6 @@ if(_goalEdit) _goalEdit.onclick = ()=>openGoalSheet(true);
 /* ---- Lange Zeitraeume buendeln ----
    Ueber Monate und Jahre wird aus Tageswerten ein dicker Balken. Deshalb zeigt
    ein Diagramm bis 45 Tage jeden Tag, bis gut ein Jahr Wochen, danach Monate. */
-const mittag = s => new Date(s+'T12:00:00').getTime();
 const montagVon = s => { const d=new Date(s+'T12:00:00'); d.setDate(d.getDate()-(d.getDay()+6)%7); return iso(d); };
 function korn(tage){
   if(!tage.length) return 'tag';
@@ -4465,7 +4381,7 @@ function anKraft(b, inWin, win){
   if(zeigDetail) anUebung(anExSel, jeUeb.get(anExSel)||[], b);
 
   // ---- Training pro Woche: Volumen und Regelmaessigkeit ----
-  const tage=[...new Map(wo.map(w=>[w.sessionId||w.id, w.date])).values()].sort(), nSess=tage.length, verschieden=[...new Set(tage)];
+  const tage=[...new Map(wo.map(w=>[einheitId(w), w.date])).values()].sort(), nSess=tage.length, verschieden=[...new Set(tage)];
   if(nSess){
     const erste=tage[0], letzte=tage[nSess-1], spanne=(T(letzte)-T(erste))/864e5+1;
     const vor=vorTagen(letzte), pausen=trainingPauses(win.from, win.to), pt=pausen.reduce((a,c)=>a+c.days,0);
@@ -4610,7 +4526,7 @@ function renderAnPeriod(){
 /* ---------------- Übungskatalog ---------------- */
 function renderExList(){
   const q=$('#exSearch').value.trim(), passt=suchtNach(q), byG={}, n={};
-  for(const w of db.workouts) (n[w.exercise]=n[w.exercise]||new Set()).add(w.sessionId||w.id);
+  for(const w of db.workouts) (n[w.exercise]=n[w.exercise]||new Set()).add(einheitId(w));
   for(const e of alleUebungen()) if(passt(e)) (byG[muscleOf(e)] = byG[muscleOf(e)]||[]).push(e);
   let html = '';
   for(const g of GROUP_ORDER){
@@ -4638,7 +4554,7 @@ function renderDataStats(){
   const warn=$('#backupWarn');
   if(warn){
     const hatDaten = (db.workouts.length + db.body.length) > 0;
-    const tage = db.lastExport ? Math.round((new Date(TODAY+'T12:00:00') - new Date(db.lastExport+'T12:00:00'))/864e5) : null;
+    const tage = db.lastExport ? daysAgo(db.lastExport) : null;
     if(!hatDaten){ warn.style.display='none'; }
     else if(tage==null){ warn.style.display='block'; warn.className='hint warnbox'; warn.textContent='Du hast noch kein Backup. Alle Daten liegen nur auf diesem Gerät.'; }
     else if(tage>=30){ warn.style.display='block'; warn.className='hint warnbox'; warn.textContent='Letztes Backup vor '+tage+' Tagen. Zeit für ein neues.'; }
@@ -4650,13 +4566,12 @@ function renderDataStats(){
 const BACKUP_KEY='logbuch.backupSpaeter';
 function renderBackupHinweis(){
   const host=$('#backupHost'); if(!host) return;
-  const vor=d=>Math.round((new Date(TODAY+'T12:00:00') - new Date(d+'T12:00:00'))/864e5);
   const erster=[...db.workouts, ...db.body].map(x=>x.date).filter(Boolean).sort()[0];
   let spaeter=null; try{ spaeter=localStorage.getItem(BACKUP_KEY); }catch(e){}
-  const faellig = erster && (db.lastExport ? vor(db.lastExport)>=30 : vor(erster)>=7);
-  if(!faellig || (spaeter && vor(spaeter)<7)){ host.innerHTML=''; return; }
+  const faellig = erster && (db.lastExport ? daysAgo(db.lastExport)>=30 : daysAgo(erster)>=7);
+  if(!faellig || (spaeter && daysAgo(spaeter)<7)){ host.innerHTML=''; return; }
   host.innerHTML='<div class="card backupkarte"><p>'+(db.lastExport
-      ? 'Dein letztes Backup ist '+vor(db.lastExport)+' Tage alt.' : 'Du hast noch kein Backup. Alle Daten liegen nur auf diesem Gerät.')+'</p>'
+      ? 'Dein letztes Backup ist '+daysAgo(db.lastExport)+' Tage alt.' : 'Du hast noch kein Backup. Alle Daten liegen nur auf diesem Gerät.')+'</p>'
     + '<div class="row"><button class="ghost tiny" id="backupSpaeter">Später</button><button class="tiny" id="backupJetzt">Jetzt sichern</button></div></div>';
   $('#backupJetzt').onclick=()=>$('#expJson').click();
   $('#backupSpaeter').onclick=()=>{ try{ localStorage.setItem(BACKUP_KEY, TODAY); }catch(e){} host.innerHTML=''; };
@@ -4965,7 +4880,7 @@ function renderCalDay(map){
   let html = '';
   if(e.ws && e.ws.length){
     const groups = {};
-    for(const w of e.ws){ const k = w.sessionId||w.id; (groups[k]=groups[k]||[]).push(w); }
+    for(const w of e.ws){ const k = einheitId(w); (groups[k]=groups[k]||[]).push(w); }
     for(const g of Object.values(groups)){
       const key = g[0].sessionId||g[0].id;
       const byGroup = {};
@@ -5137,7 +5052,7 @@ if(_anExBtn) _anExBtn.onclick = async ()=>{
 };
 let anSubActive='koerper';
 { const seg=$('#anSub'); if(seg) seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{ anSubActive=b.dataset.s; seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.s===anSubActive))); $$('#v-an .ansub').forEach(v=>v.style.display = v.dataset.sub===anSubActive?'block':'none'); window.scrollTo(0,0); }); }
-{ const _wm=$('#wlistMore'); if(_wm) _wm.onclick=()=>{ wlistLimit = wlistLimit>=new Set(db.workouts.map(w=>w.sessionId||w.id)).size ? 5 : wlistLimit+10; renderWList(); }; }
+{ const _wm=$('#wlistMore'); if(_wm) _wm.onclick=()=>{ wlistLimit = wlistLimit>=new Set(db.workouts.map(w=>einheitId(w))).size ? 5 : wlistLimit+10; renderWList(); }; }
 /* ---- Eingabe-Dialog (statt prompt – zuverlässig in iOS-PWA) ----
    askText liefert den Text oder null bei Abbruch. opt: {hint, mode} mit
    mode = inputmode der Tastatur (decimal/numeric),
@@ -5333,7 +5248,7 @@ function renderAll(){
   renderWList(); renderPlan(); renderBody(); renderAnalysisIfOpen(); renderExList(); renderCal();
   renderMeals(); renderNutri(); renderGoals(); renderDataStats();
   renderWater(); renderMeas(); renderDayNote(); renderSteps(); renderIntro();
-  if(typeof renderTrainProgress==='function') renderTrainProgress();
+  renderTrainProgress();
 }
 
 /* ---------------- PWA & Tagesziele ---------------- */
@@ -5491,7 +5406,7 @@ function renderDayNote(){
 // und Steigungen still nach unten. Deshalb werden sie erkannt und ausgewiesen,
 // statt sie als Rhythmus mitzurechnen.
 function trainingPauses(fromDate, toDate){
-  const T=s=>new Date(s+'T12:00:00').getTime();
+  const T=mittag;
   const days=[...new Set(db.workouts.map(w=>w.date))].sort();
   const out=[];
   for(let i=1;i<days.length;i++){
@@ -5595,7 +5510,7 @@ function renderNutri(){
   const ringHost=$('#ringCard'); const host=$('#nutriBars');
   if(!ringHost && !host) return;
   const n=db.nutrition||DEFAULT_NUTRITION;
-  if(typeof updatePhaseSeg==='function') updatePhaseSeg(n.phase);
+  updatePhaseSeg(n.phase);
   const tg=macroTargets();
   const d=$('#bdate').value||TODAY;
   const e=db.body.find(x=>x.date===d)||{};
@@ -5769,10 +5684,10 @@ function hilfeBtn(key){
     + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1"/></svg></button>';
 }
 // Wer erst wenige Einheiten hat, bekommt zusaetzliche Hinweise beim Loggen.
-function neuling(){ return new Set(db.workouts.map(w=>w.sessionId||w.id)).size < 3; }
+function neuling(){ return new Set(db.workouts.map(w=>einheitId(w))).size < 3; }
 
-// Bottom-Sheet mit Tastaturbedienung: Escape schliesst, Tab bleibt im Sheet,
-// danach geht der Fokus dorthin zurueck, wo er herkam.
+// Bottom-Sheet: der Fokus geht danach dorthin zurueck, wo er herkam.
+// Escape und Tab behandelt fensterAusstatten fuer alle Fenster.
 function baueSheet(id, titelId, html){
   const ov=document.createElement('div');
   ov.className='pickov'; ov.id=id; ov.style.display='none';
@@ -5782,14 +5697,6 @@ function baueSheet(id, titelId, html){
   const zu=()=>{ ov.style.display='none'; const z=zurueck; zurueck=null; if(z && z.isConnected) z.focus({preventScroll:true}); };
   const auf=()=>{ zurueck=root.activeElement; ov.style.display='flex'; const p=ov.querySelector('.picksheet'); p.scrollTop=0; p.focus({preventScroll:true}); };
   ov.addEventListener('click', e=>{ if(e.target===ov) zu(); });
-  ov.addEventListener('keydown', e=>{
-    if(e.key==='Escape'){ e.stopPropagation(); zu(); return; }
-    if(e.key!=='Tab') return;
-    const f=[...ov.querySelectorAll('button,input')].filter(x=>x.offsetParent);
-    const a=root.activeElement, erst=f[0], letzt=f[f.length-1];
-    if(e.shiftKey && (a===erst || !f.includes(a))){ e.preventDefault(); letzt.focus(); }
-    else if(!e.shiftKey && a===letzt){ e.preventDefault(); erst.focus(); }
-  });
   return {ov, auf, zu};
 }
 // Alle uebrigen Fenster: Rolle und Name fuer die Vorlesefunktion, Escape schliesst,
@@ -5803,7 +5710,7 @@ function fensterAusstatten(){
     const sheet = ov.firstElementChild;
     if(!sheet || sheet.getAttribute('role')==='dialog') continue;
     sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true'); sheet.tabIndex=-1;
-    const titel = ov===trainOv ? null : sheet.querySelector('.foodtitle,.grptitle,#calTitle');
+    const titel = ov===trainOv ? null : sheet.querySelector('.foodtitle,#calTitle');
     if(titel){ titel.id = titel.id || 'fenster'+(++nr); sheet.setAttribute('aria-labelledby', titel.id); }
     else sheet.setAttribute('aria-label', ov===trainOv ? 'Aktives Training' : ov===pickOv ? 'Übung wählen' : ov===scanOv ? 'Barcode scannen' : 'Bearbeiten');
     let auf=false, zurueck=null;

@@ -24,7 +24,7 @@ function grab(startRe){
 }
 
 const line = re => { const m = src.match(re); if(!m) throw new Error('nicht gefunden: ' + re); return m[0]; };
-const fns = ['linSlope','empWindow','empiricalCoverage','estimateMaintenance','latestWeight','bmrMifflin','activityFactor',
+const fns = ['mittag','tagesSumme','linSlope','empWindow','empiricalCoverage','estimateMaintenance','latestWeight','bmrMifflin','activityFactor',
   'estimateFormula','missingProfileFields','phaseDelta','kcalFloor','flooredTarget','calorieTarget','bodySorted',
   'leseNaehrwerte','pruefziffer','freshDb','ohneLeereSummen','normalizeDb','parseDate','parseDateRaw','xlsxCell','parseCSV'];
 const pieces = [
@@ -48,7 +48,7 @@ const api = new Function(`
   let TODAY = '${TODAY}';
   ${pieces};
   let db = freshDb();
-  return { db, setBody:b=>db.body=b, setNut:n=>db.nutrition=n, estimateMaintenance, calorieTarget, leseNaehrwerte, pruefziffer, normalizeDb, parseDate, xlsxCell, parseCSV };
+  return { db, setBody:b=>db.body=b, setNut:n=>db.nutrition=n, estimateMaintenance, calorieTarget, leseNaehrwerte, pruefziffer, tagesSumme, normalizeDb, parseDate, xlsxCell, parseCSV };
 `)();
 
 let pass = 0, fail = 0;
@@ -132,6 +132,14 @@ check('Jahr 45992 wird repariert', rp.db.body.length===1 && rp.db.body[0].weight
 // 14a) Geloeschte Mahlzeiten hinterliessen 0 kcal; importierte Summen und echte Eintraege bleiben
 const ls = api.normalizeDb({ workouts:[], body:[{date:'2026-01-01',kcal:0,protein:0,meals:[]},{date:'2026-01-02',kcal:2000,protein:0,meals:[]},{date:'2026-01-03',kcal:0,meals:[{id:'m',name:'Snack',kcal:0}]},{date:'2026-01-04',kcal:0}] }).db.body;
 check('Leerer Tag zählt nicht als 0 kcal', !('kcal' in ls[0]) && !('protein' in ls[0]) && ls[1].kcal===2000 && ls[2].kcal===0 && ls[3].kcal===0, ls);
+
+// 14a2) Tagessumme: eintragen, Menge aendern, loeschen; importierte Kalorien bleiben
+const ts = { kcal:2000 }, mahl = { kcal:100, protein:null, fat:5, carbs:null };
+api.tagesSumme(ts, null, mahl); const ts1 = {...ts};
+api.tagesSumme(ts, mahl, { kcal:250, protein:null, fat:12, carbs:null }); const ts2 = {...ts};
+api.tagesSumme(ts, { kcal:250, protein:null, fat:12, carbs:null }, null); const ts3 = {...ts};
+api.tagesSumme(ts, { kcal:9999 }, null);
+check('Tagessumme stimmt nach Eintragen, Ändern und Löschen', JSON.stringify([ts1,ts2,ts3])==='[{"kcal":2100,"fat":5},{"kcal":2250,"fat":12},{"kcal":2000,"fat":0}]' && ts.kcal===0, [ts1,ts2,ts3,ts]);
 
 // 14b) Naehrwerte aus erkanntem Packungstext. Erfundene Texte in ueblichen Aufteilungen.
 const nw = (name, text, soll) => { const w=api.leseNaehrwerte(text), ist=['kc100','pr100','ft100','cb100','s100'].map(k=>w[k]); check('Packungstext: '+name, JSON.stringify(ist)===JSON.stringify(soll), w); };

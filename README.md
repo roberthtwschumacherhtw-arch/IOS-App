@@ -56,7 +56,6 @@ nur getestet, nichts veröffentlicht.
 | `tools/test.mjs` | Startet alle Tests |
 | `tools/test_logic.mjs` | Tests für Berechnungen und Datenprüfung |
 | `tools/smoke.mjs` | Tests der App in echtem Chrome |
-| `tools/extract.py` | Altes Hilfsskript, wird nicht mehr gebraucht |
 
 ## Auf dem iPhone prüfen
 
