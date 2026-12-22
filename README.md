@@ -48,6 +48,7 @@ nur getestet, nichts veröffentlicht.
 | `sw.js` | Offline-Betrieb |
 | `vendor/` | Barcode-Scanner und Excel-Import, siehe `vendor/README.md` |
 | `tools/rebuild.py` | Baut `index.html` |
+| `tools/makeicon.py` | Zeichnet das App-Icon und baut es in `logbuch.js` ein |
 | `tools/test.mjs` | Startet alle Tests |
 | `tools/test_logic.mjs` | Tests für Berechnungen und Datenprüfung |
 | `tools/smoke.mjs` | Tests der App in echtem Chrome |
