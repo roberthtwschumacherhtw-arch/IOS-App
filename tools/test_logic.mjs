@@ -26,7 +26,7 @@ function grab(startRe){
 const line = re => { const m = src.match(re); if(!m) throw new Error('nicht gefunden: ' + re); return m[0]; };
 const fns = ['mittag','tagesSumme','linSlope','empWindow','empiricalCoverage','estimateMaintenance','latestWeight','bmrMifflin','activityFactor',
   'estimateFormula','missingProfileFields','phaseDelta','kcalFloor','flooredTarget','calorieTarget','bodySorted',
-  'leseNaehrwerte','pruefziffer','freshDb','ohneLeereSummen','normalizeDb','parseDate','parseDateRaw','xlsxCell','parseCSV'];
+  'leseNaehrwerte','pruefziffer','freshDb','ohneLeereSummen','normalizeDb','parseDate','parseDateRaw','xlsxCell','parseCSV','leseSchritte'];
 const pieces = [
   ...['DEFAULT_EX','DEFAULT_MEALS','DEFAULT_GOALS','CUT_LEVELS','BULK_LEVELS','DEFAULT_NUTRITION','GROUP_ORDER'].map(n=>grab(new RegExp('const '+n+'\\s*='))),
   ...[/^const EMP_MIN_WEIGHTS.*$/m, /^const EMP_WINDOW_D.*$/m, /^const iso = .*$/m, /^const num = .*$/m, /^const uid = .*$/m, /^const NUM_SET[\s\S]*?^const NUM_GOAL.*$/m, /^const isDay = .*$/m, /^const excelDay = .*$/m].map(line),
@@ -48,7 +48,7 @@ const api = new Function(`
   let TODAY = '${TODAY}';
   ${pieces};
   let db = freshDb();
-  return { db, setBody:b=>db.body=b, setNut:n=>db.nutrition=n, estimateMaintenance, calorieTarget, leseNaehrwerte, pruefziffer, tagesSumme, normalizeDb, parseDate, xlsxCell, parseCSV };
+  return { db, setBody:b=>db.body=b, setNut:n=>db.nutrition=n, estimateMaintenance, calorieTarget, leseNaehrwerte, pruefziffer, tagesSumme, normalizeDb, parseDate, xlsxCell, parseCSV, leseSchritte };
 `)();
 
 let pass = 0, fail = 0;
@@ -152,6 +152,12 @@ nw('nur kJ, Leerzeichen und O statt 0', 'Brennwert 1.000 kJ\nFett O,5 g\nKohlenh
 nw('zweisprachig', 'Energie / Energy 1046 kJ / 250 kcal\nFett / Fat 10 g\ndavon gesättigte / of which saturates 2 g\nKohlenhydrate / Carbohydrate 30 g\ndavon Zucker / of which sugars 5 g\nEiweiß / Protein 8 g\nSalz / Salt 1,2 g', [250,8,10,30,1.2]);
 nw('kein Nährwerttext', 'Mindestens haltbar bis 12.03.2027', [null,null,null,null,null]);
 check('Prüfziffer erkennt Tippfehler', api.pruefziffer('4006381333931') && !api.pruefziffer('4006381333932') && api.pruefziffer('96385074'), '');
+
+// 14c) Schritte aus dem Kurzbefehl
+const sr = t => JSON.stringify(api.leseSchritte(t));
+check('Schritte: Tausenderpunkt, Kommazahl, Windows-Zeilen', sr('2026-06-21;8500\r\n2026-06-20; 12.345 Schritte\n2026-06-19;9000,6')==='{"doppelt":false,"tage":{"2026-06-21":8500,"2026-06-20":12345,"2026-06-19":9001}}', sr('2026-06-21;8500\r\n2026-06-20; 12.345 Schritte\n2026-06-19;9000,6'));
+check('Schritte: Unsinn, Zukunft und zu große Werte fallen weg', sr('hallo\n2026-06-22;500\n2026-13-01;5\n2026-06-18;999999\n8500')==='{"doppelt":false,"tage":{}}', sr('2026-06-22;500'));
+check('Schritte: zwei Werte für einen Tag werden abgelehnt', api.leseSchritte('2026-06-21;100\n2026-06-21;200').doppelt, '');
 
 // 15) Ausgelieferte Datei passt zum Quellcode
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');

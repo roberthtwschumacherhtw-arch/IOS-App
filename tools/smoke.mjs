@@ -256,6 +256,18 @@ async function run(){
   r = await step(AUSSEHEN+`return stand();`);
   check('24 Bewusst gewähltes Hell bleibt hell', r?.theme==='light' && r.bg==='rgb(207, 211, 215)', r);
 
+  // 25) Schritte aus dem Kurzbefehl einfügen
+  await load({ workouts:[], body:[], ui:{theme:'dark', design:'eisen'} });
+  r = await step(`const h=new Date(), vor=n=>{const d=new Date(h); d.setDate(d.getDate()-n); return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
+    let clip=vor(0)+';4000\\n'+vor(1)+';9000'; Object.defineProperty(navigator,'clipboard',{configurable:true,value:{readText:async()=>{ if(clip===null) throw new Error('nein'); return clip; }}});
+    const los=async()=>{ q('#healthAuf').click(); q('#healthOv .hl-ein').click(); await sl(60); }, st=()=>Object.fromEntries(dbNow().body.map(b=>[b.date,b.steps])), zu=()=>q('#healthOv').style.display==='none', o={};
+    await los(); o.a=[st()[vor(0)],st()[vor(1)],zu(),q('#steps').value];
+    clip=vor(0)+';5000\\n'+vor(1)+';200'; await los(); o.b=[st()[vor(0)],st()[vor(1)]];
+    clip='quatsch'; await los(); o.c=[zu(),q('#toast').textContent]; q('#healthOv').click();
+    clip=null; await los(); const f=q('#healthOv .hl-text'); o.d=f.style.display; f.value=vor(2)+';7000'; f.dispatchEvent(new Event('input')); await sl(60); o.e=[st()[vor(2)],zu()];
+    o.start=q('#healthOv .hl-start').getAttribute('href'); return o;`);
+  check('25 Schritte einfügen: je Tag, nie kleiner, mit Ersatzfeld', r && JSON.stringify([r.a,r.b,r.d,r.e])==='[[4000,9000,true,"4.000"],[5000,9000],"",[7000,true]]' && !r.c[0] && /Keine Schritte/.test(r.c[1]) && r.start.startsWith('shortcuts://'), r);
+
   // 2) Tageswechsel bei offener App
   const NEXT = `const D=Date; window.Date=class extends D{constructor(...a){ if(a.length) super(...a); else super(D.now()+864e5); } static now(){return D.now()+864e5;}};
     document.dispatchEvent(new Event('visibilitychange')); await sl(100);`;

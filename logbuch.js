@@ -1118,6 +1118,14 @@ main{position:relative}
 .tagwerte .profrow{margin-bottom:12px}
 .tagwerte .proflab{flex:1}
 .profrow #steps{width:112px}
+#healthAuf{width:100%;margin-bottom:16px}
+#healthOv .picksheet{overflow-y:auto}
+#healthOv .picksheet > *{flex-shrink:0}
+#healthOv ol{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:16px}
+#healthOv li p{margin:0 0 8px;line-height:1.45}
+#healthOv a,#healthOv li button{display:flex;align-items:center;justify-content:center;width:100%;min-height:var(--tap);box-sizing:border-box}
+#healthOv a{background:var(--field);color:var(--ink);border-radius:var(--ri);font-weight:600;text-decoration:none}
+#healthOv textarea{width:100%;box-sizing:border-box;margin-top:10px}
 .cal-auf{margin-top:14px}
 .kopie{border-top:1px solid var(--grid);padding-bottom:4px}
 .kopie .pickitem{border-top:0}
@@ -1301,6 +1309,7 @@ const MARKUP = `<header><div class="inner">
   <div class="card tagwerte">
     <h2>Schritte und Notiz</h2>
     <div class="profrow"><label class="proflab" for="steps">Schritte</label><input type="text" id="steps" class="profnum" inputmode="numeric" autocomplete="off" placeholder="—"></div>
+    <button class="ghost" id="healthAuf">Aus Apple Health holen</button>
     <label class="f" for="dayNote">Notiz zum Tag</label>
     <input id="dayNote" type="text" autocomplete="off" placeholder="z. B. schlecht geschlafen">
   </div>
@@ -2759,6 +2768,20 @@ $('#steps').addEventListener('change', async()=>{
   if(roh) dayEntry(d,true).steps=n; else { const e=dayEntry(d); if(!e || e.steps==null) return; delete e.steps; }
   await Store.save(db); renderAll(); toast(roh ? de(n)+' Schritte gespeichert' : 'Schritte gelöscht');
 });
+// Kurzbefehl liefert je Tag eine Zeile "2026-12-22;8500". Eine Web-App darf Health nicht selbst lesen.
+// Mehrere Werte fuer einen Tag heisst: nicht nach Tag gruppiert, iPhone und Uhr zaehlten doppelt.
+function leseSchritte(text){
+  const tage={};
+  for(const z of String(text).split(/\n/)){
+    const m=z.trim().match(/^(\d{4}-\d{2}-\d{2})\s*;\s*(\d[\d.,]*)[^\d;]*$/);
+    if(!m || !isDay(m[1])) continue;
+    const n=Math.round(Number(/^\d{1,3}([.,]\d{3})+$/.test(m[2]) ? m[2].replace(/[.,]/g,'') : m[2].replace(',','.')));
+    if(!(n>=0 && n<=200000) || m[1]>TODAY) continue;
+    if(m[1] in tage) return {doppelt:true, tage:{}};
+    tage[m[1]]=n;
+  }
+  return {doppelt:false, tage};
+}
 $('#steps').addEventListener('keydown', e=>{ if(e.key==='Enter') e.target.blur(); });
 $('#dayNote').addEventListener('keydown', e=>{ if(e.key==='Enter') e.target.blur(); });
 
@@ -6075,6 +6098,32 @@ const designSheet = baueSheet('designOv','dsH',
   '<h2 class="term-h" id="dsH">Wähle dein Design</h2><p class="intro-p">Ändern kannst du es jederzeit in den Einstellungen unter Darstellung.</p><div class="designwahl"></div><button class="ds-ok">Übernehmen</button>');
 designSheet.ov.querySelector('.ds-ok').onclick = ()=>designSheet.ov.click();
 designSheet.ov.addEventListener('click', e=>{ if(e.target===designSheet.ov) setAussehen({}); });
+// iCloud-Link zum fertigen Kurzbefehl. Nur ein iPhone, iPad oder Mac kann ihn erzeugen; leer = Schritt ausgeblendet.
+const HEALTH_LINK='';
+const healthSheet = baueSheet('healthOv','hlH',
+  '<h2 class="term-h" id="hlH">Schritte aus Apple Health</h2><p class="intro-p">Der Kurzbefehl „Logbuch Schritte“ kopiert deine letzten 7 Tage. Hier fügst du sie ein.</p><ol>'
+  + (HEALTH_LINK ? '<li><p>Nur beim ersten Mal:</p><a class="hl-neu" target="_blank" rel="noopener" href="'+HEALTH_LINK+'">Kurzbefehl anlegen</a></li>' : '')
+  + '<li><p>Kurzbefehl starten, dann hierher zurückkommen:</p><a class="hl-start" href="shortcuts://run-shortcut?name=Logbuch%20Schritte">Schritte kopieren</a></li>'
+  + '<li><p>Beim gleichen Tag bleibt der höhere Wert.</p><button class="hl-ein">Schritte einfügen</button><textarea class="hl-text" rows="3" aria-label="Kopierte Schritte" placeholder="Lange tippen und einsetzen" style="display:none"></textarea></li></ol>');
+async function uebernimmSchritte(text){
+  const {doppelt, tage}=leseSchritte(text), liste=Object.entries(tage);
+  if(doppelt){ toast('Mehrere Werte pro Tag. Bitte im Kurzbefehl nach Tag gruppieren.', true); return; }
+  if(!liste.length){ toast('Keine Schritte gefunden. Erst den Kurzbefehl starten.', true); return; }
+  // Der aelteste Tag kann angeschnitten sein, darum nie verkleinern
+  const neu=liste.filter(([d,n])=>!(dayEntry(d)?.steps>=n));
+  for(const [d,n] of neu) dayEntry(d,true).steps=n;
+  if(neu.length && await Store.save(db)===false) return;
+  healthSheet.zu(); renderAll();
+  toast(neu.length ? 'Schritte für '+anzahl(neu.length,'Tag','Tage')+' übernommen' : 'Schritte sind schon aktuell');
+}
+$('#healthAuf').onclick = ()=>{ const t=healthSheet.ov.querySelector('.hl-text'); t.value=''; t.style.display='none'; healthSheet.auf(); };
+healthSheet.ov.querySelector('.hl-ein').onclick = async()=>{
+  let text;
+  try{ text=await navigator.clipboard.readText(); }
+  catch(e){ const t=healthSheet.ov.querySelector('.hl-text'); t.style.display=''; t.focus(); return; }   // nicht erlaubt: von Hand einsetzen
+  uebernimmSchritte(text);
+};
+healthSheet.ov.querySelector('.hl-text').addEventListener('input', e=>{ if(e.target.value.trim()) uebernimmSchritte(e.target.value); });
 const abschluss = baueSheet('abschlussOv','abH',
   '<h2 class="term-h" id="abH">Training geschafft</h2><p class="ab-t"></p><div class="stats"></div><p class="ab-v"></p><ul class="ab-l"></ul><p class="ab-e hint">e1RM ist dein geschätztes Höchstgewicht für eine einzige Wiederholung.</p><p class="ab-n"></p><button class="ab-ok" style="width:100%">Fertig</button>');
 abschluss.ov.querySelector('.ab-ok').onclick = abschluss.zu;
