@@ -2551,6 +2551,21 @@ function renderDayName(){
 }
 $$('.daybar [data-tag]').forEach(b=>b.onclick=()=>setzeTag(+b.dataset.tag ? tagPlus($('#bdate').value||TODAY, +b.dataset.tag) : TODAY));
 $$('.daybar .tagwahl').forEach(b=>b.onclick=()=>{ calSel=$('#bdate').value||TODAY; openCal(); });
+// Vor einer Aenderung am Tag merken, danach sichern(). Klappt das nicht, gilt
+// ueberall wieder der gespeicherte Stand, und der Aufrufer meldet keinen Erfolg.
+function tagMerken(d){
+  const alt = JSON.stringify(dayEntry(d)||null);
+  return async ()=>{
+    const ok = await Store.save(db);
+    if(!ok){
+      const war = JSON.parse(alt), i = db.body.findIndex(x=>x.date===d);
+      if(i>=0) db.body.splice(i, 1, ...(war ? [war] : []));
+    }
+    invalidateFoodIdx();
+    renderAll();
+    return ok;
+  };
+}
 function renderMeals(){
   const d = $('#bdate').value||TODAY;
   renderDayName();
@@ -2604,12 +2619,13 @@ function renderMeals(){
   $$('#mealList [data-mdel]').forEach(b=>b.onclick=async()=>{
     const m = meals.find(x=>x.id===b.dataset.mdel);
     if(!m) return;
+    const sichern = tagMerken(d);
     e.kcal = Math.max(0, Math.round((e.kcal||0) - (m.kcal||0)));
     e.protein = Math.max(0, Math.round((e.protein||0) - (m.protein||0)));
     if(m.fat!=null) e.fat = Math.max(0, Math.round((e.fat||0) - m.fat));
     if(m.carbs!=null) e.carbs = Math.max(0, Math.round((e.carbs||0) - m.carbs));
     e.meals = e.meals.filter(x=>x.id!==m.id);
-    await Store.save(db); renderAll(); toast('Mahlzeit entfernt');
+    if(await sichern()) toast('Mahlzeit entfernt');
   });
   $$('#mealList [data-medit]').forEach(b=>b.onclick=async()=>{
     const m = meals.find(x=>x.id===b.dataset.medit);
@@ -2621,6 +2637,7 @@ function renderMeals(){
     const nk = Math.round((m.k100||0)*g/100), np = Math.round((m.p100||0)*g/100);
     const nf = m.f100!=null?Math.round((m.f100||0)*g/100):null, nc = m.c100!=null?Math.round((m.c100||0)*g/100):null;
     const nsa = m.s100!=null?Math.round((m.s100||0)*g/100*10)/10:null, nfi = m.fib100!=null?Math.round((m.fib100||0)*g/100*10)/10:null;
+    const sichern = tagMerken(d);
     e.kcal = Math.max(0, Math.round((e.kcal||0) - (m.kcal||0) + nk));
     e.protein = Math.max(0, Math.round((e.protein||0) - (m.protein||0) + np));
     if(m.fat!=null && nf!=null) e.fat = Math.max(0, Math.round((e.fat||0) - m.fat + nf));
@@ -2628,7 +2645,7 @@ function renderMeals(){
     m.kcal = nk; m.protein = np; if(nf!=null) m.fat = nf; if(nc!=null) m.carbs = nc; if(nsa!=null) m.salt = nsa; if(nfi!=null) m.fiber = nfi; m.g = g;
     if(m.pname) m.text = `${m.pname} — ${g} g`;
     else if(m.text) m.text = m.text.replace(/—\s*[\d.,]+\s*g/, '— '+g+' g');
-    await Store.save(db); renderAll(); toast('Menge geändert');
+    if(await sichern()) toast('Menge geändert');
   });
 }
 $('#bdate').addEventListener('change', ()=>{ renderMeals(); renderNutri(); renderWater(); renderMeas(); renderDayNote(); renderSteps(); });
@@ -3044,14 +3061,17 @@ function leseNaehrwerte(text){
    Wer jeden Morgen dasselbe isst, soll das mit einem Tipp eintragen koennen
    statt vier Produkte einzeln zu suchen. Eine gespeicherte Mahlzeit ist ein
    Buendel fertiger Eintraege — genau das, was sonst im Warenkorb liegt. */
-function saveMealSet(name, items){
-  db.savedMeals = db.savedMeals || [];
+async function saveMealSet(name, items){
+  const alt = db.savedMeals;
+  db.savedMeals = [...(alt||[])];
   const clean = items.map(i=>Object.assign({}, i));
   const idx = db.savedMeals.findIndex(m=>m.name.toLowerCase()===name.toLowerCase());
   if(idx>=0) db.savedMeals[idx] = {id:db.savedMeals[idx].id, name, items:clean};
   else db.savedMeals.unshift({id:uid(), name, items:clean});
   db.savedMeals = db.savedMeals.slice(0,40);
-  return Store.save(db);
+  const ok = await Store.save(db);
+  if(!ok) db.savedMeals = alt;
+  return ok;
 }
 function mealSetKcal(m){ return Math.round((m.items||[]).reduce((a,i)=>a+(i.kc||0),0)); }
 function applyMealSet(m){
@@ -3066,7 +3086,7 @@ async function copyDayMeals(vonDatum, art){
   if(!liste.length){ toast('Dieser Tag hat keine Mahlzeiten'); return; }
   const d = $('#bdate').value||TODAY;
   if(d===vonDatum){ toast('Das ist der aktuelle Tag'); return; }
-  const e = dayEntry(d,true);
+  const sichern = tagMerken(d), e = dayEntry(d,true);
   e.meals = e.meals||[];
   for(const m of liste){
     const k = Object.assign({}, m, {id:uid()});
@@ -3076,10 +3096,7 @@ async function copyDayMeals(vonDatum, art){
     if(k.fat!=null) e.fat=Math.round((e.fat||0)+k.fat);
     if(k.carbs!=null) e.carbs=Math.round((e.carbs||0)+k.carbs);
   }
-  invalidateFoodIdx();
-  await Store.save(db);
-  renderAll();
-  toast((art ? art+' von ' : anzahl(liste.length,'Eintrag','Einträge')+' von ')+tagKurz(vonDatum)+' übernommen');
+  if(await sichern()) toast((art ? art+' von ' : anzahl(liste.length,'Eintrag','Einträge')+' von ')+tagKurz(vonDatum)+' übernommen');
 }
 function openCopyDay(){
   const ov=$('#copyOv'); if(!ov) return;
@@ -3224,8 +3241,7 @@ function renderCart(){
     if(nm===null) return;
     const name=String(nm).trim();
     if(!name){ toast('Name angeben'); return; }
-    await saveMealSet(name, foodCart);
-    toast('Mahlzeit gespeichert');
+    if(await saveMealSet(name, foodCart)) toast('Mahlzeit gespeichert');
   };
   cart.querySelectorAll('.cart-x').forEach(b=>b.onclick=()=>{ foodCart.splice(+b.dataset.ci,1); renderCart(); });
   go.textContent='Eintragen ('+foodCart.length+')';
@@ -3234,7 +3250,7 @@ function addToCart(it){ foodCart.push(it); renderCart(); }
 async function commitCart(){
   if(!foodCart.length){ closeFood(); return; }
   const date=$('#bdate').value||TODAY;
-  let e=db.body.find(x=>x.date===date); if(!e){ e={date}; db.body.push(e); }
+  const sichern=tagMerken(date), e=dayEntry(date,true);
   e.meals=e.meals||[];
   for(const it of foodCart){
     e.kcal=Math.round((e.kcal||0)+(it.kc||0));
@@ -3243,9 +3259,14 @@ async function commitCart(){
     if(it.cb!=null) e.carbs=Math.round((e.carbs||0)+it.cb);
     e.meals.push({id:uid(), name:curMeal||'Mahlzeit', text:it.text||'', kcal:Math.round(it.kc||0), protein:it.pr!=null?Math.round(it.pr):null, fat:it.ft!=null?Math.round(it.ft):null, carbs:it.cb!=null?Math.round(it.cb):null, k100:it.k100, p100:it.p100, f100:it.f100, c100:it.c100, salt:it.salt!=null?it.salt:null, fiber:it.fib!=null?it.fib:null, s100:it.s100, fib100:it.fib100, g:it.g, pname:it.pname});
   }
-  const n=foodCart.length; foodCart=[]; saveCarts();
-  invalidateFoodIdx();
-  await Store.save(db); renderAll(); closeFood(); toast(n===1 ? 'Eingetragen' : n+' Einträge eingetragen');
+  // Sofort leeren, damit ein zweiter Tipp nichts doppelt eintraegt
+  const auswahl=foodCart, n=auswahl.length; foodCart=[]; saveCarts();
+  if(!await sichern()){
+    foodCart=auswahl; showList(); renderCart();
+    toast('Nicht gespeichert, vermutlich ist der Speicher voll. Deine Auswahl ist noch da.');
+    return;
+  }
+  closeFood(); toast(n===1 ? 'Eingetragen' : n+' Einträge eingetragen');
 }
 // Selbst eingetragenes oder korrigiertes Produkt unter seinem Barcode merken
 function merkeProdukt(code, w){
@@ -3336,6 +3357,7 @@ function showFree(barcode, vor={}){
     const p=per(); if(!werteOk(p)) return;
     if(await merkeProdukt(barcode, gemerkt(qf('.ff-name').value.trim(), p))){ showList(); toast('Produkt gemerkt'); }
   };
+  let merken=null;
   const nimm=()=>{
     const name=qf('.ff-name').value.trim();
     if(ganz){
@@ -3351,11 +3373,11 @@ function showFree(barcode, vor={}){
     let text;
     if(unit==='piece'){ const cnt=num(qf('.ff-count').value)||1, gp=num(qf('.ff-gp').value)||0; text=(name||'Freier Eintrag')+' — '+cnt+' × '+gp+' g'; }
     else { text=(name||'Freier Eintrag')+' — '+Math.round(g)+' g'; }
-    if(barcode) merkeProdukt(barcode, gemerkt(name, p));
+    if(barcode) merken=merkeProdukt(barcode, gemerkt(name, p));
     addToCart({pname:name||'Freier Eintrag', text, kc, pr, ft, cb, salt, fib, g:Math.round(g), k100:p.kc, p100:p.pr, f100:p.ft, c100:p.cb, s100:p.salt, fib100:p.fib});
     return true;
   };
-  qf('.ff-add').onclick=()=>{ if(nimm()){ showList(); toast(barcode?'In der Auswahl, Barcode gemerkt':'In der Auswahl'); } };
+  qf('.ff-add').onclick=async()=>{ if(!nimm()) return; showList(); if(await merken!==false) toast(barcode?'In der Auswahl, Barcode gemerkt':'In der Auswahl'); };
   qf('.direkt').onclick=()=>{ if(nimm()) commitCart(); };
   if(!vor.name) setTimeout(()=>{ const el=qf('.ff-name'); if(el) el.focus(); },60);
 }

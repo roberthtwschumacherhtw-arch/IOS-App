@@ -182,6 +182,7 @@ async function run(){
   await reload();
   r = await step(`await sl(800); await q('#saveW').onclick(); return dbNow().workouts;`);
   check('1 Bearbeitung überlebt Neustart ohne Dublette', r?.length===1 && r[0].date==='2026-01-05' && r[0].day==='Pull', r);
+  const heute1 = (n=0) => new Date(Date.now()+n*864e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
   // Speicherfehler: Saetze bleiben da, kein Abschluss, auch nach einem Neustart
   const VOLL = `window.__ja.disconnect(); if(!window.__set) window.__set=Storage.prototype.setItem;
     const voll=keys=>{ Storage.prototype.setItem=function(k,v){ if(keys.includes(k)) throw new DOMException('voll','QuotaExceededError'); return window.__set.call(this,k,v); }; };
@@ -206,6 +207,27 @@ async function run(){
   r = await step(`${VOLL} q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100); voll(['logbuch.draft']);
     q('.at-w').value='80'; q('.at-r').value='8'; q('.at-ok').click(); await sl(30); return q('#toast').textContent;`);
   check('1 Warnung, wenn der Entwurf nicht gesichert werden kann', /nicht gesichert/.test(r), r);
+
+  // 22) Essen bei vollem Speicher: keine Erfolgsmeldung, nichts geht verloren, Nochmal klappt
+  const ESSEN = `${VOLL} const alles=['logbuch.v1','logbuch.auswahl'], meld=()=>q('#toast').textContent, heute=()=>dbNow().body.find(b=>b.date===tag(0)), zeile=()=>q('#mealList').textContent;
+    const auf=()=>{ if(!q('[data-mdel]')) qa('#mealList [data-collapse]').find(b=>b.dataset.collapse==='Snack').click(); };`;
+  const TELLER = { workouts:[], body:[{date:heute1(),kcal:100,protein:1,meals:[{id:'m1',name:'Snack',pname:'Keks',text:'Keks — 100 g',kcal:100,protein:1,k100:100,p100:1,g:100}]},{date:heute1(-1),kcal:300,meals:[{id:'m2',name:'Snack',pname:'Brot',text:'Brot',kcal:300}]}] };
+  await load(TELLER);
+  r = await step(`${ESSEN} q('#mealList [data-add]').click(); await sl(80); q('.freebtn').click(); q('.ff-name').value='Pizza'; q('.ff-kg').value='900'; voll(alles); q('.freeform .direkt').click(); await sl(80);
+    const o={meld:meld(), n:heute().meals.length, offen:q('#foodOv').style.display, auswahl:q('.foodcart').offsetParent ? q('.foodcart').textContent : ''}; voll([]); q('.cartgo').click(); await sl(80); return {...o, meld2:meld(), kcal:heute().kcal, n2:heute().meals.length, zu:q('#foodOv').style.display};`);
+  check('22 Voller Speicher: Essen wird nicht als eingetragen gemeldet, Auswahl bleibt', /nicht gespeichert/i.test(r?.meld) && r.n===1 && r.offen==='flex' && /Pizza/.test(r.auswahl), r);
+  check('22 Danach trägt es genau einmal ein', r?.meld2==='Eingetragen' && r.kcal===1000 && r.n2===2 && r.zu==='none', r);
+  await load(TELLER);
+  r = await step(`${ESSEN} const o={}; auf(); voll(alles); q('[data-medit]').click(); await sl(30); q('.askinput').value='50'; q('.askok').click(); await sl(80); o.menge=[meld(), /100 g/.test(zeile())];
+    auf(); q('[data-mdel]').click(); await sl(80); o.weg=[meld(), /Keks/.test(zeile())];
+    q('#copyDayBtn').click(); await sl(30); q('#copyList [data-d]').click(); await sl(80); auf(); o.kopie=[meld(), !/Brot/.test(zeile())];
+    voll([]); q('.dchip[data-w="250"]').click(); await sl(80); o.danach=heute(); return o;`);
+  check('22 Menge, Löschen und Tag kopieren: Meldung ehrlich, Anzeige wie gespeichert', ['menge','weg','kopie'].every(k=>/fehlgeschlagen/.test(r?.[k]?.[0]) && r[k][1]) && r.danach.kcal===100 && r.danach.meals.length===1 && r.danach.meals[0].g===100, r);
+  await load(TELLER);
+  r = await step(`${ESSEN} const o={}; q('#mealList [data-add]').click(); await sl(80); q('.freebtn').click(); q('.ff-name').value='Pizza'; q('.ff-kg').value='900'; q('.ff-add').click(); await sl(30); voll(alles);
+    q('.cart-save').click(); await sl(30); q('.askinput').value='Abend'; q('.askok').click(); await sl(80); o.mahl=meld(); o.liste=qa('.mealset').length;
+    window.fetch=async()=>new Response('{"status":0}'); q('.scancode').value='4006381333931'; q('.scancode').dispatchEvent(new Event('input')); q('.scango').click(); await sl(150); q('.missnew').click(); q('.ff-name').value='Quark'; q('.ff-kc').value='67'; q('.ff-g').value='100'; q('.ff-add').click(); await sl(80); o.code=meld(); return o;`);
+  check('22 Mahlzeit und Barcode gelten nur als gemerkt, wenn sie gespeichert sind', /fehlgeschlagen/.test(r?.mahl) && r.liste===0 && /fehlgeschlagen/.test(r.code), r);
 
   }
   if(TEIL2){
