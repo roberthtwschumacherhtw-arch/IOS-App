@@ -51,7 +51,7 @@ nur getestet, nichts veröffentlicht.
 | `tools/test.mjs` | Startet alle Tests |
 | `tools/test_logic.mjs` | Tests für Berechnungen und Datenprüfung |
 | `tools/smoke.mjs` | Tests der App in echtem Chrome |
-| `app.js`, `tools/extract.py` | Alt, von der App nicht benutzt. `app.js` enthält noch den früheren Import für Trainingsnotizen und Ernährungstagebuch |
+| `tools/extract.py` | Altes Hilfsskript, wird nicht mehr gebraucht |
 
 ## Auf dem iPhone prüfen
 
