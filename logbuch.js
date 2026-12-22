@@ -1104,6 +1104,7 @@ ul.list li{border-color:var(--grid)}
 
 /* Seitliches Wischen gehoert der App (Reiterwechsel), nicht dem Browser */
 :host{overflow-x:clip}
+main{position:relative}
 :host,.pickov,.picksheet,.picklist,.atov,.atbody{touch-action:pan-y pinch-zoom}
 /* ---- Zusammengelegtes: Tag, Menue, Ziele ---- */
 .daybar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:0 4px}
@@ -4567,59 +4568,114 @@ $('#calPrev').onclick = ()=>{ calYM.m--; if(calYM.m<0){ calYM.m=11; calYM.y--; }
 $('#calNext').onclick = ()=>{ calYM.m++; if(calYM.m>11){ calYM.m=0; calYM.y++; } renderCal(); };
 
 /* ---------------- Navigation & Rendern ---------------- */
-$$('nav button').forEach(b=>b.onclick=()=>{
-  $$('nav button').forEach(x=>x.removeAttribute('aria-current'));
-  b.setAttribute('aria-current','page');
-  $$('.view').forEach(v=>v.classList.remove('on'));
-  $('#v-'+b.dataset.v).classList.add('on');
+function markiereTab(v){
+  $$('nav button').forEach(x=>{ if(x.dataset.v===v) x.setAttribute('aria-current','page'); else x.removeAttribute('aria-current'); });
+}
+function renderTab(v){
+  if(v==='an') renderAnalysis();
+  if(v==='body') renderMeals();
+  if(v==='data') renderDataStats();
+}
+function setzeTab(v){
+  markiereTab(v);
+  $$('.view').forEach(x=>x.classList.toggle('on', x.id==='v-'+v));
   window.scrollTo(0,0);
-  if(b.dataset.v==='an') renderAnalysis();
-  if(b.dataset.v==='body') renderMeals();
-  if(b.dataset.v==='data') renderDataStats();
-  if(typeof renderResumeBar==='function') renderResumeBar();
-});
+  renderResumeBar();
+}
+let wischFertig = null;   // bringt einen noch laufenden Wechsel sofort zu Ende
+function showView(v){ if(wischFertig) wischFertig(); setzeTab(v); renderTab(v); }
+$$('nav button').forEach(b=>b.onclick=()=>showView(b.dataset.v));
 
-/* Wischen wechselt zum Nachbarn in der unteren Leiste. Nur auf der Seite selbst:
+/* Wischen: die Seite folgt dem Finger, der Nachbar aus der unteren Leiste kommt
+   daneben mit, beim Loslassen rastet eine von beiden ein. Nur auf der Seite selbst:
    Fenster und das aktive Training liegen ausserhalb von <main>. Ausgenommen sind
    das Gewichtsdiagramm (dort zieht man die Linie), das gerade benutzte Feld und
    die Bildschirmraender, die iOS fuer seine eigenen Gesten braucht. */
 {
-  let start = null;
-  const host = root.host;
+  const host = root.host, main = $('main');
+  let g = null;           // laufende Geste
+  const schiebe = (el,x) => { el.style.transform = 'translate3d('+x+'px,0,0)'; };
+  const raeume = el => { if(el) el.removeAttribute('style'); };
+  // Nachbar neben die aktuelle Seite legen, so hoch, wie er nach dem Wechsel steht
+  function hole(dir){
+    raeume(g.neu); g.dir = dir; g.neu = null;
+    const tabs = $$('nav button'), b = tabs[tabs.findIndex(x=>x.hasAttribute('aria-current'))+dir];
+    if(!b) return;
+    const v = b.dataset.v, el = $('#v-'+v), rand = getComputedStyle(main).paddingLeft;
+    el.style.cssText = 'display:block;position:absolute;top:'+scrollY+'px;left:'+rand+';right:'+rand+';will-change:transform';
+    schiebe(el, dir*g.breite);
+    g.neu = el; g.v = v;
+    if(!g.gebaut.has(v)){ g.gebaut.add(v); renderTab(v); }
+  }
+  function zeichne(){
+    if(!g || !g.fest) return;
+    g.bild = 0;
+    const dir = g.dx<0 ? 1 : -1;
+    if(g.dx && dir!==g.dir) hole(dir);
+    // Am Ende der Leiste gibt die Seite nur zaeh nach
+    g.x = g.neu ? Math.max(-g.breite, Math.min(g.breite, g.dx)) : g.dx*.22;
+    schiebe(g.alt, g.x);
+    if(g.neu) schiebe(g.neu, g.x+g.dir*g.breite);
+  }
+  function lasseLos(abbruch){
+    if(!g) return;
+    if(!g.fest){ g = null; return; }
+    cancelAnimationFrame(g.bild); zeichne();
+    const {alt, neu, v, dir, breite, x} = g, jetzt = performance.now();
+    // Tempo der letzten Zehntelsekunde in Pixel je Millisekunde
+    const spur = g.spur.filter(p=>jetzt-p.t<100), a = spur[0], z = spur[spur.length-1];
+    const tempo = spur.length>1 && z.t>a.t ? (z.x-a.x)/(z.t-a.t) : 0, vorwaerts = -tempo*dir;
+    const wechsel = !abbruch && !!neu && (vorwaerts>.3 ? Math.abs(x)>12 : vorwaerts>-.3 && Math.abs(x)>breite*.4);
+    g = null;
+    const ziel = wechsel ? -dir*breite : 0;
+    const ruhig = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const dauer = ruhig ? 0 : Math.max(200, Math.min(380, Math.abs(ziel-x)/Math.max(Math.abs(tempo),.8)*1.7));
+    if(wechsel){
+      const ae = root.activeElement;
+      if(ae && alt.contains(ae)) ae.blur();     // Eingaben vor dem Wechsel sichern
+      markiereTab(v);
+    }
+    const lauf = [[alt,x,ziel]].concat(neu ? [[neu,x+dir*breite,ziel+dir*breite]] : []).map(([el,von,bis])=>{
+      schiebe(el,bis);
+      return el.animate([{transform:'translate3d('+von+'px,0,0)'},{transform:'translate3d('+bis+'px,0,0)'}],
+        {duration:dauer, easing:'cubic-bezier(.2,.75,.25,1)'});
+    });
+    wischFertig = ()=>{
+      wischFertig = null;
+      lauf.forEach(l=>{ l.onfinish = null; l.cancel(); });
+      raeume(alt); raeume(neu);
+      if(wechsel) setzeTab(v);
+    };
+    lauf[0].onfinish = wischFertig;
+  }
   host.addEventListener('touchstart', e=>{
-    start = null;
-    const t = e.composedPath()[0], x = e.touches[0].clientX;
+    if(g){ lasseLos(true); return; }            // zweiter Finger beendet das Wischen
+    const t = e.composedPath()[0], p = e.touches[0], x = p.clientX;
     if(e.touches.length>1 || x<24 || x>innerWidth-24) return;
     if(window.visualViewport && visualViewport.scale>1.05) return;
     if(t!==host && !t.closest('main,header')) return;
     if(t!==host && (t.closest('.wchart') || (t===root.activeElement && t.matches('input,select,textarea')))) return;
-    start = {x, y:e.touches[0].clientY, zeit:Date.now()};
+    g = {x0:x, y0:p.clientY, dx:0, x:0, dir:0, spur:[], gebaut:new Set()};
   }, {passive:true});
-  host.addEventListener('touchcancel', ()=>{ start = null; });
-  host.addEventListener('touchend', e=>{
-    if(!start) return;
-    const p = e.changedTouches[0], dx = p.clientX-start.x, dy = p.clientY-start.y, dauer = Date.now()-start.zeit;
-    start = null;
-    if(Math.abs(dx)<60 || Math.abs(dx)<2*Math.abs(dy) || dauer>700) return;
-    const tabs = $$('nav button'), ziel = tabs[tabs.findIndex(b=>b.hasAttribute('aria-current')) + (dx<0 ? 1 : -1)];
-    if(!ziel) return;
-    ziel.click();
-    if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-    $('#v-'+ziel.dataset.v).animate([{transform:'translateX('+(dx<0?56:-56)+'px)', opacity:.3},{transform:'none', opacity:1}],
-      {duration:220, easing:'cubic-bezier(.2,.8,.2,1)'});
-  });
-}
-
-function showView(v){
-  $$('.view').forEach(function(x){ x.classList.remove('on'); });
-  var el=$('#v-'+v); if(el) el.classList.add('on');
-  $$('nav button').forEach(function(x){ if(x.dataset.v===v) x.setAttribute('aria-current','page'); else x.removeAttribute('aria-current'); });
-  window.scrollTo(0,0);
-  if(v==='an') renderAnalysis();
-  if(v==='body') renderBody();
-  if(v==='body') renderMeals();
-  if(v==='data') renderDataStats();
-  if(typeof renderResumeBar==='function') renderResumeBar();
+  host.addEventListener('touchmove', e=>{
+    if(!g) return;
+    const p = e.touches[0];
+    if(!g.fest){
+      const dx = p.clientX-g.x0, dy = p.clientY-g.y0;
+      if(Math.hypot(dx,dy)<8) return;
+      if(Math.abs(dx)<1.3*Math.abs(dy)){ g = null; return; }   // senkrecht: normal scrollen
+      if(wischFertig) wischFertig();
+      g.fest = true; g.x0 = p.clientX; g.breite = main.offsetWidth; g.alt = $('.view.on');
+      g.alt.style.willChange = 'transform';
+    }
+    if(e.cancelable) e.preventDefault();
+    g.dx = p.clientX-g.x0;
+    g.spur.push({t:performance.now(), x:p.clientX});
+    if(g.spur.length>30) g.spur.shift();
+    if(!g.bild) g.bild = requestAnimationFrame(zeichne);
+  }, {passive:false});
+  host.addEventListener('touchend', ()=>lasseLos(false));
+  host.addEventListener('touchcancel', ()=>lasseLos(true));
 }
 
 let anExSel = null;
