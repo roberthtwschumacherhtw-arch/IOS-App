@@ -237,6 +237,25 @@ async function run(){
 
   }
   if(TEIL2){
+  // 24) Design: Auswahl beim ersten Start und in den Einstellungen, dunkel als Vorgabe
+  const AUSSEHEN = `const host=document.querySelector('logbuch-app'), auf=()=>q('#designOv').style.display!=='none', stand=()=>({auf:auf(), theme:host.getAttribute('theme'), k:q('#designCss').dataset.k, bg:getComputedStyle(host).backgroundColor, seite:document.documentElement.style.background});`;
+  await load();
+  r = await step(AUSSEHEN+`const o={start:stand()}; o.anzahl=qa('#designOv [data-design]').length; q('#designOv [data-design=klar]').click(); await sl(30); o.klar=stand(); q('#designOv .ds-ok').click(); await sl(30); o.zu=!auf(); o.ui=dbNow().ui; return o;`);
+  check('24 Erster Start: Auswahl aus vier, Eisen und dunkel voreingestellt', r?.start?.auf && r.anzahl===4 && r.start.theme==='dark' && r.start.k==='eisen' && r.start.bg==='rgb(18, 20, 23)' && r.start.seite===r.start.bg, r);
+  check('24 Tippen zeigt das Design sofort und merkt es sich', r?.klar?.bg==='rgb(0, 0, 0)' && r.zu && r.ui.design==='klar' && r.ui.theme==='dark', r);
+  await reload();
+  r = await step(AUSSEHEN+`const o={neu:stand()}; q('#openData').click(); q('#v-data [data-design=markt]').click(); await sl(30); o.markt=stand(); o.css=q('#designCss').textContent; q('#v-data [data-t=auto]').click(); await sl(30); o.ui=dbNow().ui; return o;`);
+  check('24 Neustart fragt nicht noch einmal, Einstellungen wechseln', r?.neu && !r.neu.auf && r.neu.k==='klar' && r.markt.bg==='rgb(28, 13, 37)' && r.css==='' && r.ui.design==='markt' && r.ui.theme==='auto', r);
+  await reload();
+  r = await step(AUSSEHEN+`return stand();`);
+  check('24 Selbst gewähltes Auto bleibt', r?.theme==='auto' && !r.auf, r);
+  await load({ workouts:[], body:[], ui:{theme:'auto'} });
+  r = await step(AUSSEHEN+`const o={alt:stand()}; q('#designOv [data-design=garten]').click(); await sl(30); await imp({workouts:[], body:[{date:'2026-01-01',weight:80}], ui:{theme:'auto'}}); await sl(50); o.imp=stand(); await q('#wipe').onclick(); await sl(50); o.weg=stand(); return o;`);
+  check('24 Alter Stand ohne Design startet dunkel, altes Backup lässt das Aussehen stehen', r?.alt?.theme==='dark' && r.alt.auf && r.imp.k==='garten' && r.imp.theme==='dark' && r.weg.k==='garten', r);
+  await load({ workouts:[], body:[], ui:{theme:'light'} });
+  r = await step(AUSSEHEN+`return stand();`);
+  check('24 Bewusst gewähltes Hell bleibt hell', r?.theme==='light' && r.bg==='rgb(207, 211, 215)', r);
+
   // 2) Tageswechsel bei offener App
   const NEXT = `const D=Date; window.Date=class extends D{constructor(...a){ if(a.length) super(...a); else super(D.now()+864e5); } static now(){return D.now()+864e5;}};
     document.dispatchEvent(new Event('visibilitychange')); await sl(100);`;
@@ -347,7 +366,7 @@ async function run(){
     q('[data-at=neu]').click(); await waehle('Dips'); o.neu=q('.atcount').textContent; q('[data-at=weg]').click(); await sl(50); o.entfernt=q('.atcount').textContent;
     await sl(750); await q('#saveW').onclick(); o.w=dbNow().workouts.filter(w=>w.id!=='a').map(w=>[w.exercise,w.swapped,w.sets.length,w.sets[0].w]); return o;`);
   check('23 Satz dazu, Satz weg, tauschen, Übung dazu und weg', r?.start===2 && r.dazu===3 && r.weg===2 && r.name==='Kniebeuge' && r.getauscht===3 && r.kg==='100' && /von 3/.test(r.neu) && /von 2/.test(r.entfernt) && JSON.stringify(r.w)==='[["Kniebeuge","Bankdrücken",1,100]]', r);
-  await load(PLAN);
+  await load({...PLAN, ui:{theme:'dark', design:'eisen'}});   // ohne Designwahl laege die noch darunter
   r = await step(`const taste=(k,shift)=>(R.activeElement||document.body).dispatchEvent(new KeyboardEvent('keydown',{key:k,shiftKey:!!shift,bubbles:true,composed:true,cancelable:true})), auf=x=>q(x).style.display!=='none';
     q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100); const h=q('#trainOv .hilfe'); h.focus(); h.click(); await sl(50);
     const o={offen:auf('#termOv')}; taste('Tab',true); o.tab=R.activeElement.className; taste('Escape'); await sl(50); o.zu=!auf('#termOv'); o.training=auf('#trainOv'); o.fokus=R.activeElement===h; taste('Escape'); await sl(50); o.danach=!auf('#trainOv'); return o;`);
@@ -362,7 +381,7 @@ async function run(){
     workouts:[0,1].map(i=>({id:'w'+i+X,sessionId:'s'+i+X,date:heute4,exercise:'A'+X,day:X,swapped:X,note:X,sets:[{w:'50'+X,r:'10'+X,rir:X},{w:60,r:8}]})),
     body:[{date:'2026-01-05',weight:80,kcal:X,steps:X},{date:heute4,weight:'80'+X,kcal:X,protein:X,fat:X,carbs:X,steps:X,water:X,note:X,meas:{waist:X,arm:30},meals:[{id:'m'+X,name:'Snack'+X,pname:X,text:X,kcal:X,protein:X,salt:X,fiber:X,g:X,k100:X}]}],
     splits:[{id:'p'+X,name:X,days:[{id:'d'+X,name:X,ex:['A'+X]}]}], foodFav:[{name:X,brand:X,kc100:X,qty:X,serving:X}], savedMeals:[{id:X,name:X,items:[{kc:X,pname:X}]}],
-    customBarcodes:{[X]:{name:X,kc100:X}}, goals:{sessions:X,setsPerMuscle:X,kcalTarget:X,proteinTarget:X,proteinPerKg:X,restSec:X}, nutrition:{phase:X,mode:X,manualKcal:X,cutLevel:X,bulkLevel:X}, ui:{theme:X} };
+    customBarcodes:{[X]:{name:X,kc100:X}}, goals:{sessions:X,setsPerMuscle:X,kcalTarget:X,proteinTarget:X,proteinPerKg:X,restSec:X}, nutrition:{phase:X,mode:X,manualKcal:X,cutLevel:X,bulkLevel:X}, ui:{theme:X, design:X} };
   const RUNDGANG = `const bilder=()=>qa('img').length; let n=0; const schau=async()=>{ await sl(40); n+=bilder(); };
     for(const b of qa('nav button')){ b.click(); await schau(); }
     for(const b of qa('#anSub button')){ b.click(); await schau(); }
