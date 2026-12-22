@@ -18,7 +18,10 @@ const nur = process.argv.find(a => /^teil[12345]$/.test(a));
 const TEIL1 = !nur || nur==='teil1', TEIL2 = !nur || nur==='teil2', TEIL3 = !nur || nur==='teil3', TEIL4 = !nur || nur==='teil4', TEIL5 = !nur || nur==='teil5';
 let netz = 'ok';   // ok | 500 | haengt | weg — fuer die Offline-Tests
 console.log('Seite:', PAGE);
-const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+// Windows, Linux (GitHub) und Mac; mit der Umgebungsvariable CHROME ueberschreibbar
+const CHROME = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => p && fs.existsSync(p));
+if(!CHROME){ console.error('Google Chrome nicht gefunden. Pfad in der Umgebungsvariable CHROME angeben.'); process.exit(2); }
 let PORT = 0, DBG = 0;   // vom System vergeben, damit mehrere Laeufe parallel gehen
 
 const MIME = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json' };
@@ -56,13 +59,14 @@ async function run(){
   const chrome = spawn(CHROME, [
     '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
     `--remote-debugging-port=0`, `--user-data-dir=${userDir}`, 'about:blank'
-  ]);
+  ], { stdio:'ignore' });
 
-  setTimeout(()=>{ console.error('Testfehler: Gesamtzeit ueberschritten'); chrome.kill(); process.exit(2); }, 80000).unref();
+  setTimeout(()=>{ console.error('Testfehler: Gesamtzeit ueberschritten'); chrome.kill(); process.exit(2); }, 120000).unref();
 
-  // Auf DevTools-Endpoint warten
+  // Auf DevTools-Endpoint warten. Der erste Start auf einem frischen GitHub-Rechner dauert lange.
   let wsUrl = null;
-  for(let i=0;i<50 && !wsUrl;i++){
+  for(let i=0;i<225 && !wsUrl;i++){
+    if(chrome.exitCode!=null) throw new Error('Chrome hat sich beendet, Code '+chrome.exitCode);
     try{
       DBG = fs.readFileSync(path.join(userDir, 'DevToolsActivePort'), 'utf8').split('\n')[0];
       const r = await fetch(`http://127.0.0.1:${DBG}/json/list`);
@@ -79,7 +83,7 @@ async function run(){
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
   ws.onmessage = ev => {
     const m = JSON.parse(ev.data);
-    if(m.id && cdp._pending?.has(m.id)){ cdp._pending.get(m.id)(m.result); cdp._pending.delete(m.id); }
+    if(m.id && cdp._pending?.has(m.id)){ cdp._pending.get(m.id)(m.result || { cdpFehler: m.error?.message }); cdp._pending.delete(m.id); }   // waehrend eines Neuladens meldet Chrome einen Fehler statt eines Ergebnisses
     else if(m.method === 'Runtime.exceptionThrown'){
       errors.push('EXCEPTION: ' + (m.params.exceptionDetails?.exception?.description || m.params.exceptionDetails?.text));
     }
@@ -140,7 +144,7 @@ async function run(){
     const imp=o=>q('#impJson').onchange({target:{files:[new File([typeof o==='string'?o:JSON.stringify(o)],'b.json')],value:''}});`;
   const step = async body => {
     const r = await cdp(ws, 'Runtime.evaluate', { expression: `(async()=>{${PRE}\n${body}})()`, returnByValue:true, awaitPromise:true });
-    return r.exceptionDetails ? { fehler: r.exceptionDetails.exception?.description } : r.result ? r.result.value : { fehler:'Zeitlimit' };
+    return r.exceptionDetails ? { fehler: r.exceptionDetails.exception?.description } : r.result ? r.result.value : { fehler: r.cdpFehler || 'Zeitlimit' };
   };
   const load = async state => {
     await evalJs(`localStorage.clear();${state===undefined?'':`localStorage.setItem('logbuch.v1', ${JSON.stringify(typeof state==='string'?state:JSON.stringify(state))})`}`);

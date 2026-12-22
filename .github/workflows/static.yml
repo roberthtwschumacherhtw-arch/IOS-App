@@ -1,42 +1,60 @@
-name: Deploy static content to Pages
+# Baut index.html aus logbuch.js, testet sie und veroeffentlicht nur bei Erfolg.
+# Damit das greift, muss in den Repo-Einstellungen unter Pages als Quelle
+# "GitHub Actions" stehen. Bei "Deploy from a branch" veroeffentlicht GitHub
+# zusaetzlich ungetestet.
+name: Testen und veroeffentlichen
 
 on:
   push:
-    branches: ["main"]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: "pages"
-  cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Build dist
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: index.html bauen
+        run: python3 tools/rebuild.py
+
+      - name: Testen
+        run: node tools/test.mjs
+
+      - name: Dateien fuer die Webseite sammeln
         run: |
           mkdir -p dist
           cp -r index.html sw.js vendor dist/
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+      # Genau die getesteten Dateien gehen online
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
-          path: 'dist'
+          path: dist
 
-      - name: Deploy to GitHub Pages
-        id: deployment
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6
+
+      - id: deployment
         uses: actions/deploy-pages@v5
