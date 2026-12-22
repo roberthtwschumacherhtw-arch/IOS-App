@@ -139,6 +139,7 @@ async function run(){
   const PRE = `
     const R=document.querySelector('logbuch-app').shadowRoot, q=s=>R.querySelector(s), qa=s=>[...R.querySelectorAll(s)];
     const sl=ms=>new Promise(r=>setTimeout(r,ms)); const dbNow=()=>JSON.parse(localStorage.getItem('logbuch.v1'));
+    const menue=async(wo,i)=>{ q(wo+' [data-smenu]').click(); await sl(20); q('[data-choice="'+i+'"]').click(); await sl(20); };
     const tag=n=>{const d=new Date();d.setDate(d.getDate()+n);return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
     window.confirm=()=>true; window.prompt=()=>null; HTMLAnchorElement.prototype.click=function(){};
     const imp=o=>q('#impJson').onchange({target:{files:[new File([typeof o==='string'?o:JSON.stringify(o)],'b.json')],value:''}});`;
@@ -175,7 +176,7 @@ async function run(){
   check('1 Abbrechen verwirft den Entwurf', r===0, r);
   // Bearbeitung einer alten Einheit: Neustart darf daraus keine zweite Einheit machen
   await load({ workouts:[{id:'w1',sessionId:'s1',date:'2026-01-05',exercise:'Latzug',sets:[{w:50,r:10}],note:null,day:'Pull'}], body:[] });
-  await step(`q('#wlist [data-edit]').click(); await sl(100);`);
+  await step(`await menue('#wlist',0); await sl(100);`);
   await reload();
   r = await step(`await sl(800); await q('#saveW').onclick(); return dbNow().workouts;`);
   check('1 Bearbeitung überlebt Neustart ohne Dublette', r?.length===1 && r[0].date==='2026-01-05' && r[0].day==='Pull', r);
@@ -245,7 +246,7 @@ async function run(){
 
   // 9) Scanner: kein Netz ist etwas anderes als unbekannt
   await load({ workouts:[], body:[] });
-  r = await step(`const scan=async f=>{ window.fetch=f; q('.scancode').value='4000000000009'; q('.scango').click(); await sl(1700); return {t:q('.freeform').textContent, nochmal:!!q('.missretry'), detail:q('.proddetail').textContent}; };
+  r = await step(`const scan=async f=>{ window.fetch=f; q('.scancode').value='4000000000009'; q('.scancode').dispatchEvent(new Event('input')); q('.scango').click(); await sl(1700); return {t:q('.freeform').textContent, nochmal:!!q('.missretry'), detail:q('.proddetail').textContent}; };
     const J=(s,o)=>async()=>new Response(JSON.stringify(o),{status:s});
     const offline=await scan(async()=>{throw new TypeError('Failed to fetch');});
     window.fetch=J(200,{status:1,product:{code:'1',product_name:'Keks',nutriments:{'energy-kcal_100g':480}}});
@@ -260,12 +261,12 @@ async function run(){
   const MIT = { workouts:[{id:'w1',sessionId:'s1',date:heute,exercise:'Latzug',sets:[{w:50,r:10}],note:null,day:null}], splits:PLAN.splits,
     body:[{date:heute,kcal:100,protein:1,meals:[{id:'m1',name:'Snack',pname:'Keks',text:'Keks — 100 g',kcal:100,protein:1,k100:100,p100:1,g:100}]}] };
   await load(MIT);
-  r = await step(`q('#today').click(); q('[data-cedit]').click(); await sl(50); return {kal:q('.calov').style.display, tab:q('#v-log').classList.contains('on'), n:qa('#blocks .block').length};`);
+  r = await step(`q('#today').click(); await menue('#calDayBody',0); await sl(50); return {kal:q('.calov').style.display, tab:q('#v-log').classList.contains('on'), n:qa('#blocks .block').length};`);
   check('10 Kalender schließt beim Bearbeiten', r?.kal==='none' && r.tab && r.n===1, r);
 
   // 11) Kein iPhone-Zoom: alle Felder mindestens 16 px
   await load({ ...MIT, nutrition:{mode:'manual'} });
-  r = await step(`q('#wlist [data-edit]').click(); q('#measEdit').click(); q('#foodOv .freebtn').click(); await sl(80);
+  r = await step(`await menue('#wlist',0); q('#measEdit').click(); q('#foodOv .freebtn').click(); await sl(80);
     return qa('input,select,textarea').filter(i=>i.type!=='file' && parseFloat(getComputedStyle(i).fontSize)<16).map(i=>(i.id||i.className)+' '+getComputedStyle(i).fontSize);`);
   check('11 Alle Eingabefelder haben mindestens 16 px', Array.isArray(r) && r.length===0, r);
 
@@ -276,9 +277,9 @@ async function run(){
     out.menge=(qa('#mealList [data-collapse]').find(b=>b.dataset.collapse==='Snack').click(), await frag(q('[data-medit]'),'50')) && dbNow().body[0].kcal;
     out.split=await frag(q('#addSplit'),'Neu') && dbNow().splits.length;
     out.protein=await frag(q('#nutriEdit'),'2,0/kg') && dbNow().goals.proteinPerKg;
-    q('#wlist [data-assign]').click(); await sl(30); const w=qa('[data-choice]').find(b=>/Push/.test(b.textContent)); if(w){ w.click(); await sl(80); } out.tag=dbNow().workouts[0].day;
-    q('#today').click(); out.datum=await frag(q('[data-cmove]'),'05.01.2026') && dbNow().workouts[0].date; q('.calclose').click();
-    q('#goalEdit').click(); await sl(30); q('.askinput').value='4'; q('.askok').click(); await sl(80); q('.askinput').value='12'; q('.askok').click(); await sl(80); out.ziele=dbNow().goals.sessions+'/'+dbNow().goals.setsPerMuscle;
+    await menue('#wlist',2); await sl(30); const w=qa('[data-choice]').find(b=>/Push/.test(b.textContent)); if(w){ w.click(); await sl(80); } out.tag=dbNow().workouts[0].day;
+    q('#today').click(); q('#calDayBody [data-smenu]').click(); out.datum=await frag(q('[data-choice="3"]'),'05.01.2026') && dbNow().workouts[0].date; q('.calclose').click();
+    q('#goalEdit').click(); for(const [f,v] of [['#gSess','4'],['#gSets','12']]){ q(f).value=v; q(f).dispatchEvent(new Event('change')); await sl(50); } q('#goalClose').click(); out.ziele=dbNow().goals.sessions+'/'+dbNow().goals.setsPerMuscle;
     q('#addSplit').click(); await sl(30); q('.askcancel').click(); await sl(50); out.abbruch=dbNow().splits.length;
     return {...out, alt};`);
   check('12 Eingaben laufen über den eigenen Dialog', r && r.menge===50 && r.split===2 && r.protein===2 && r.tag==='Push' && r.datum==='2026-01-05' && r.ziele==='4/12' && r.abbruch===2 && r.alt===0, r);
@@ -302,9 +303,9 @@ async function run(){
     q('#copyDayBtn')?.click(); await schau(); q('#copyOv').style.display='none'; q('#measEdit').click(); await schau(); q('#measOv').style.display='none';
     q('#mealList [data-add]').click(); await schau(); q('.mealset')?.click(); await schau(); qa('.prod')[0]?.click(); await schau(); q('.foodclose').click();
     q('#phasePill').click(); await schau(); q('#goalOv').style.display='none';
-    q('#wlist [data-assign]').click(); await schau(); q('.choicecancel')?.click(); q('#anExBtn').click(); await schau(); q('.pickclose').click();
+    await menue('#wlist',2); await schau(); q('.choicecancel')?.click(); q('#anExBtn').click(); await schau(); q('.pickclose').click();
     q('.js-start').click(); await schau(); qa('#startList [data-day]')[0].click(); await sl(100); await schau(); q('.atclose').click(); q('.atcancel').click();
-    q('#wlist [data-edit]').click(); await schau();`;
+    await menue('#wlist',0); await schau();`;
   await load({ workouts:[], body:[] });
   r = await step(`await imp(${JSON.stringify(boese)}); const da=dbNow().workouts.length; ${RUNDGANG} return {da, bilder:n, x:window.__x||0};`);
   check('13 Manipuliertes Backup wird entschärft (Import)', r?.da===2 && r.bilder===0 && r.x===0, r);
@@ -353,7 +354,7 @@ async function run(){
   const tagV = n => new Date(Date.now()-n*864e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
   await load({ workouts:[3,1].map(n=>({id:'w'+n,sessionId:'s'+n,date:tagV(n),exercise:'Bankdrücken',sets:[{w:80,r:8}]})), body:[3,2,1].map(n=>({date:tagV(n),weight:80,kcal:2000,water:2000})) });
   r = await step(`let n=0; const mo=new MutationObserver(l=>n+=l.length); for(const d of ['#c-weight','#bodyStats','#c-water','#c-vol']) mo.observe(q(d),{childList:true,subtree:true});
-    q('#bw').value='77.7'; await q('#saveB').onclick(); await sl(50); const beimSichern=n;
+    q('.wadd').click(); await sl(30); q('.askinput').value='77.7'; q('.askok').click(); await sl(50); const beimSichern=n;
     qa('nav button').find(b=>b.dataset.v==='an').click(); await sl(50); const offen=q('#weightSel').textContent, wasser=q('#waterStats').textContent;
     q('#today').click(); q('.calclose').click(); await imp({workouts:[],body:[{date:tag(0),weight:66.6}]}); await sl(50);
     return {beimSichern, offen, wasser, sofort:q('#weightSel').textContent};`);
@@ -368,9 +369,9 @@ async function run(){
     q('#mealList [data-add]').click(); for(const t of ['ha','haf','hafer']) await tippe(t); await sl(500);
     const out={beimTippen:urls.length, lokal:/Haferflocken/.test(liste())};
     q('.onlinego')?.click(); await sl(100); out.nachTipp=urls.length; out.treffer=/Haferkeks Spezial/.test(liste());
-    q('.prodgo').click(); await sl(100); out.wiederholt=urls.length;
+    f.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await sl(100); out.wiederholt=urls.length;
     antwort=()=>new Response('',{status:429}); await tippe('zimt'); f.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await sl(100); out.bremse=urls.length; out.text=liste();
-    antwort=()=>{throw new TypeError('Failed to fetch');}; await tippe('kaese'); q('.prodgo').click(); await sl(1600); out.ohneNetz=urls.length-out.bremse; out.text2=liste();
+    antwort=()=>{throw new TypeError('Failed to fetch');}; await tippe('kaese'); q('.onlinego').click(); await sl(1600); out.ohneNetz=urls.length-out.bremse; out.text2=liste();
     return out;`);
   check('17 Tippen fragt nichts im Internet an, zeigt aber lokale Treffer', r?.beimTippen===0 && r.lokal, r);
   check('17 Knopf sucht online, gleiche Suche nicht doppelt', r?.nachTipp===1 && r.treffer && r.wiederholt===1, r);
