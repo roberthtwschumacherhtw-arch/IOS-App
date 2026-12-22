@@ -28,8 +28,8 @@ const fns = ['linSlope','empWindow','empiricalCoverage','estimateMaintenance','l
   'estimateFormula','missingProfileFields','phaseDelta','kcalFloor','flooredTarget','calorieTarget','bodySorted',
   'freshDb','normalizeDb','parseDate','parseDateRaw','xlsxCell','parseCSV'];
 const pieces = [
-  ...['DEFAULT_EX','DEFAULT_MEALS','DEFAULT_GOALS','CUT_LEVELS','BULK_LEVELS','DEFAULT_NUTRITION'].map(n=>grab(new RegExp('const '+n+'\\s*='))),
-  ...[/^const EMP_MIN_WEIGHTS.*$/m, /^const EMP_WINDOW_D.*$/m, /^const iso = .*$/m, /^const num = .*$/m, /^const isDay = .*$/m, /^const excelDay = .*$/m].map(line),
+  ...['DEFAULT_EX','DEFAULT_MEALS','DEFAULT_GOALS','CUT_LEVELS','BULK_LEVELS','DEFAULT_NUTRITION','GROUP_ORDER'].map(n=>grab(new RegExp('const '+n+'\\s*='))),
+  ...[/^const EMP_MIN_WEIGHTS.*$/m, /^const EMP_WINDOW_D.*$/m, /^const iso = .*$/m, /^const num = .*$/m, /^const uid = .*$/m, /^const NUM_SET[\s\S]*?^const NUM_GOAL.*$/m, /^const isDay = .*$/m, /^const excelDay = .*$/m].map(line),
   ...fns.map(n=>grab(new RegExp('function '+n+'\\s*\\('))),
 ].join(';\n');
 

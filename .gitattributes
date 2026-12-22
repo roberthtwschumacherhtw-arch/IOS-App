@@ -1,0 +1,2 @@
+vendor/*.js -text
+vendor/*.txt -text

@@ -1,7 +1,7 @@
 // Boot-/Smoke-Test: rendert die App in echtem Chrome (headless) via DevTools-Protokoll.
 //   node tools/smoke.mjs          → Quelle (logbuch.js ueber harness.html)
 //   node tools/smoke.mjs bundle   → ausgelieferte index.html
-// Zusatz teil1 / teil2 / teil3 startet nur diesen Teil. Die Teile sind unabhaengig
+// Zusatz teil1 … teil4 startet nur diesen Teil. Die Teile sind unabhaengig
 // (eigene Ports, eigenes Profil) und duerfen gleichzeitig laufen.
 // Keine npm-Abhängigkeit — nutzt Node's native WebSocket + fetch.
 import http from 'http';
@@ -14,17 +14,21 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 const PAGE = process.argv.includes('bundle') ? '/index.html' : '/tools/harness.html';
-const nur = process.argv.find(a => /^teil[123]$/.test(a));
-const TEIL1 = !nur || nur==='teil1', TEIL2 = !nur || nur==='teil2', TEIL3 = !nur || nur==='teil3';
+const nur = process.argv.find(a => /^teil[1234]$/.test(a));
+const TEIL1 = !nur || nur==='teil1', TEIL2 = !nur || nur==='teil2', TEIL3 = !nur || nur==='teil3', TEIL4 = !nur || nur==='teil4';
+let netz = 'ok';   // ok | 500 | haengt | weg — fuer die Offline-Tests
 console.log('Seite:', PAGE);
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 let PORT = 0, DBG = 0;   // vom System vergeben, damit mehrere Laeufe parallel gehen
 
 const MIME = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json' };
 const server = http.createServer((req, res) => {
+  if(netz==='weg'){ req.socket.destroy(); return; }
+  if(netz==='haengt') return;
+  if(netz==='500'){ res.writeHead(500, {'Content-Type':'text/html'}); res.end('<h1>Serverfehler</h1>'); return; }
   let p = decodeURIComponent(req.url.split('?')[0]);
   if(p === '/') p = PAGE;
-  if(p === '/tools/sw.js') p = '/sw.js';   // die Harness-Seite liegt eine Ebene tiefer
+  p = p.replace(/^\/tools\/(sw\.js|vendor\/)/, '/$1');   // die Harness-Seite liegt eine Ebene tiefer
   const file = path.join(ROOT, p);
   fs.readFile(file, (err, data) => {
     if(err){ res.writeHead(404); res.end('404'); return; }
@@ -40,6 +44,7 @@ async function cdp(ws, method, params={}){
   return new Promise((res) => {
     cdp._pending = cdp._pending || new Map();
     cdp._pending.set(id, res);
+    setTimeout(()=>{ if(cdp._pending.delete(id)) res({}); }, 12000).unref();   // nie endlos warten
     ws.send(JSON.stringify({ id, method, params }));
   });
 }
@@ -52,6 +57,8 @@ async function run(){
     '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
     `--remote-debugging-port=0`, `--user-data-dir=${userDir}`, 'about:blank'
   ]);
+
+  setTimeout(()=>{ console.error('Testfehler: Gesamtzeit ueberschritten'); chrome.kill(); process.exit(2); }, 80000).unref();
 
   // Auf DevTools-Endpoint warten
   let wsUrl = null;
@@ -133,7 +140,7 @@ async function run(){
     const imp=o=>q('#impJson').onchange({target:{files:[new File([typeof o==='string'?o:JSON.stringify(o)],'b.json')],value:''}});`;
   const step = async body => {
     const r = await cdp(ws, 'Runtime.evaluate', { expression: `(async()=>{${PRE}\n${body}})()`, returnByValue:true, awaitPromise:true });
-    return r.exceptionDetails ? { fehler: r.exceptionDetails.exception?.description } : r.result.value;
+    return r.exceptionDetails ? { fehler: r.exceptionDetails.exception?.description } : r.result ? r.result.value : { fehler:'Zeitlimit' };
   };
   const load = async state => {
     await evalJs(`localStorage.clear();${state===undefined?'':`localStorage.setItem('logbuch.v1', ${JSON.stringify(typeof state==='string'?state:JSON.stringify(state))})`}`);
@@ -272,13 +279,78 @@ async function run(){
     return {...out, alt};`);
   check('12 Eingaben laufen über den eigenen Dialog', r && r.menge===50 && r.split===2 && r.protein===2 && r.tag==='Push' && r.datum==='2026-01-05' && r.ziele==='4/12' && r.abbruch===2 && r.alt===0, r);
   }
+  if(TEIL4){
+  // 13) Manipuliertes Backup darf nichts ausfuehren und nichts ins HTML schmuggeln
+  const X = '\'"><img src=x onerror="window.__x=1">';
+  const heute4 = new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  const boese = {
+    exercises:['A'+X], mealTypes:['Snack'+X], exGroups:{['A'+X]:'G'+X}, exNotes:{['A'+X]:X}, exRest:{['A'+X]:X}, heat:{[heute4]:X}, sex:X, age:X, height:X,
+    workouts:[0,1].map(i=>({id:'w'+i+X,sessionId:'s'+i+X,date:heute4,exercise:'A'+X,day:X,swapped:X,note:X,sets:[{w:'50'+X,r:'10'+X,rir:X},{w:60,r:8}]})),
+    body:[{date:'2026-01-05',weight:80,kcal:X,steps:X},{date:heute4,weight:'80'+X,kcal:X,protein:X,fat:X,carbs:X,steps:X,water:X,note:X,meas:{waist:X,arm:30},meals:[{id:'m'+X,name:'Snack'+X,pname:X,text:X,kcal:X,protein:X,salt:X,fiber:X,g:X,k100:X}]}],
+    splits:[{id:'p'+X,name:X,days:[{id:'d'+X,name:X,ex:['A'+X]}]}], foodFav:[{name:X,brand:X,kc100:X,qty:X,serving:X}], savedMeals:[{id:X,name:X,items:[{kc:X,pname:X}]}],
+    customBarcodes:{[X]:{name:X,kc100:X}}, goals:{sessions:X,setsPerMuscle:X,kcalTarget:X,proteinTarget:X,proteinPerKg:X,restSec:X}, nutrition:{phase:X,mode:X,manualKcal:X,cutLevel:X,bulkLevel:X}, ui:{theme:X} };
+  const RUNDGANG = `const bilder=()=>qa('img').length; let n=0; const schau=async()=>{ await sl(40); n+=bilder(); };
+    for(const b of qa('nav button')){ b.click(); await schau(); }
+    for(const b of qa('#anSub button')){ b.click(); await schau(); }
+    qa('#mealList [data-collapse]').forEach(b=>b.click()); await schau();
+    qa('#exlist [data-exg]').map(b=>b.dataset.exg).forEach(g=>qa('#exlist [data-exg]').find(b=>b.dataset.exg===g).click()); await schau();
+    q('#today').click(); await schau(); q('.calclose').click(); q('#macroMore').click(); await schau();
+    q('#copyDayBtn')?.click(); await schau(); q('#copyOv').style.display='none'; q('#measEdit').click(); await schau(); q('#measOv').style.display='none';
+    q('#mealList [data-add]').click(); await schau(); q('.mealset')?.click(); await schau(); qa('.prod')[0]?.click(); await schau(); q('.foodclose').click();
+    q('#phasePill').click(); await schau(); q('#goalOv').style.display='none';
+    q('#wlist [data-assign]').click(); await schau(); q('.choicecancel')?.click(); q('#anExBtn').click(); await schau(); q('.pickclose').click();
+    q('.js-start').click(); await schau(); qa('#startList [data-day]')[0].click(); await sl(100); await schau(); q('.atclose').click(); q('.atcancel').click();
+    q('#wlist [data-edit]').click(); await schau();`;
+  await load({ workouts:[], body:[] });
+  r = await step(`await imp(${JSON.stringify(boese)}); const da=dbNow().workouts.length; ${RUNDGANG} return {da, bilder:n, x:window.__x||0};`);
+  check('13 Manipuliertes Backup wird entschärft (Import)', r?.da===2 && r.bilder===0 && r.x===0, r);
+  await load(boese);
+  r = await step(`${RUNDGANG} const w=dbNow().workouts; return {bilder:n, x:window.__x||0, satz:w[0].sets[0]};`);
+  check('13 Auch bereits gespeicherte Daten werden entschärft', r?.bilder===0 && r.x===0, r);
+  await step(`q('.del').click(); return 1;`);
+  await load({ workouts:[], body:[] });
+  r = await step(`await imp({workouts:['a','b'].map(i=>({id:i+' <',sessionId:'gemeinsam <',date:'2026-01-05',exercise:i,sets:[{w:'52,5',r:8}]})),body:[]}); const w=dbNow().workouts; return {gleich:w[0].sessionId===w[1].sessionId, ids:w[0].id!==w[1].id, w:w[0].sets[0].w};`);
+  check('13 Einheiten bleiben zusammen, Zahlen als Text werden Zahlen', r?.gleich && r.ids && r.w===52.5, r);
+
+  // 14) Bibliotheken kommen vom eigenen Server
+  await load({ workouts:[], body:[] });
+  r = await step(`const lade=src=>new Promise((a,b)=>{const s=document.createElement('script');s.src=src;s.onload=a;s.onerror=()=>b(new Error('fehlt: '+src));document.head.appendChild(s);});
+    await lade('vendor/xlsx.full.min.js'); const v=XLSX.version; const ws=XLSX.utils.aoa_to_sheet([['Datum','Gewicht'],[new Date(2025,11,1),80.5],['02.12.2025','80,7']]);
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'a'); const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'}); delete window.XLSX;
+    await q('#csvFile').onchange({target:{files:[new File([buf],'echt.xlsx')]}}); await q('#csvGo').onclick();
+    delete window.BarcodeDetector; Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>{throw new Error('keine Kamera');}}});
+    q('#foodOv .scanbtn').click(); await sl(700);
+    return {v, body:dbNow().body, zx:typeof window.ZXing?.BrowserMultiFormatReader, stream:typeof window.ZXing?.BrowserMultiFormatReader?.prototype.decodeFromStream, fremd:[...document.scripts].map(s=>s.src).filter(s=>/^http/.test(s)&&!s.startsWith(location.origin))};`);
+  check('14 Echte Excel-Datei mit aktueller Bibliothek', r?.v==='0.20.3' && r.body?.length===2 && r.body[0].date==='2025-12-01' && r.body[0].weight===80.5 && r.body[1].weight===80.7, r);
+  check('14 Scanner-Code lokal, nichts von fremden Servern', r?.zx==='function' && r.stream==='function' && r.fremd.length===0, r);
+
+  // 15) Offline — nur mit der echten Seite, der Service Worker gilt je Ordner
+  if(PAGE==='/index.html'){
+    const auf = async () => { errors.length=0; await evalJs('window.__alt=1'); const t=Date.now(); cdp(ws, 'Page.navigate', { url:`http://127.0.0.1:${PORT}/` }); await ready();   // nicht auf die Antwort warten: bei haengendem Netz kaeme keine
+      errors.length=0;
+      return { da: await evalJs(`!!document.querySelector('logbuch-app')?.shadowRoot?.querySelector('.view.on')`), ms: Date.now()-t }; };
+    await evalJs(`(async()=>{ for(const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for(const k of await caches.keys()) await caches.delete(k); })()`);
+    await auf(); await evalJs(`navigator.serviceWorker.ready.then(()=>1)`); await sleep(300);
+    netz='weg'; r = await auf();
+    check('15 Startet offline schon nach dem ersten Besuch', r.da, r);
+    r = await evalJs(`fetch('vendor/zxing.min.js').then(x=>x.status).catch(e=>String(e))`);
+    check('15 Scanner-Code ist offline vorhanden', r===200, r);
+    netz='500'; r = await auf(); const nach500 = r;
+    netz='weg'; r = await auf();
+    check('15 Fehlerseite verdrängt die gute Kopie nicht', nach500.da && r.da, [nach500, r]);
+    netz='haengt'; r = await auf();
+    check('15 Hängendes Netz: Start in unter 5 Sekunden', r.da && r.ms<5000, r);
+    netz='ok'; server.closeAllConnections(); r = await auf();
+    check('15 Mit Netz normal', r.da, r);
+  }
+  }
   check('Keine JS-Fehler in den Regressionstests', errors.length === 0, errors);
 
   console.log(`\n${pass} ok, ${fail} fehlgeschlagen`);
 
   ws.close();
   chrome.kill();
-  server.close();
+  server.closeAllConnections(); server.close();
   try { fs.rmSync(userDir, { recursive:true, force:true }); } catch(e){}
   process.exit(fail ? 1 : 0);
 }

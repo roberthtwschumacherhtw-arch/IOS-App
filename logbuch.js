@@ -796,8 +796,30 @@ let db = freshDb();
 // Macht aus fremden oder alten Daten einen vollstaendigen, startfaehigen Zustand.
 // Eine Quelle fuer Start UND Backup-Import. Eintraege, an denen das Rendern
 // abstuerzen wuerde, werden ausgelassen und gezaehlt.
+// Sicherheit: Zahlen und IDs landen an vielen Stellen ungefiltert im HTML. Hier
+// ist die Grenze, an der sie wirklich zu Zahlen und harmlosen IDs werden.
+// Freitexte (Namen, Notizen) bleiben unveraendert, die laufen ueber esc().
+const NUM_SET  = ['w','r','rir'];
+const NUM_DAY  = ['weight','steps','kcal','protein','fat','carbs','water'];
+const NUM_MEAL = ['kcal','protein','fat','carbs','salt','fiber','g','k100','p100','f100','c100','s100','fib100'];
+const NUM_CART = ['kc','pr','ft','cb','salt','fib','g','k100','p100','f100','c100','s100','fib100'];
+const NUM_PROD = ['kc100','pr100','ft100','cb100','s100','fib100','serving'];
+const NUM_GOAL = ['sessions','setsPerMuscle','kcalTarget','proteinTarget','proteinPerKg','restSec'];
 function normalizeDb(d){
   let skipped = 0;
+  const toNum = v => typeof v==='number' ? (isFinite(v)?v:null) : typeof v==='string' ? num(v) : null;
+  const nums = (o, keys) => { const e={...o}; for(const k of keys) if(e[k]!=null) e[k]=toNum(e[k]); return e; };
+  const numMap = o => { const e={}; for(const k in o){ const v=toNum(o[k]); if(v!=null) e[k]=v; } return e; };
+  // Gleiche fremde ID → gleiche neue ID, damit Einheiten zusammenbleiben
+  const ids = new Map();
+  const safeId = v => {
+    if(v==null || v==='') return v;
+    const s=String(v);
+    if(/^[\w.:-]{1,64}$/.test(s)) return v;
+    if(!ids.has(s)) ids.set(s, uid());
+    return ids.get(s);
+  };
+  const withId = o => 'id' in o ? {...o, id:safeId(o.id)} : o;
   const isObj = x => !!x && typeof x==='object' && !Array.isArray(x);
   const obj = x => isObj(x) ? x : {};
   const list = (a, ok) => {
@@ -808,31 +830,44 @@ function normalizeDb(d){
   const isStr = x => typeof x==='string';
   const strs = (a, std) => { const l=list(a, isStr); return l.length ? l : [...std]; };
   const workouts = list(d.workouts, w=>isObj(w) && isDay(w.date) && isStr(w.exercise)
-    && Array.isArray(w.sets) && w.sets.every(isObj));
+    && Array.isArray(w.sets) && w.sets.every(isObj)).map(w=>{
+      const e = {...withId(w), sets:w.sets.map(s=>nums(s, NUM_SET))};
+      if('sessionId' in e) e.sessionId = safeId(e.sessionId);
+      return e;
+    });
   const body = [];
   for(const b of list(d.body, isObj)){
     // Frueherer Excel-Import machte aus der Tageszahl 45992 das Jahr 45992
     const m = /^\+0(\d{5})-01$/.exec(b.date);
     const date = m ? excelDay(+m[1]) : b.date;
     if(!isDay(date)){ skipped++; continue; }
-    const e = {...b, date};
-    if(e.meals!=null) e.meals = list(e.meals, isObj);
+    const e = {...nums(b, NUM_DAY), date};
+    if(e.meals!=null) e.meals = list(e.meals, isObj).map(x=>nums(withId(x), NUM_MEAL));
+    if(e.meas!=null) e.meas = numMap(obj(e.meas));
     const da = m && body.find(x=>x.date===date);
     if(da){ for(const k in e) if(da[k]==null) da[k]=e[k]; }
     else body.push(e);
   }
-  const splits = list(d.splits, s=>isObj(s) && Array.isArray(s.days)).map(s=>({...s,
-    days: list(s.days, isObj).map(t=>({...t, ex:list(t.ex||t.exercises, isStr)}))}));
+  const splits = list(d.splits, s=>isObj(s) && Array.isArray(s.days)).map(s=>({...withId(s),
+    days: list(s.days, isObj).map(t=>({...withId(t), ex:list(t.ex||t.exercises, isStr)}))}));
   const customBarcodes = {...obj(d.customBarcodes)};
   // Altlast: "Frei eintragen" speicherte das Klick-Ereignis als Barcode
   for(const k in customBarcodes) if(k.startsWith('[object ') || !isObj(customBarcodes[k])) delete customBarcodes[k];
+    else customBarcodes[k] = nums(customBarcodes[k], NUM_PROD);
+  const exGroups = {...obj(d.exGroups)};
+  for(const k in exGroups) if(!GROUP_ORDER.includes(exGroups[k])) delete exGroups[k];
+  const nutrition = nums({...DEFAULT_NUTRITION, ...obj(d.nutrition)}, ['manualKcal']);
+  if(!['maintain','cut','bulk'].includes(nutrition.phase)) nutrition.phase = DEFAULT_NUTRITION.phase;
+  if(nutrition.mode!=='manual') nutrition.mode = 'auto';
+  const goals = nums({...DEFAULT_GOALS, ...obj(d.goals)}, NUM_GOAL);
+  for(const k in DEFAULT_GOALS) if(goals[k]==null) goals[k] = DEFAULT_GOALS[k];
   return {skipped, db:{...freshDb(),
     exercises: strs(d.exercises, DEFAULT_EX), workouts, body, splits,
-    exGroups:obj(d.exGroups), exNotes:obj(d.exNotes), customBarcodes, heat:obj(d.heat), exRest:obj(d.exRest),
-    savedMeals:list(d.savedMeals, m=>isObj(m) && isStr(m.name)).map(m=>({...m, items:list(m.items, isObj)})),
-    sex:d.sex||'m', age:d.age||null, height:d.height||null,
-    mealTypes:strs(d.mealTypes, DEFAULT_MEALS), goals:{...DEFAULT_GOALS, ...obj(d.goals)},
-    foodFav:list(d.foodFav, isObj), nutrition:{...DEFAULT_NUTRITION, ...obj(d.nutrition)},
+    exGroups, exNotes:obj(d.exNotes), customBarcodes, heat:numMap(obj(d.heat)), exRest:numMap(obj(d.exRest)),
+    savedMeals:list(d.savedMeals, m=>isObj(m) && isStr(m.name)).map(m=>({...withId(m), items:list(m.items, isObj).map(x=>nums(x, NUM_CART))})),
+    sex:d.sex==='w'?'w':'m', age:toNum(d.age)||null, height:toNum(d.height)||null,
+    mealTypes:strs(d.mealTypes, DEFAULT_MEALS), goals,
+    foodFav:list(d.foodFav, isObj).map(f=>nums(f, NUM_PROD)), nutrition,
     ui:{theme:'auto', activeMode:true, ...obj(d.ui)}, lastExport:isDay(d.lastExport)?d.lastExport:null}};
 }
 
@@ -862,7 +897,7 @@ const e1rm = (w,r) => {
 };
 const round = (n,d=1) => Math.round(n*10**d)/10**d;
 const uid = () => Math.random().toString(36).slice(2,9);
-const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._x); t._x=setTimeout(()=>t.classList.remove('on'),2200); }
 
@@ -2652,8 +2687,20 @@ function showProdDetail(p){
 }
 
 /* ---- Barcode-Scanner ---- */
-let _zxP=null;
-function loadZX(){ if(window.ZXing) return Promise.resolve(window.ZXing); if(_zxP) return _zxP; _zxP=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'; s.onload=()=>res(window.ZXing); s.onerror=()=>rej(new Error('ZXing load failed')); document.head.appendChild(s); }); return _zxP; }
+const _libs={};
+// Zusatzbibliotheken liegen im eigenen Ordner vendor/, nicht auf fremden Servern.
+// Scheitert das Laden, darf der naechste Versuch es erneut probieren.
+function loadLib(name, src){
+  if(window[name]) return Promise.resolve(window[name]);
+  return _libs[name] = _libs[name] || new Promise((res,rej)=>{
+    const s=document.createElement('script'); s.src=src;
+    s.onload=()=>res(window[name]);
+    s.onerror=()=>{ s.remove(); delete _libs[name]; rej(new Error(name+' konnte nicht geladen werden')); };
+    document.head.appendChild(s);
+  });
+}
+const loadZX = ()=>loadLib('ZXing','vendor/zxing.min.js');
+const loadXLSX = ()=>loadLib('XLSX','vendor/xlsx.full.min.js');
 const scanOv=document.createElement('div'); scanOv.id='scanOv'; scanOv.className='pickov'; scanOv.style.display='none';
 scanOv.innerHTML=`<div class="picksheet">
   <div class="li-t" style="margin-bottom:8px">Barcode scannen</div>
@@ -3746,18 +3793,6 @@ function parseDateRaw(s){
   m = s.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{2})(?!\d)/); if(m) return `20${m[3]}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
   if(/^\d{5}([.,]\d+)?$/.test(s)) return excelDay(num(s));   // Excel-Tageszahl
   const d = new Date(s); return isNaN(d) ? null : iso(d);
-}
-let _xlsxP = null;
-function loadXLSX(){
-  if(window.XLSX) return Promise.resolve(window.XLSX);
-  if(_xlsxP) return _xlsxP;
-  _xlsxP = new Promise((res,rej)=>{
-    const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-    s.onload = ()=>res(window.XLSX); s.onerror = ()=>rej(new Error('SheetJS konnte nicht geladen werden'));
-    document.head.appendChild(s);
-  });
-  return _xlsxP;
 }
 // Zellen mit Komma ("80,5") quoten, sonst zerfallen sie in zwei Spalten.
 function xlsxCell(c){

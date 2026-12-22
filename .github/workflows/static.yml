@@ -27,7 +27,7 @@ jobs:
       - name: Build dist
         run: |
           mkdir -p dist
-          cp index.html sw.js dist/
+          cp -r index.html sw.js vendor dist/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
