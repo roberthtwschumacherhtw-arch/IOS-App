@@ -141,7 +141,9 @@ async function run(){
     const sl=ms=>new Promise(r=>setTimeout(r,ms)); const dbNow=()=>JSON.parse(localStorage.getItem('logbuch.v1'));
     const menue=async(wo,i)=>{ q(wo+' [data-smenu]').click(); await sl(20); q('[data-choice="'+i+'"]').click(); await sl(20); };
     const tag=n=>{const d=new Date();d.setDate(d.getDate()+n);return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
-    window.confirm=()=>true; window.prompt=()=>null; HTMLAnchorElement.prototype.click=function(){};
+    window.confirm=()=>{throw new Error('Systemfenster');}; window.prompt=()=>null;
+    if(!window.__ja){ window.__ja=new MutationObserver(()=>{ const b=q('.jaok'); if(b.closest('.pickov').style.display==='flex') b.click(); }); __ja.observe(q('.jaok').closest('.pickov'),{attributes:true}); }   // Rueckfragen bestaetigen
+    HTMLAnchorElement.prototype.click=function(){};
     const imp=o=>q('#impJson').onchange({target:{files:[new File([typeof o==='string'?o:JSON.stringify(o)],'b.json')],value:''}});`;
   const step = async body => {
     const r = await cdp(ws, 'Runtime.evaluate', { expression: `(async()=>{${PRE}\n${body}})()`, returnByValue:true, awaitPromise:true });
@@ -273,12 +275,12 @@ async function run(){
   // 12) Eigene Dialoge statt Browser-Fenster
   await load(MIT);
   r = await step(`let alt=0; window.prompt=()=>{alt++; return null;}; const out={};
-    const frag=async(btn,wert)=>{ btn.click(); await sl(30); const offen=q('.askinput').closest('.pickov').style.display==='flex'; if(offen){ q('.askinput').value=wert; q('.askok').click(); await sl(80); } return offen; };
+    const frag=async(btn,wert)=>{ btn.click(); await sl(30); const offen=q('.askinput').closest('.pickov').style.display==='flex'; if(offen){ q(btn.dataset.choice==='3'?'.askdate':'.askinput').value=wert; q('.askok').click(); await sl(80); } return offen; };
     out.menge=(qa('#mealList [data-collapse]').find(b=>b.dataset.collapse==='Snack').click(), await frag(q('[data-medit]'),'50')) && dbNow().body[0].kcal;
     out.split=await frag(q('#addSplit'),'Neu') && dbNow().splits.length;
     out.protein=await frag(q('#nutriEdit'),'2,0/kg') && dbNow().goals.proteinPerKg;
     await menue('#wlist',2); await sl(30); const w=qa('[data-choice]').find(b=>/Push/.test(b.textContent)); if(w){ w.click(); await sl(80); } out.tag=dbNow().workouts[0].day;
-    q('#today').click(); q('#calDayBody [data-smenu]').click(); out.datum=await frag(q('[data-choice="3"]'),'05.01.2026') && dbNow().workouts[0].date; q('.calclose').click();
+    q('#today').click(); q('#calDayBody [data-smenu]').click(); out.datum=await frag(q('[data-choice="3"]'),'2026-01-05') && dbNow().workouts[0].date; q('.calclose').click();
     q('#goalEdit').click(); for(const [f,v] of [['#gSess','4'],['#gSets','12']]){ q(f).value=v; q(f).dispatchEvent(new Event('change')); await sl(50); } q('#goalClose').click(); out.ziele=dbNow().goals.sessions+'/'+dbNow().goals.setsPerMuscle;
     q('#addSplit').click(); await sl(30); q('.askcancel').click(); await sl(50); out.abbruch=dbNow().splits.length;
     return {...out, alt};`);
