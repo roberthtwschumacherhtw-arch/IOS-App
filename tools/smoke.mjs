@@ -116,7 +116,7 @@ async function run(){
   await cdp(ws, 'Page.navigate', { url: `http://127.0.0.1:${PORT}${PAGE}` });
   await ready();
   const navCount = await evalJs(`document.querySelector('logbuch-app')?.shadowRoot?.querySelectorAll('nav button').length || 0`);
-  check('Custom Element + Nav gerendert (5 Tabs)', navCount === 5, navCount);
+  check('Custom Element + Nav gerendert (4 Tabs)', navCount === 4, navCount);
   const hasHeader = await evalJs(`!!document.querySelector('logbuch-app')?.shadowRoot?.querySelector('header h1')`);
   check('Header vorhanden', hasHeader === true, hasHeader);
   check('Keine JS-Fehler beim Frischstart', errors.length === 0, errors);
@@ -132,7 +132,7 @@ async function run(){
   await evalJs(`localStorage.setItem('logbuch.v1', ${JSON.stringify(oldBackup)})`);
   await reload();
   const navCount2 = await evalJs(`document.querySelector('logbuch-app')?.shadowRoot?.querySelectorAll('nav button').length || 0`);
-  check('App startet mit altem Backup (Migration)', navCount2 === 5, navCount2);
+  check('App startet mit altem Backup (Migration)', navCount2 === 4, navCount2);
   check('Keine JS-Fehler nach Migration', errors.length === 0, errors);
 
   // --- Test C: Regressionen Phase 1 ---
