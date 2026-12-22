@@ -1,7 +1,7 @@
 // Boot-/Smoke-Test: rendert die App in echtem Chrome (headless) via DevTools-Protokoll.
 //   node tools/smoke.mjs          → Quelle (logbuch.js ueber harness.html)
 //   node tools/smoke.mjs bundle   → ausgelieferte index.html
-// Zusatz teil1 … teil4 startet nur diesen Teil. Die Teile sind unabhaengig
+// Zusatz teil1 … teil5 startet nur diesen Teil. Die Teile sind unabhaengig
 // (eigene Ports, eigenes Profil) und duerfen gleichzeitig laufen.
 // Keine npm-Abhängigkeit — nutzt Node's native WebSocket + fetch.
 import http from 'http';
@@ -14,8 +14,8 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 const PAGE = process.argv.includes('bundle') ? '/index.html' : '/tools/harness.html';
-const nur = process.argv.find(a => /^teil[1234]$/.test(a));
-const TEIL1 = !nur || nur==='teil1', TEIL2 = !nur || nur==='teil2', TEIL3 = !nur || nur==='teil3', TEIL4 = !nur || nur==='teil4';
+const nur = process.argv.find(a => /^teil[12345]$/.test(a));
+const TEIL1 = !nur || nur==='teil1', TEIL2 = !nur || nur==='teil2', TEIL3 = !nur || nur==='teil3', TEIL4 = !nur || nur==='teil4', TEIL5 = !nur || nur==='teil5';
 let netz = 'ok';   // ok | 500 | haengt | weg — fuer die Offline-Tests
 console.log('Seite:', PAGE);
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -343,6 +343,35 @@ async function run(){
     netz='ok'; server.closeAllConnections(); r = await auf();
     check('15 Mit Netz normal', r.da, r);
   }
+  }
+  if(TEIL5){
+  // 16) Speichern baut die unsichtbare Analyse nicht neu auf, beim Oeffnen ist sie aktuell
+  const tagV = n => new Date(Date.now()-n*864e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  await load({ workouts:[3,1].map(n=>({id:'w'+n,sessionId:'s'+n,date:tagV(n),exercise:'Bankdrücken',sets:[{w:80,r:8}]})), body:[3,2,1].map(n=>({date:tagV(n),weight:80,kcal:2000,water:2000})) });
+  r = await step(`let n=0; const mo=new MutationObserver(l=>n+=l.length); for(const d of ['#c-weight','#bodyStats','#c-water','#c-vol']) mo.observe(q(d),{childList:true,subtree:true});
+    q('#bw').value='77.7'; await q('#saveB').onclick(); await sl(50); const beimSichern=n;
+    qa('nav button').find(b=>b.dataset.v==='an').click(); await sl(50); const offen=q('#weightSel').textContent, wasser=q('#waterStats').textContent;
+    q('#today').click(); q('.calclose').click(); await imp({workouts:[],body:[{date:tag(0),weight:66.6}]}); await sl(50);
+    return {beimSichern, offen, wasser, sofort:q('#weightSel').textContent};`);
+  check('16 Sichern lässt die unsichtbare Analyse in Ruhe', r?.beimSichern===0, r);
+  check('16 Analyse ist beim Öffnen und in der offenen Ansicht aktuell', /77\.7/.test(r?.offen) && /2,0/.test(r.wasser) && /66\.6/.test(r.sofort), r);
+
+  // 17) Online-Suche nur auf Wunsch
+  await load({ workouts:[], body:[] });
+  r = await step(`const urls=[]; let antwort=()=>new Response(JSON.stringify({products:[{code:'1',product_name:'Haferkeks Spezial',nutriments:{'energy-kcal_100g':450}}]}));
+    window.fetch=async u=>{ urls.push(String(u)); return antwort(); };
+    const f=q('.prodq'), tippe=async t=>{ f.value=t; f.dispatchEvent(new Event('input',{bubbles:true})); await sl(30); }; const liste=()=>q('.prodlist').textContent;
+    q('#mealList [data-add]').click(); for(const t of ['ha','haf','hafer']) await tippe(t); await sl(500);
+    const out={beimTippen:urls.length, lokal:/Haferflocken/.test(liste())};
+    q('.onlinego')?.click(); await sl(100); out.nachTipp=urls.length; out.treffer=/Haferkeks Spezial/.test(liste());
+    q('.prodgo').click(); await sl(100); out.wiederholt=urls.length;
+    antwort=()=>new Response('',{status:429}); await tippe('zimt'); f.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await sl(100); out.bremse=urls.length; out.text=liste();
+    antwort=()=>{throw new TypeError('Failed to fetch');}; await tippe('kaese'); q('.prodgo').click(); await sl(1600); out.ohneNetz=urls.length-out.bremse; out.text2=liste();
+    return out;`);
+  check('17 Tippen fragt nichts im Internet an, zeigt aber lokale Treffer', r?.beimTippen===0 && r.lokal, r);
+  check('17 Knopf sucht online, gleiche Suche nicht doppelt', r?.nachTipp===1 && r.treffer && r.wiederholt===1, r);
+  check('17 Bei "zu viele Anfragen" kein Nachhaken', r?.bremse===2 && /zu viele|kurz warten/i.test(r.text), r);
+  check('17 Ohne Netz höchstens 3 Versuche', r?.ohneNetz===3 && /Keine Verbindung/.test(r.text2), r);
   }
   check('Keine JS-Fehler in den Regressionstests', errors.length === 0, errors);
 

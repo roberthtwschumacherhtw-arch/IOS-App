@@ -2346,34 +2346,41 @@ function mapProd(p){
 }
 // OFF-Server liefern pro Anfrage zufällig mal keinen CORS-Header → "Failed to fetch".
 // Deshalb mehrfach wiederholen; ein neuer Versuch trifft meist einen funktionierenden Server.
-async function fetchJSONRetry(u, {signal, tries=6, delay=300, ok404=false}={}){
+async function fetchJSONRetry(u, {signal, tries=3, delay=300, ok404=false}={}){
   let last;
   for(let i=0;i<tries;i++){
     if(signal && signal.aborted) throw Object.assign(new Error('abort'),{name:'AbortError'});
     try{
       const r=await fetch(u,{signal});
       if(r.status===404 && ok404) return null;
-      if(!r.ok) throw new Error('HTTP '+r.status);
+      if(!r.ok) throw Object.assign(new Error('HTTP '+r.status), {status:r.status});
       return await r.json();
     }catch(e){
       if(e.name==='AbortError') throw e;
       last=e;
-      await new Promise(res=>setTimeout(res, delay));
+      if(e.status>=400 && e.status<500) break;      // Ablehnung: Nachhaken macht es schlimmer
+      if(i<tries-1) await new Promise(res=>setTimeout(res, delay*2**i));
     }
   }
   throw last||new Error('fetch fehlgeschlagen');
 }
+const _offCache=new Map();   // Treffer dieser Sitzung, damit gleiche Suchen nicht erneut anfragen
 async function offSearch(q, signal){
+  const key=fold(q);
+  if(_offCache.has(key)) return _offCache.get(key);
   const u=OFF+'/cgi/search.pl?search_terms='+encodeURIComponent(q)+'&search_simple=1&action=process&json=1&page_size=60&fields=code,product_name,brands,nutriments,quantity,serving_quantity';
   const d=await fetchJSONRetry(u,{signal});
-  return (d.products||[]).map(mapProd).filter(Boolean);
+  const res=(d.products||[]).map(mapProd).filter(Boolean);
+  if(_offCache.size>=30) _offCache.delete(_offCache.keys().next().value);
+  _offCache.set(key, res);
+  return res;
 }
 async function offBarcode(code){
   const u=OFF+'/api/v2/product/'+encodeURIComponent(code)+'.json?fields=code,product_name,brands,nutriments,quantity,serving_quantity';
   // Bei haengendem Netz nicht endlos warten
   const ac=new AbortController(), t=setTimeout(()=>ac.abort(), 10000);
   let d;
-  try{ d=await fetchJSONRetry(u,{tries:4, signal:ac.signal, ok404:true}); }   // 404 = Produkt unbekannt
+  try{ d=await fetchJSONRetry(u,{signal:ac.signal, ok404:true}); }   // 404 = Produkt unbekannt
   finally{ clearTimeout(t); }
   if(!d || d.status!==1 || !d.product) return null;
   return mapProd(d.product);
@@ -2470,7 +2477,7 @@ function showFavs(){
 const foodOv=document.createElement('div'); foodOv.id='foodOv'; foodOv.className='pickov'; foodOv.style.display='none';
 foodOv.innerHTML=`<div class="picksheet">
   <div class="foodtitle" id="foodTitle">Hinzufügen</div>
-  <div class="foodhead"><input class="picksearch prodq" type="text" placeholder="Produkt suchen …"><button class="ghost tiny prodgo">Suchen</button></div>
+  <div class="foodhead"><input class="picksearch prodq" type="text" enterkeyhint="search" placeholder="Produkt suchen …"><button class="ghost tiny prodgo">Suchen</button></div>
   <div class="foodacts"><button class="ghost tiny scanbtn">▣ Barcode</button><button class="ghost tiny freebtn">✎ Frei eintragen</button></div>
   <div class="picklist prodlist"></div>
   <div class="proddetail" style="display:none"></div>
@@ -2605,7 +2612,7 @@ function openFood(){
   foodOv.style.display='flex';
   setTimeout(()=>{ const q=foodOv.querySelector('.prodq'); if(q) q.focus(); },60);
 }
-let searchTimer=null, searchAbort=null, curQuery='', lastLocal=null;
+let searchAbort=null, curQuery='', lastLocal=null;
 function prodRow(p, i){
   const sub=(p.brand?esc(p.brand)+' · ':'')+Math.round(p.kc100)+' kcal · '+round(p.pr100||0,1)+' g P / 100 g'+(p.qty?' · '+esc(p.qty):'');
   return `<button class="pickitem prod" data-i="${i}"><div class="li-t">${esc(p.name)}</div><div class="li-s">${sub}</div></button>`;
@@ -2645,24 +2652,29 @@ async function runSearch(q){
     renderGroups(gs.concat([{title:'Datenbank (Open Food Facts)', items:ranked}]), list, ranked.length?'':'In der Datenbank nichts Passendes gefunden');
   }catch(e){
     if(e.name==='AbortError' || curQuery!==q) return;
-    renderGroups(gs, list, 'Keine Verbindung zur Datenbank ('+esc(e.message||'')+') — nochmal versuchen');
+    renderGroups(gs, list, (e.status===429 ? 'Zu viele Anfragen an die Datenbank — bitte kurz warten.'
+      : e.status ? 'Die Datenbank antwortet gerade nicht richtig ('+e.status+').'
+      : 'Keine Verbindung zur Datenbank.')+onlineBtn('Nochmal versuchen'));
   }
 }
+function onlineBtn(text){ return '<button class="ghost tiny onlinego" style="width:100%;margin-top:8px">'+text+'</button>'; }
+foodOv.querySelector('.prodlist').addEventListener('click', e=>{ if(e.target.closest('.onlinego')) searchNow(); });
+function searchNow(){ const q=foodOv.querySelector('.prodq').value.trim(); if(q.length>=2) runSearch(q); }
 function onQueryInput(){
   const q=foodOv.querySelector('.prodq').value.trim();
-  clearTimeout(searchTimer);
+  if(searchAbort) searchAbort.abort();
   const list=foodOv.querySelector('.prodlist');
-  if(q.length<2){ if(searchAbort) searchAbort.abort(); curQuery=''; showFavs(); return; }
-  // Lokale Treffer sofort zeigen, der Netz-Call kommt gedrosselt hinterher.
+  if(q.length<2){ curQuery=''; showFavs(); return; }
+  // Beim Tippen nur lokal suchen. Open Food Facts sperrt Apps, die bei jedem
+  // Buchstaben anfragen — online geht es erst auf Wunsch.
   curQuery=q;
-  renderGroups(localGroups(q), list, 'Datenbank wird durchsucht …');
-  searchTimer=setTimeout(()=>runSearch(q), 350);
+  renderGroups(localGroups(q), list, onlineBtn('Online nach mehr Produkten suchen'));
 }
 foodOv.querySelector('.prodq').addEventListener('input', onQueryInput);
 // iOS meldet die neue Viewport-Hoehe teils erst nach der Tastatur-Animation
 foodOv.querySelector('.prodq').addEventListener('focus', ()=>{ setTimeout(syncViewport,120); setTimeout(syncViewport,400); });
-foodOv.querySelector('.prodgo').onclick=()=>{ const q=foodOv.querySelector('.prodq').value.trim(); if(q.length>=2){ clearTimeout(searchTimer); runSearch(q); } };
-foodOv.querySelector('.prodq').addEventListener('keydown',e=>{ if(e.key==='Enter'){ const q=e.target.value.trim(); if(q.length>=2){ clearTimeout(searchTimer); runSearch(q); } } });
+foodOv.querySelector('.prodgo').onclick=searchNow;
+foodOv.querySelector('.prodq').addEventListener('keydown',e=>{ if(e.key==='Enter') searchNow(); });
 function showProdDetail(p){
   showPane('detail');
   const det=foodOv.querySelector('.proddetail');
@@ -3394,6 +3406,9 @@ function weightCursor(r, i){
   s+='<text x="'+(bx+11).toFixed(1)+'" y="'+(by+31)+'" font-family="var(--mono)" font-size="10" fill="var(--ink-30)">'+fmtDate(p.date)+'</text>';
   return s;
 }
+// Die Analyse ist mit Abstand die teuerste Ansicht. Beim Speichern wird sie nur
+// erneuert, wenn sie zu sehen ist; beim Oeffnen baut die Navigation sie frisch auf.
+function renderAnalysisIfOpen(){ if($('#v-an').classList.contains('on')) renderAnalysis(); }
 function renderAnalysis(){
   renderGoals();
   renderAnPeriod();
@@ -3511,9 +3526,11 @@ function renderAnalysis(){
     <div class="stat"><div class="k">Einheiten</div><div class="v">${pts.length}</div><div class="s">${lastP?'zuletzt '+fmtDate(lastP.date):'—'}</div></div>`;
   $('#i-str').innerHTML = (gain!=null) ? '<b>'+esc(ex)+'</b>: e1RM '+(gain>0?'+':'')+round(gain,1)+'% seit Beginn über '+pts.length+' Einheiten.'+(gain>1?' Kraft steigt sauber.':gain<-1?' Rückläufig — Regeneration/Volumen prüfen.':' Weitgehend gehalten.') : 'Für diese Übung noch zu wenig Daten im Zeitraum.';
 
-  const bwAt = d => {
-    const cands = b.filter(x=>x.weight!=null).map(x=>({d:Math.abs(T(x.date)-T(d)), w:x.weight})).sort((p,q)=>p.d-q.d);
-    return (cands[0] && cands[0].d<=5*864e5) ? cands[0].w : null;
+  const gewogen = b.filter(x=>x.weight!=null).map(x=>({t:T(x.date), w:x.weight}));
+  const bwAt = d => {   // naechstgelegene Wiegung, hoechstens 5 Tage entfernt
+    const t = T(d); let best=null, bd=Infinity;
+    for(const g of gewogen){ const a=Math.abs(g.t-t); if(a<bd){ bd=a; best=g; } }
+    return best && bd<=5*864e5 ? best.w : null;
   };
   const rel = pts.map(p=>({date:p.date, e:p.best, w:bwAt(p.date)})).filter(p=>p.w!=null);
   if(rel.length>=2){
@@ -3614,12 +3631,14 @@ function renderAnalysis(){
     if(host){
       if(!rows.length){ host.innerHTML='<div class="emptybox"><div class="eb-t">Kein Wasser erfasst</div><div class="eb-s">Auf der Koerper-Seite mit den Schnelltasten eintragen.</div></div>'; if(st) st.innerHTML=''; }
       else {
+        const lw=latestWeight(), vols=volumeByDay();      // einmal statt je Tag
+        const ziel=new Map(rows.map(x=>[x.date, waterTarget(x.date, lw, vols)]));
         host.innerHTML=chart([
           {pts:rows.map(x=>({x:T(x.date), y:x.water/1000})), color:'var(--blue)', type:'bar', op:.55},
-          {pts:rows.map(x=>({x:T(x.date), y:waterTarget(x.date)/1000})), color:'var(--ink-30)', w:1.4, dash:true}
+          {pts:rows.map(x=>({x:T(x.date), y:ziel.get(x.date)/1000})), color:'var(--ink-30)', w:1.4, dash:true}
         ], {h:170, zero:true});
         const avg=rows.reduce((a,c)=>a+c.water,0)/rows.length;
-        const erreicht=rows.filter(x=>x.water>=waterTarget(x.date)).length;
+        const erreicht=rows.filter(x=>x.water>=ziel.get(x.date)).length;
         if(st) st.innerHTML=
             '<div class="stat"><div class="k">ø pro Tag</div><div class="v">'+dec1(avg/1000)+'</div><div class="s">Liter</div></div>'
           + '<div class="stat"><div class="k">Ziel erreicht</div><div class="v">'+erreicht+'</div><div class="s">von '+rows.length+' Tagen</div></div>';
@@ -3903,7 +3922,7 @@ $('#impJson').onchange = async e=>{
     db = neu.db;
     if(!db.lastExport) db.lastExport = alt.lastExport||null;
     // Erst anzeigen, dann speichern: scheitert die Anzeige, bleibt der alte Stand.
-    try{ renderAll(); }
+    try{ renderAll(); renderAnalysis(); }
     catch(err){ db = alt; renderAll(); throw err; }
     if(await Store.save(db)) toast('Backup eingespielt');
     e.target.value='';
@@ -4298,7 +4317,7 @@ exEdOv.querySelector('.exed-del').onclick=async()=>{
 function renderAll(){
   fillDaySel();
   fillAnEx();
-  renderWList(); renderPlan(); renderBody(); renderAnalysis(); renderExList(); renderCal();
+  renderWList(); renderPlan(); renderBody(); renderAnalysisIfOpen(); renderExList(); renderCal();
   renderMeals(); renderNutri(); renderGoals(); renderDataStats(); updateUnitPill();
   renderWater(); renderMeas(); renderDayNote();
   if(typeof renderModeSeg==='function') renderModeSeg();
@@ -4351,12 +4370,14 @@ function saltTarget(d,heat){ let vol=0,tr=false; for(const w of db.workouts){ if
 // Grundbedarf ~35 ml je kg, plus Zuschlag fuers Training (Schweissverlust
 // steigt mit dem Volumen) und fuer Hitze — dieselbe Logik wie beim Salzziel,
 // damit beide Ziele nicht auseinanderlaufen.
-function waterTarget(d){
-  const w = latestWeight() || 75;
-  let ml = w*35;
-  let vol=0, tr=false;
-  for(const x of db.workouts) if(x.date===d){ tr=true; vol+=sessionStats(x).vol; }
-  if(tr) ml += 500 + Math.min(700, vol/12);
+function volumeByDay(){
+  const m = new Map();
+  for(const x of db.workouts) m.set(x.date, (m.get(x.date)||0)+sessionStats(x).vol);
+  return m;
+}
+function waterTarget(d, gewicht=latestWeight(), vols=volumeByDay()){
+  let ml = (gewicht||75)*35;
+  if(vols.has(d)) ml += 500 + Math.min(700, vols.get(d)/12);
   ml += (_getHeat(d)||0)*400;
   return Math.round(ml/50)*50;
 }
@@ -4445,7 +4466,7 @@ function openMeas(){
     if(Object.keys(meas).length) en.meas=meas; else delete en.meas;
     await Store.save(db);
     ov.style.display='none';
-    renderMeas(); renderAnalysis(); renderDataStats();
+    renderMeas(); renderAnalysisIfOpen(); renderDataStats();
     toast(Object.keys(meas).length?'Umfänge gespeichert':'Umfänge gelöscht');
   };
 }
