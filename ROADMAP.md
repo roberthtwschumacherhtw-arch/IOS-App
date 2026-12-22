@@ -30,11 +30,16 @@ was beim Umsetzen schiefgehen kann oder noch unklar ist.
 
 ### 1. Ein Training geht beim Speichern nie verloren
 
+**Umgesetzt am 22.12.2026**, noch nicht veröffentlicht.
+
 Nutzen hoch · Aufwand klein · Risiko klein
 
-Nachgestellt: Ist der Speicher voll, meldet die App zwar einen Fehler, löscht aber
-trotzdem den Entwurf und zeigt den Abschluss. Nach dem Neustart ist das Training
-weg.
+Vorher (nachgestellt): War der Speicher voll, meldete die App zwar einen Fehler,
+löschte aber trotzdem den Entwurf und zeigte den Abschluss. Nach dem Neustart war
+das Training weg.
+
+Grenze: Ist der Speicher so voll, dass nicht einmal der Entwurf hineinpasst, bleiben
+die Sätze nur bei offener App erhalten. Die App warnt dann.
 
 **Fertig, wenn**
 - nach einem fehlgeschlagenen Speichern alle Sätze noch da sind, auch nach einem

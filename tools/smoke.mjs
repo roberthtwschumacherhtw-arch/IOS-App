@@ -182,6 +182,30 @@ async function run(){
   await reload();
   r = await step(`await sl(800); await q('#saveW').onclick(); return dbNow().workouts;`);
   check('1 Bearbeitung überlebt Neustart ohne Dublette', r?.length===1 && r[0].date==='2026-01-05' && r[0].day==='Pull', r);
+  // Speicherfehler: Saetze bleiben da, kein Abschluss, auch nach einem Neustart
+  const VOLL = `window.__ja.disconnect(); if(!window.__set) window.__set=Storage.prototype.setItem;
+    const voll=keys=>{ Storage.prototype.setItem=function(k,v){ if(keys.includes(k)) throw new DOMException('voll','QuotaExceededError'); return window.__set.call(this,k,v); }; };
+    const ja=()=>q('.jaok').closest('.pickov').style.display==='flex', erg=()=>q('.ab-t').closest('.pickov').style.display!=='none';
+    const stand=()=>({frage:ja(), abschluss:erg(), offen:q('#trainOv').style.display, saetze:qa('#blocks .setrow[data-done="1"]').length, w:dbNow().workouts, draft:!!localStorage.getItem('logbuch.draft')});`;
+  await load(PLAN);
+  r = await step(`${VOLL} q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100);
+    q('.at-w').value='80'; q('.at-r').value='8'; q('.at-ok').click(); await sl(800); voll(['logbuch.v1']); q('#saveW').click(); await sl(80); return stand();`);
+  check('1 Speicherfehler: Sätze und Entwurf bleiben, kein Abschluss', r?.frage && !r.abschluss && r.offen==='flex' && r.saetze===1 && r.w.length===0 && r.draft, r);
+  await reload();
+  r = await step(`return {n:qa('#blocks .setrow[data-done="1"]').length, w:qa('#blocks .setrow input')[0]?.value};`);
+  check('1 Speicherfehler: Sätze sind nach dem Neustart noch da', r?.n===1 && r.w==='80', r);
+  r = await step(`${VOLL} await sl(800); voll(['logbuch.v1']); q('#saveW').click(); await sl(80); const vorher=ja(); voll([]); q('.jaok').click(); await sl(80); return {vorher, ...stand()};`);
+  check('1 Nochmal versuchen speichert genau einmal', r?.vorher && !r.frage && r.abschluss && r.w.length===1 && r.w[0].sets.length===1 && !r.draft, r);
+  // Beim Bearbeiten darf die alte Fassung nicht verschwinden
+  await load({ workouts:[{id:'w1',sessionId:'s1',date:'2026-01-05',exercise:'Latzug',sets:[{w:50,r:10}],note:null,day:'Pull'}], body:[] });
+  r = await step(`${VOLL} await menue('#wlist',0); await sl(100); qa('#blocks .setrow input')[0].value='55'; await sl(800); voll(['logbuch.v1']); q('#saveW').click(); await sl(80); const s=stand();
+    voll([]); q('[data-w="250"]').click(); await sl(80); return {...s, danach:dbNow().workouts};`);
+  check('1 Speicherfehler beim Bearbeiten: alte Einheit bleibt, Eingabe auch', r?.frage && r.saetze===1 && r.draft && r.danach.length===1 && r.danach[0].id==='w1' && r.danach[0].sets[0].w===50, r);
+  // Laesst sich nicht einmal der Entwurf sichern, sagt die App das
+  await load(PLAN);
+  r = await step(`${VOLL} q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100); voll(['logbuch.draft']);
+    q('.at-w').value='80'; q('.at-r').value='8'; q('.at-ok').click(); await sl(30); return q('#toast').textContent;`);
+  check('1 Warnung, wenn der Entwurf nicht gesichert werden kann', /nicht gesichert/.test(r), r);
 
   }
   if(TEIL2){

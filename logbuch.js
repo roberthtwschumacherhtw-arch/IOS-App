@@ -2089,7 +2089,7 @@ function updateBlockSummaries(){
    und Backups bleiben davon unberuehrt. */
 const DRAFT_KEY = 'logbuch.draft';
 let draftPaused = true;             // bis restoreDraft() gelaufen ist
-let draftOk = false;
+let draftOk = false, draftGewarnt = false;
 function saveDraft(){
   if(draftPaused) return;
   try{
@@ -2105,8 +2105,12 @@ function saveDraft(){
         })
       }))
     }));
-    draftOk = true;
-  }catch(e){ draftOk = false; }
+    draftOk = true; draftGewarnt = false;
+  }catch(e){
+    draftOk = false;
+    // Einmal sagen, nicht bei jeder Eingabe
+    if(!draftGewarnt){ draftGewarnt = true; toast('Eingaben nicht gesichert. Bitte die App offen lassen.'); }
+  }
 }
 function restoreDraft(){
   let d=null;
@@ -2178,9 +2182,8 @@ $('#saveW').onclick = async ()=>{
                   swapped: b.dataset.planned && b.dataset.planned!==ex ? b.dataset.planned : null});
   }
   if(!entries.length) return toast('Keine vollständigen Sätze eingetragen');
-  if(editingSession){
-    db.workouts = db.workouts.filter(w=>(w.sessionId||w.id)!==editingSession);
-  }
+  const vorher = db.workouts;
+  db.workouts = vorher.filter(w=>!editingSession || (w.sessionId||w.id)!==editingSession);
   const prs = [];
   for(const e of entries){
     const prior = db.workouts.filter(x=>x.exercise===e.exercise && !(x.sessionId===sid));
@@ -2189,7 +2192,15 @@ $('#saveW').onclick = async ()=>{
     if(prior.length && s.best>bestBefore) prs.push({ex:e.exercise, neu:s.best, alt:bestBefore});
     db.workouts.push(e);
   }
-  await Store.save(db);
+  // Nicht gespeichert: alten Stand zuruecknehmen, Eingaben und Entwurf behalten.
+  if(!await Store.save(db)){
+    db.workouts = vorher;
+    saveDraft(); openAT();
+    if(await askJa(editingSession ? 'Änderungen nicht gespeichert' : 'Training nicht gespeichert',
+      'Vermutlich ist der Speicher voll. Deine Sätze sind noch da'+(draftOk ? ', auch wenn du die App schließt.' : '. Lass die App offen, sonst gehen sie verloren.'),
+      'Nochmal versuchen')) $('#saveW').click();
+    return;
+  }
   const wasEdit = !!editingSession, dauer = trainState.startAt ? Date.now()-trainState.startAt : null;
   editingSession = null; editingDayName = null; editStand = null; atDatumOffen = false;
   $('#daySel').value = '';
