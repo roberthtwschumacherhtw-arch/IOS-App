@@ -220,7 +220,7 @@ async function run(){
 
   // 6) Frei eintragen
   await load({ workouts:[], body:[], customBarcodes:{'[object PointerEvent]':{name:'x',kc100:1},'4000000000001':{name:'Echt',kc100:100}} });
-  r = await step(`q('#foodOv .freebtn').click(); await sl(80); const banner=!!q('.missbanner'); q('.ff-name').value='Brot'; q('.ff-kc').value='400'; q('.ff-add').click(); await q('#foodOv .cartgo').onclick();
+  r = await step(`q('#foodOv .freebtn').click(); await sl(80); const banner=!!q('.missbanner'); q('.ff-name').value='Brot'; q('[data-m=genau]').click(); q('.ff-kc').value='400'; q('.ff-g').value='100'; q('.ff-add').click(); await q('#foodOv .cartgo').onclick();
     return {banner, codes:Object.keys(dbNow().customBarcodes)};`);
   check('6 Kein falscher Barcode, Altlast entfernt', r?.banner===false && r.codes.join()==='4000000000001', r);
 
