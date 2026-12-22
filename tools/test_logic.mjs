@@ -26,7 +26,7 @@ function grab(startRe){
 const line = re => { const m = src.match(re); if(!m) throw new Error('nicht gefunden: ' + re); return m[0]; };
 const fns = ['linSlope','empWindow','empiricalCoverage','estimateMaintenance','latestWeight','bmrMifflin','activityFactor',
   'estimateFormula','missingProfileFields','phaseDelta','kcalFloor','flooredTarget','calorieTarget','bodySorted',
-  'freshDb','normalizeDb','parseDate','parseDateRaw','xlsxCell','parseCSV'];
+  'leseNaehrwerte','pruefziffer','freshDb','normalizeDb','parseDate','parseDateRaw','xlsxCell','parseCSV'];
 const pieces = [
   ...['DEFAULT_EX','DEFAULT_MEALS','DEFAULT_GOALS','CUT_LEVELS','BULK_LEVELS','DEFAULT_NUTRITION','GROUP_ORDER'].map(n=>grab(new RegExp('const '+n+'\\s*='))),
   ...[/^const EMP_MIN_WEIGHTS.*$/m, /^const EMP_WINDOW_D.*$/m, /^const iso = .*$/m, /^const num = .*$/m, /^const uid = .*$/m, /^const NUM_SET[\s\S]*?^const NUM_GOAL.*$/m, /^const isDay = .*$/m, /^const excelDay = .*$/m].map(line),
@@ -48,7 +48,7 @@ const api = new Function(`
   let TODAY = '${TODAY}';
   ${pieces};
   let db = freshDb();
-  return { db, setBody:b=>db.body=b, setNut:n=>db.nutrition=n, estimateMaintenance, calorieTarget, normalizeDb, parseDate, xlsxCell, parseCSV };
+  return { db, setBody:b=>db.body=b, setNut:n=>db.nutrition=n, estimateMaintenance, calorieTarget, leseNaehrwerte, pruefziffer, normalizeDb, parseDate, xlsxCell, parseCSV };
 `)();
 
 let pass = 0, fail = 0;
@@ -128,6 +128,18 @@ check('Gültige Daten bleiben vollständig', nz.skipped===0 && sortiert(nz.db)==
 // 14) Falsch importiertes Excel-Jahr wird repariert und mit dem Tag zusammengefuehrt
 const rp = api.normalizeDb({ body:[{date:'2025-12-01',kcal:2000},{date:'+045992-01',weight:80,kcal:1}], workouts:[] });
 check('Jahr 45992 wird repariert', rp.db.body.length===1 && rp.db.body[0].weight===80 && rp.db.body[0].kcal===2000, rp.db.body);
+
+// 14b) Naehrwerte aus erkanntem Packungstext. Erfundene Texte in ueblichen Aufteilungen.
+const nw = (name, text, soll) => { const w=api.leseNaehrwerte(text), ist=['kc100','pr100','ft100','cb100','s100'].map(k=>w[k]); check('Packungstext: '+name, JSON.stringify(ist)===JSON.stringify(soll), w); };
+nw('zeilenweise', 'Nährwerte je 100 g\nBrennwert 1550 kJ / 368 kcal\nFett 7,0 g\ndavon gesättigte Fettsäuren 1,3 g\nKohlenhydrate 58,7 g\ndavon Zucker 0,7 g\nBallaststoffe 10 g\nEiweiß 13,5 g\nSalz 0,02 g', [368,13.5,7,58.7,0.02]);
+nw('mit Portion dahinter', 'Durchschnittliche Nährwerte pro 100 g pro Portion (30 g) %*\nEnergie 2252 kJ 539 kcal 676 kJ 162 kcal 8%\nFett 30,9 g 9,3 g 13%\ndavon gesättigte Fettsäuren 10,6 g 3,2 g 16%\nKohlenhydrate 57,5 g 17,3 g 7%\ndavon Zucker 56,3 g 16,9 g 19%\nEiweiß 6,3 g 1,9 g 4%\nSalz 0,107 g 0,032 g 1%', [539,6.3,30.9,57.5,0.107]);
+nw('Portion zuerst', 'pro Portion 30 g pro 100 g\nBrennwert 150 kcal 500 kcal\nFett 6 g 20 g\nKohlenhydrate 18 g 60 g\nEiweiß 3 g 10 g\nSalz 0,3 g 1 g', [500,10,20,60,1]);
+nw('spaltenweise', 'Brennwert\nFett\ndavon gesättigte Fettsäuren\nKohlenhydrate\ndavon Zucker\nEiweiß\nSalz\n250 kJ / 59 kcal\n0,2 g\n0,1 g\n4,0 g\n4,0 g\n10,3 g\n0,13 g', [59,10.3,0.2,4,0.13]);
+nw('Spalten gehen nicht auf: nichts raten', 'Fett\ndavon gesättigte Fettsäuren\nKohlenhydrate\nEiweiß\nSalz\n59 kcal\n0,2 g\n4,0 g\n10 g', [59,null,null,null,null]);
+nw('nur kJ, Leerzeichen und O statt 0', 'Brennwert 1.000 kJ\nFett O,5 g\nKohlenhydrate 12 , 5 g\nEiweiss 3,0g\nSalz <0,01 g', [239,3,0.5,12.5,0.01]);
+nw('zweisprachig', 'Energie / Energy 1046 kJ / 250 kcal\nFett / Fat 10 g\ndavon gesättigte / of which saturates 2 g\nKohlenhydrate / Carbohydrate 30 g\ndavon Zucker / of which sugars 5 g\nEiweiß / Protein 8 g\nSalz / Salt 1,2 g', [250,8,10,30,1.2]);
+nw('kein Nährwerttext', 'Mindestens haltbar bis 12.03.2027', [null,null,null,null,null]);
+check('Prüfziffer erkennt Tippfehler', api.pruefziffer('4006381333931') && !api.pruefziffer('4006381333932') && api.pruefziffer('96385074'), '');
 
 // 15) Ausgelieferte Datei passt zum Quellcode
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');

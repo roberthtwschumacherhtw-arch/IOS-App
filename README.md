@@ -16,6 +16,10 @@ Internet braucht nur die Online-Produktsuche und das Nachschlagen neuer
 Barcodes (Open Food Facts). Übertragen werden dabei der Suchbegriff oder der
 Barcode.
 
+Unter **Einstellungen → Teilen** lassen sich eigene Produkte, Mahlzeiten und Pläne
+als Datei weitergeben. Einträge und Körperwerte sind darin nicht enthalten. Beim
+Öffnen kommt nur etwas dazu, nichts wird ersetzt.
+
 ## Etwas ändern
 
 1. `logbuch.js` bearbeiten. Das ist die einzige Quelle der App.
@@ -59,6 +63,8 @@ nur getestet, nichts veröffentlicht.
 Das können die automatischen Tests nicht:
 
 - Barcode scannen
+- Nährwerte mit „Text scannen“ von einer Packung einlesen
+- Geteilte Datei verschicken und öffnen
 - Bildschirm bleibt im Training an, Pausenton kommt
 - Beim Tippen in ein Feld zoomt das Bild nicht
 - Start im Flugmodus

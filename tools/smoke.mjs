@@ -375,6 +375,37 @@ async function run(){
     check('15 Mit Netz normal', r.da, r);
   }
   }
+  if(TEIL4){
+  // 21) Teilen: nichts Persoenliches in der Datei, nichts wird ueberschrieben
+  const GEBER = { workouts:[{id:'w',sessionId:'s',date:'2026-01-05',exercise:'Bankdrücken',note:'GEHEIM',sets:[{w:80,r:8}]}], body:[{date:'2026-01-05',weight:77.7,note:'GEHEIM'}], exNotes:{Eigenbau:'GEHEIM'}, exGroups:{Eigenbau:'Brust'}, exercises:['Eigenbau'],
+    age:33, splits:[{id:'geheimid',name:'Plan A',note:'GEHEIM',days:[{id:'d',name:'Tag 1',ex:['Eigenbau'],ziel:{Eigenbau:{s:3,r:8}}}]}], savedMeals:[{id:'geheimid2',name:'Frühstück',items:[{pname:'Hafer',text:'Hafer — 50 g',kc:180,pr:6,privat:'GEHEIM'}]}],
+    customBarcodes:{'4006381333931':{name:'Quark',kc100:67,pr100:12,notiz:'GEHEIM'}} };
+  await load(GEBER);
+  const datei = await step(`let text=''; const alt=URL.createObjectURL; URL.createObjectURL=b=>{ window.__b=b; return alt.call(URL,b); }; navigator.canShare=()=>false;
+    q('#teilAuswahl').click(); const zu=q('.te-ok').disabled; qa('.te-z').forEach(b=>b.click()); q('.te-ok').click(); await sl(50); return {zu, text:await window.__b.text()};`);
+  check('21 Datei enthält die Auswahl, aber nichts Persönliches', datei?.zu && /Plan A/.test(datei.text) && /Quark/.test(datei.text) && /Hafer/.test(datei.text) && !/GEHEIM|geheimid|77\.7|2026-01-05|workouts|"age"/.test(datei.text), datei);
+  await load({ workouts:[], body:[], splits:[{id:'mein',name:'Plan A',days:[{id:'x',name:'Meiner',ex:['Latzug']}]}], savedMeals:[{id:'m',name:'Frühstück',items:[{pname:'Ei',kc:80}]}], customBarcodes:{'4006381333931':{name:'Mein Quark',kc100:60}} });
+  r = await step(`const gib=async t=>{ await q('#teilDatei').onchange({target:{files:[new File([t],'t.json')],value:''}}); await sl(30); }, T=${JSON.stringify(datei?.text||'')};
+    const vor=localStorage.getItem('logbuch.v1'); await gib(T); const out={anzeige:q('.te-l').textContent, hinweis:q('.te-p').textContent, unberuehrt:vor===localStorage.getItem('logbuch.v1')};
+    q('.te-ab').click(); out.abbruch=vor===localStorage.getItem('logbuch.v1');
+    await imp(T); await sl(30); q('.te-ok').click(); await sl(80); const d=dbNow(); out.plaene=d.splits.map(s=>s.name+':'+s.days[0].ex[0]); out.mahl=d.savedMeals.map(m=>m.name+':'+m.items[0].pname); out.quark=d.customBarcodes['4006381333931'].name; out.gruppe=d.exGroups.Eigenbau; out.aktiv=q('#splits h2').textContent; out.ziel=d.splits[1]?.days[0].ziel;
+    await gib(T); out.nochmal=q('#teilOv').style.display; out.n=dbNow().splits.length; return out;`);
+  check('21 Empfänger sieht vorher, was dazukommt, und kann abbrechen', /Plan A/.test(r?.anzeige) && /Frühstück/.test(r.anzeige) && /schon da/.test(r.hinweis) && r.unberuehrt && r.abbruch, r);
+  check('21 Nichts wird überschrieben, gleiche Namen bekommen eine Nummer', r?.plaene?.join()==='Plan A:Latzug,Plan A (2):Eigenbau' && r.mahl.join()==='Frühstück:Ei,Frühstück (2):Hafer' && r.quark==='Mein Quark' && r.gruppe==='Brust' && r.aktiv==='Plan A' && r.ziel?.Eigenbau?.s===3, r);
+  check('21 Dieselbe Datei kommt nicht doppelt hinein', r?.nochmal==='none' && r.n===2, r);
+  const X = '\'"><img src=x onerror="window.__x=1">';
+  const boeseTeil = { logbuchTeil:1, workouts:[{id:'1',date:'2026-01-05',exercise:'A',sets:[]}], body:[{date:'2026-01-05',weight:1}], ui:{plan:X}, age:99, gruppen:{['A'+X]:'G'+X, __proto__x:1},
+    produkte:[{code:X,name:'a',kc100:1},{code:'4006381333931',name:'P'+X,brand:{a:1},kc100:'50'+X,pr100:-5,ft100:1e300},{code:'40063813',name:'zu viel',kc100:99999},null,5],
+    mahlzeiten:[{id:X,name:'M'+X,items:[{pname:'I'+X,text:X,kc:-900,pr:X,boese:X}]},{name:5,items:[{}]},{name:'leer',items:[]}], plaene:[{id:X,name:'S'+X,days:[{id:X,name:X,ex:['A'+X,5,'A'+X],ziel:{['A'+X]:{s:X,r:X}}}]},{name:'kaputt',days:'x'}] };
+  await load({ workouts:[], body:[] });
+  r = await step(`await q('#teilDatei').onchange({target:{files:[new File([${JSON.stringify(JSON.stringify(boeseTeil))}],'t.json')],value:''}}); await sl(50); let n=qa('img').length; q('.te-ok').click(); await sl(80);
+    qa('nav button')[0].click(); qa('#logSub button')[1].click(); await sl(30); n+=qa('img').length; q('#splits [data-tag]')?.click(); await sl(30); n+=qa('img').length;
+    qa('nav button')[1].click(); q('#mealList [data-add]').click(); await sl(50); n+=qa('img').length; const d=dbNow(); return {n, x:window.__x||0, w:d.workouts.length, b:d.body.length, age:d.age, plan:d.ui.plan||null, prod:d.customBarcodes, m:d.savedMeals.map(m=>m.items), ids:d.splits.map(s=>s.id), ex:d.splits[0]?.days[0].ex.length};`);
+  check('21 Manipulierte Datei: kein Code, keine fremden Daten, keine Unsinnswerte', r?.n===0 && r.x===0 && r.w===0 && r.b===0 && !r.age && !r.plan && Object.keys(r.prod).join()==='4006381333931' && r.prod['4006381333931'].pr100==null && r.prod['4006381333931'].ft100==null && r.m.length===1 && r.m[0][0].kc==null && r.ids.every(i=>/^[\w.:-]+$/.test(i)) && r.ex===1, r);
+  r = await step(`const toast=async t=>{ await q('#teilDatei').onchange({target:{files:[new File([t],'t.json')],value:''}}); await sl(30); return {t:q('#toast')?.textContent||q('.toast')?.textContent, auf:q('#teilOv').style.display}; }; return [await toast('kaputt{'), await toast('null'), await toast('{"logbuchTeil":1}'), await toast('{"workouts":[],"body":[]}')];`);
+  check('21 Falsche Dateien öffnen nichts', r?.length===4 && r.every(x=>x.auf==='none') && /Backup/.test(r[3].t), r);
+  }
+
   if(TEIL5){
   // 16) Speichern baut die unsichtbare Analyse nicht neu auf, beim Oeffnen ist sie aktuell
   const tagV = n => new Date(Date.now()-n*864e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -386,6 +417,47 @@ async function run(){
     return {beimSichern, offen, wasser, sofort:q('#weightSel').textContent};`);
   check('16 Sichern lässt die unsichtbare Analyse in Ruhe', r?.beimSichern===0, r);
   check('16 Analyse ist beim Öffnen und in der offenen Ansicht aktuell', /77,7/.test(r?.offen) && /2,0/.test(r.wasser) && /66,6/.test(r.sofort), r);
+
+  // 18) Suche: neues Antwortformat, Reihenfolge, Ausfall
+  await load({ workouts:[], body:[] });
+  r = await step(`const urls=[]; let antwort; window.fetch=async u=>{ urls.push(String(u)); return antwort(String(u)); };
+    const f=q('.prodq'), suche=async t=>{ f.value=t; f.dispatchEvent(new Event('input',{bubbles:true})); await sl(30); q('.onlinego').click(); await sl(900); };
+    const n=(k)=>({'energy-kcal_100g':k});
+    antwort=()=>new Response(JSON.stringify({hits:[{code:'1',product_name:'Testkeks spécial',lang:'fr',brands:['xx:marque'],nutriments:n(400)},{code:'2',product_name:'Testkeks special',lang:'de',brands:['xx:k-classic'],nutriments:n(410)},
+      {code:'3',product_name:'Biscuit',product_name_de:'Testkeks special Hafer',lang:'de',brands:[],nutriments:{'energy-kj_100g':1000}},{code:'4',product_name:'Ganz anders',lang:'de',nutriments:n(1)}]}));
+    q('#mealList [data-add]').click(); await suche('Testkeks OR special!'); const out={url:urls[0], namen:qa('.prod').map(b=>b.textContent)};
+    antwort=u=>u.includes('search.openfoodfacts') ? new Response('',{status:503}) : new Response(JSON.stringify({products:[{code:'9',product_name:'Ersatzfund',brands:'Marke, Zwei',nutriments:n(99)}]}));
+    await suche('ersatzfund'); out.ersatz=q('.prodlist').textContent;
+    antwort=()=>new Response('',{status:503}); await suche('ausfall'); out.ausfall=q('.prodlist').textContent; out.frei=!!q('.freebtn').offsetParent;
+    return out;`);
+  check('18 Suche fragt die neue Adresse, Sonderzeichen sind entschärft', /^https:\/\/search\.openfoodfacts\.org\/search\?q=testkeks%20OR%20or%20OR%20special&/.test(r?.url), r);
+  check('18 Deutsche Produkte zuerst, Marke lesbar, kJ umgerechnet, Unpassendes weg', r?.namen?.length===3 && /K Classic/.test(r.namen.slice(0,2).join()) && /spécial/.test(r.namen[2]) && /239 kcal/.test(r.namen.join()), r);
+  check('18 Fällt die neue Suche aus, springt die alte ein', /Ersatzfund/.test(r?.ersatz) && /Marke/.test(r.ersatz), r);
+  check('18 Bei Ausfall klare Meldung und freier Eintrag', /frei eintragen/.test(r?.ausfall) && r.frei, r);
+
+  // 19) Barcode bekannt, aber ohne Kalorien; merken; korrigieren
+  await load({ workouts:[], body:[] });
+  r = await step(`let n=0; window.fetch=async()=>{ n++; return new Response(JSON.stringify({status:1,product:{code:'4006381333931',product_name:'Testquark',brands:'Hof',nutriments:{proteins_100g:12,fat_100g:0.2}}})); };
+    const scan=async c=>{ q('.scancode').value=c; q('.scancode').dispatchEvent(new Event('input')); q('.scango').click(); await sl(200); }, setze=(s,v)=>{ q(s).value=v; q(s).dispatchEvent(new Event('input',{bubbles:true})); };
+    q('#mealList [data-add]').click(); await scan('4006381333931');
+    const out={banner:q('.missbanner')?.textContent, name:q('.ff-name').value, pr:q('.ff-pr').value, kc:q('.ff-kc').value};
+    setze('.ff-kc','2000'); q('.ff-nur').click(); await sl(30); out.zuviel=Object.keys(dbNow()?.customBarcodes||{}).length;
+    setze('.ff-kc','67'); q('.ff-nur').click(); await sl(50); out.gemerkt=dbNow().customBarcodes['4006381333931'];
+    await scan('4006381333931'); out.zweiter=q('.proddetail').textContent; out.abrufe=n;
+    q('.prodfix').click(); await sl(20); out.vorher=q('.ff-kc').value; setze('.ff-kc','70'); q('.ff-nur').click(); await sl(50); await scan('4006381333931'); out.korrigiert=dbNow().customBarcodes['4006381333931'].kc100;
+    setze('.prodq','testquark'); await sl(50); out.liste=q('.prodlist').textContent; return out;`);
+  check('19 Bekannt ohne Kalorien: Angaben sind vorausgefüllt', /Kalorien fehlen/.test(r?.banner) && r.name==='Testquark' && r.pr==='12' && r.kc==='', r);
+  check('19 kJ-Wert im kcal-Feld wird abgelehnt', r?.zuviel===0, r);
+  check('19 Nächster Scan kommt ohne Internet aus', r?.gemerkt?.kc100===67 && /Testquark/.test(r.zweiter) && r.abrufe===1, r);
+  check('19 Korrektur gilt beim Scan und in der Suche', r?.vorher==='67' && r.korrigiert===70 && /70 kcal/.test(r.liste) && !/67 kcal/.test(r.liste), r);
+
+  // 20) Packungstext einlesen
+  r = await step(`q('.freebtn').click(); qa('.ff-mode button')[1].click(); q('.ff-foto').click(); const t=q('.ff-text'), gib=v=>{ t.value=v; t.dispatchEvent(new Event('input',{bubbles:true})); };
+    let netz=0; window.fetch=async()=>{ netz++; throw new Error(); };
+    gib('Brennwert 1550 kJ / 368 kcal Fett 7,0 g Kohlenhydrate 58,7 g Eiweiß 13,5 g'); const eins=['kc','pr','ft','cb','salt'].map(k=>q('.ff-'+k).value), f1=q('.ff-fund').textContent;
+    gib('100 kcal Fett 50 g Kohlenhydrate 1 g Eiweiß 1 g'); const f2=q('.ff-fund').textContent; gib('nichts'); return {eins, f1, f2, leer:q('.ff-kc').value, f3:q('.ff-fund').textContent, netz, sichtbar:!!t.offsetParent};`);
+  check('20 Packungstext füllt die Felder und nennt Fehlendes', r?.eins?.join('|')==='368|13,5|7|58,7|' && /Nicht erkannt: Salz/.test(r.f1) && r.sichtbar && r.netz===0, r);
+  check('20 Unstimmige Werte werden gemeldet, alte nicht stehen gelassen', /passen nicht zusammen/.test(r?.f2) && r.leer==='' && /Keine Nährwerte/.test(r.f3), r);
 
   // 17) Online-Suche nur auf Wunsch
   await load({ workouts:[], body:[] });

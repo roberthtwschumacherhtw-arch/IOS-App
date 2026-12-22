@@ -64,6 +64,11 @@ vorhandenes Gewicht und Kalorien ohne Rückfrage.
 
 ### 3. Die Textsuche findet Produkte
 
+**Umgesetzt am 22.12.2026**, noch nicht veröffentlicht. **Offen:** die Liste der 20
+Produkte von Robert und Bekannten. Eine Probe mit 16 selbst gewählten Begriffen
+brachte bei 15 passende Produkte ganz oben. Bei „kölln haferflocken“ kamen
+Haferflocken anderer Marken. Fällt die neue Suche aus, versucht die App die alte.
+
 Nutzen hoch · Aufwand mittel · Risiko mittel (fremder Dienst, anderes Datenformat)
 
 Logbuch nutzt die alte Suche von Open Food Facts. Bei einer Stichprobe am
@@ -79,6 +84,9 @@ allen 3 Anfragen und fand deutsche Produkte. Das ist nur eine kleine Stichprobe.
 - weiterhin nur auf Knopfdruck online gesucht wird.
 
 ### 4. Unbekannte Barcodes kosten nur einmal Mühe
+
+**Umgesetzt am 22.12.2026**, noch nicht veröffentlicht. **Offen:** die 10 Barcodes aus
+dem Alltag, die bisher nicht gefunden wurden.
 
 Nutzen hoch · Aufwand mittel · Risiko klein
 
@@ -135,6 +143,9 @@ steht und beim Umbenennen der Übung erhalten bleibt.
 
 ### 8. Produkte, Mahlzeiten und Pläne teilen
 
+**Umgesetzt am 22.12.2026**, noch nicht veröffentlicht. **Offen:** Verschicken und
+Öffnen der Datei auf einem echten iPhone.
+
 Nutzen hoch · Aufwand mittel · Risiko mittel (fremde Dateien)
 
 Heute gibt es nur das ganze Backup, und das ersetzt alles. Geteilte Barcodes helfen
@@ -146,6 +157,12 @@ persönlichen Werte in der Datei stehen und eine manipulierte Datei keinen Schad
 anrichtet.
 
 ### 9. Nährwerte per Foto, nur auf dem Gerät
+
+**Versuchsfassung seit 22.12.2026**, noch nicht veröffentlicht. Die Texterkennung
+übernimmt das iPhone selbst („Text scannen“ im Textfeld oder Text aus einem Foto
+kopieren), Logbuch ordnet die Werte zu. So muss die App keine eigene
+Texterkennung laden. **Offen:** der Versuch mit 20 Packungen unten. Bisher sind nur
+erfundene Packungstexte getestet, kein echtes Foto.
 
 Nutzen hoch · Aufwand groß · Risiko hoch (Genauigkeit, Tempo und Größe unklar)
 

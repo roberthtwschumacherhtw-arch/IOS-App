@@ -139,7 +139,7 @@ function tok(name, dark){
   return m ? m[1].trim() : "#000";
 }
 const CSS = "\n:host{\n  display:block; min-height:100vh;\n  background:var(--bg); color:var(--ink);\n  font-family:var(--sans); font-size:15px; line-height:1.5;\n  padding-bottom:calc(86px + env(safe-area-inset-bottom));\n  -webkit-font-smoothing:antialiased;\n}\n:host([paper=\"true\"]){\n  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);\n  background-size:22px 22px;\n}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\n.wrap{max-width:580px;margin:0 auto;padding:0 16px}\n\nheader{\n  padding:calc(16px + env(safe-area-inset-top)) 16px 13px;\n  border-bottom:1px solid var(--line);\n  background:color-mix(in srgb,var(--bg) 86%,transparent);\n  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);\n  position:sticky;top:0;z-index:20;\n}\nheader .inner{max-width:580px;margin:0 auto;display:flex;align-items:baseline;justify-content:space-between}\nh1{font:650 17px/1 var(--sans);letter-spacing:-.01em;margin:0}\nh1::before{content:\"\";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:1px}\n#today{font-family:var(--mono);font-size:12px;color:var(--ink-60);letter-spacing:.02em}\n\n.card{\n  background:var(--card);\n  border:1px solid var(--line);\n  border-radius:var(--r);\n  padding:18px;\n  margin:14px 0;\n  box-shadow:0 1px 2px rgba(15,23,32,.04);\n}\n.card > h2{\n  font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;\n  color:var(--ink-60);margin:0 0 14px;\n}\n.hint{font-size:12.5px;color:var(--ink-60);margin:8px 0 0}\n:host([compact=\"true\"]) .card{padding:13px;margin:10px 0}\n\nlabel.f{display:block;font:550 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-60);margin:0 0 6px}\ninput,select,textarea,button{font-family:inherit;font-size:16px;color:var(--ink)}\ninput,select,textarea{\n  width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--ri);\n  background:var(--field);appearance:none;\n}\ninput[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}\ninput:focus,select:focus,textarea:focus{\n  outline:none;border-color:var(--accent);\n  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent);\n}\nbutton:focus-visible{outline:2px solid var(--accent);outline-offset:2px}\n.row{display:flex;gap:10px}\n.row > *{flex:1;min-width:0}\n\nbutton{cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);\n  padding:11px 16px;border-radius:var(--ri);font-weight:600;letter-spacing:.01em}\nbutton.ghost{background:transparent;color:var(--ink);border-color:var(--line)}\nbutton.tiny{padding:7px 10px;font-size:13px}\nbutton.link{background:none;border:0;padding:4px 0;font-size:13px;color:var(--ink-60);font-weight:500}\nbutton.link.warn{color:var(--signal)}\nbutton:active{transform:translateY(1px)}\n\n.block{\n  border:1px solid var(--line);border-radius:var(--r);background:var(--card);\n  padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(15,23,32,.04);\n}\n.block.swapped{box-shadow:inset 3px 0 0 var(--ochre),0 1px 2px rgba(15,23,32,.04)}\n.block-head{display:flex;gap:8px;align-items:center;margin-bottom:10px}\n.block-head select{flex:1;font-weight:600}\n.block-head .rm{flex:none;width:38px;padding:8px 0;text-align:center;border:0;\n  background:transparent;color:var(--ink-30);font-weight:400;border-radius:var(--ri)}\n.swap-tag{font:600 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ochre);margin:-4px 0 8px}\n.ref{font-family:var(--mono);font-size:11.5px;color:var(--ink-60);margin:0 0 12px;word-break:break-word}\n\n.setrow{display:flex;gap:8px;align-items:center;margin-bottom:8px}\n.setno{font-family:var(--mono);font-size:12px;color:var(--ink-30);width:20px;flex:none;text-align:right}\n.setrow input{flex:1}\n.setrow .del{flex:none;width:38px;padding:9px 0;text-align:center;border:0;\n  background:transparent;color:var(--ink-30);font-weight:400;border-radius:var(--ri)}\n.block input.note{margin-top:4px;font-size:14px}\n\n\n.stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}\n.stat{background:var(--card);padding:12px 13px}\n.stat .k{font:550 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-60)}\n.stat .v{font-family:var(--mono);font-size:19px;font-variant-numeric:tabular-nums;margin-top:6px}\n.stat .s{font-size:11.5px;color:var(--ink-30);font-family:var(--mono)}\n\n.legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 0;font-size:11.5px;color:var(--ink-60)}\n.legend i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:5px;border-radius:1px}\n\nul.list{list-style:none;margin:0;padding:0}\nul.list li{border-top:1px solid var(--grid);padding:11px 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}\nul.list li:first-child{border-top:0}\n.li-main{min-width:0;flex:1}\n.li-t{font-weight:600;font-size:14px}\n.li-s{font-family:var(--mono);font-size:12px;color:var(--ink-60);margin-top:3px;word-break:break-word}\n.li-d{font-family:var(--mono);font-size:11px;color:var(--ink-30);flex:none;text-align:right}\n.pr{color:var(--signal);font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase}\n\n.split{border:1px solid var(--line);border-radius:var(--r);background:var(--card);margin-bottom:12px;overflow:hidden}\n.split-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--field)}\n.split-head .t{font-weight:650;font-size:14px}\n.day{border-top:1px solid var(--grid);padding:11px 14px}\n.day:first-of-type{border-top:0}\n.day-head{display:flex;align-items:center;justify-content:space-between;gap:8px}\n.day-head .t{font-weight:600;font-size:14px}\n.day-ex{font-family:var(--mono);font-size:12px;color:var(--ink-60);margin-top:3px}\n.day-edit{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}\n.day-edit .exline{display:flex;align-items:center;gap:8px;padding:5px 0}\n.day-edit .exline .n{flex:1;font-size:14px}\n.day-edit .exline button{flex:none}\n\n.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}\n.cal-head .t{font:600 13px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase}\n.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}\n.cal-dow{font:550 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-30);text-align:center;padding:4px 0 6px}\n.cal-day{\n  position:relative;aspect-ratio:1;border:1px solid transparent;border-radius:9px;\n  background:var(--field);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;\n  font-family:var(--mono);font-size:13px;font-weight:400;color:var(--ink);letter-spacing:0;\n}\n.cal-day.today{border-color:var(--accent)}\n.cal-day.sel{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}\n.cal-dots{display:flex;gap:3px;height:4px}\n.cal-dots i{width:4px;height:4px;border-radius:50%;display:block}\n.cal-sec{border-top:1px solid var(--grid);padding:10px 0}\n.cal-sec:first-child{border-top:0;padding-top:0}\n.cal-sec:last-child{padding-bottom:0}\n.cal-sec-t{font-weight:600;font-size:14px;margin-bottom:4px}\n.cal-sec .li-s{margin-top:3px}\n\nnav{\n  position:fixed;left:0;right:0;bottom:0;z-index:30;\n  background:color-mix(in srgb,var(--bg) 88%,transparent);\n  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);\n  border-top:1px solid var(--line);\n  padding-bottom:env(safe-area-inset-bottom);\n}\nnav .inner{max-width:580px;margin:0 auto;display:flex}\nnav button{\n  flex:1;background:none;border:0;color:var(--ink-30);\n  padding:14px 0 15px;font:600 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;\n  border-radius:0;\n}\nnav button[aria-current=page]{color:var(--accent);font-weight:700}\nnav button:active{transform:none}\n\n.view{display:none}.view.on{display:block}\nsvg.chart{display:block;width:100%;height:auto;overflow:visible}\n.empty{color:var(--ink-30);font-size:13px;text-align:center;padding:24px 0;font-family:var(--mono)}\n.toast{\n  position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));\n  background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;\n  font-size:13px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;font-family:var(--mono);\n  max-width:86vw;text-align:center;box-shadow:0 6px 24px rgba(15,23,32,.25);\n}\n.toast.on{opacity:1}\n@media (prefers-reduced-motion:reduce){*{transition:none!important}}\n\n/* 1b Bottom-Nav mit Icons */\nnav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}\nnav .inner{display:flex;max-width:580px;margin:0 auto;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}\nnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;cursor:pointer;padding:6px 2px;min-height:46px;color:var(--ink-30);font:600 11px/1 var(--sans);letter-spacing:.01em}\nnav button svg{width:22px;height:22px;display:block}\nnav button[aria-current=\"page\"]{color:var(--accent)}\nh1{cursor:pointer}\n.mac-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}\n.mac-t{font:650 15px var(--sans)}\n.pill{display:inline-flex;background:var(--field);border:1px solid var(--line);border-radius:99px;padding:4px 11px;font:600 11.5px var(--sans);color:var(--ink-60);cursor:pointer}\n.more{width:100%;background:none;border:0;color:var(--ink-60);font:600 12px var(--sans);padding:8px;cursor:pointer}\n.meals-head{display:flex;align-items:center;justify-content:space-between}\n.meals-head .t{font:650 15px var(--sans)}\n.meals-head .k{font-family:var(--mono);font-size:13px;color:var(--ink-60)}\n";
-const MARKUP = "<header><div class=\"inner\">\n  <h1>Logbuch</h1>\n  <div class=\"head-right\"><button class=\"today\" id=\"today\" aria-label=\"Kalender\"></button><button class=\"kopfbtn\" id=\"openData\" aria-label=\"Einstellungen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"5.4\" stroke-width=\"3.2\"/><path d=\"M20.0 12.0L21.6 12.0M17.7 17.7L18.8 18.8M12.0 20.0L12.0 21.6M6.3 17.7L5.2 18.8M4.0 12.0L2.4 12.0M6.3 6.3L5.2 5.2M12.0 4.0L12.0 2.4M17.7 6.3L18.8 5.2\" stroke-width=\"3.6\" stroke-linecap=\"round\"/></svg></button></div>\n</div></header>\n\n<main class=\"wrap\">\n\n<!-- ============ TRAINING ============ -->\n<section class=\"view\" id=\"v-log\">\n\n  <div class=\"seg\" id=\"logSub\" role=\"group\" aria-label=\"Bereich\"><button data-s=\"heute\" aria-pressed=\"true\">Heute</button><button data-s=\"plaene\" aria-pressed=\"false\">Pl\u00e4ne</button></div>\n\n  <div id=\"v-heute\">\n  <div class=\"card held heute\" id=\"heuteCard\" style=\"display:none\"></div>\n  <button class=\"startbtn js-start\" id=\"startTrain\"></button>\n\n  <!-- Die Eingabefelder der laufenden Einheit. Bedient werden sie nur aus dem Vollbild. -->\n  <div id=\"unitCard\" style=\"display:none\">\n    <select id=\"daySel\" aria-label=\"Trainingstag\"></select>\n    <input type=\"date\" id=\"wdate\" aria-label=\"Datum\">\n    <p id=\"dayHint\"></p>\n    <div id=\"blocks\"></div>\n    <button id=\"saveW\">Speichern</button>\n  </div>\n\n  <div class=\"card compact\">\n    <div class=\"cardhead\"><h2>Wochenziele</h2><button class=\"link\" id=\"goalEdit\">anpassen</button></div>\n    <div id=\"goals\"></div>\n  </div>\n\n  <div class=\"card\" id=\"histCard\">\n    <h2>Letzte Einheiten</h2>\n    <ul class=\"list\" id=\"wlist\"></ul>\n    <button class=\"ghost tiny\" id=\"wlistMore\" style=\"width:100%;margin-top:10px;display:none\">Mehr anzeigen</button>\n  </div>\n\n  </div>\n\n  <div id=\"v-plaene\" style=\"display:none\">\n    <div id=\"splits\"></div>\n    <div id=\"planUnten\">\n      <button class=\"ghost planneu\" id=\"addSplit\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Plan anlegen</button>\n      <div class=\"card\">\n        <h2>\u00dcbungskatalog</h2>\n        <input class=\"picksearch\" id=\"exSearch\" type=\"text\" placeholder=\"\u00dcbung suchen\u2026\" aria-label=\"\u00dcbung im Katalog suchen\">\n        <ul class=\"list\" id=\"exlist\"></ul>\n        <button class=\"ghost tiny\" id=\"addExCat\" style=\"width:100%;margin-top:10px\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>\u00dcbung anlegen</button>\n      </div>\n    </div>\n  </div>\n</section>\n\n<!-- ============ ESSEN ============ -->\n<section class=\"view on\" id=\"v-body\">\n  <div id=\"introHost\"></div>\n  <div id=\"backupHost\"></div>\n\n  <input type=\"date\" id=\"bdate\" aria-label=\"Gew\u00e4hlter Tag\" style=\"display:none\">\n  <div class=\"daybar\"><button class=\"rund\" data-tag=\"-1\" aria-label=\"Einen Tag zur\u00fcck\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 6l-6 6 6 6\"/></svg></button><button class=\"tagwahl\"><b></b><span></span></button><button class=\"link tagheute\" data-tag=\"0\">Heute</button><button class=\"rund\" data-tag=\"1\" aria-label=\"Einen Tag vor\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg></button></div>\n\n  <div class=\"card held\" id=\"ringCard\"></div>\n\n  <div class=\"card\" id=\"macroCard\">\n    <div class=\"mac-head\"><span class=\"mac-t\">Makros</span><button class=\"pill\" id=\"phasePill\"></button></div>\n    <div id=\"macroBars\"></div>\n    <button class=\"more\" id=\"macroMore\"></button>\n    <div id=\"macroExtra\"></div>\n    <div class=\"tmeta\" id=\"targetMeta\"></div>\n  </div>\n\n  <div class=\"card meals\">\n    <div class=\"meals-head\"><span class=\"t\" id=\"mealTitle\">Mahlzeiten heute</span><span class=\"k\" id=\"mealTotal\"></span></div>\n    <ul class=\"list\" id=\"mealList\"></ul>\n    <div class=\"row\" style=\"margin-top:12px\"><button class=\"ghost tiny\" id=\"addMealType\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Weitere Mahlzeit</button><button class=\"ghost tiny\" id=\"copyDayBtn\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 9h11v11H9zM5 15H4V4h11v1\"/></svg>Tag kopieren</button></div>\n  </div>\n\n  <div class=\"card\" id=\"waterCard\"></div>\n</section>\n\n<!-- ============ K\u00d6RPER ============ -->\n<section class=\"view\" id=\"v-koerper\">\n  <div class=\"daybar\"><button class=\"rund\" data-tag=\"-1\" aria-label=\"Einen Tag zur\u00fcck\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 6l-6 6 6 6\"/></svg></button><button class=\"tagwahl\"><b></b><span></span></button><button class=\"link tagheute\" data-tag=\"0\">Heute</button><button class=\"rund\" data-tag=\"1\" aria-label=\"Einen Tag vor\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg></button></div>\n  <div class=\"card wcard gew\" id=\"weightCard\"></div>\n\n  <div class=\"card\" id=\"measCard\"></div>\n\n  <div class=\"card tagwerte\">\n    <h2>Schritte und Notiz</h2>\n    <div class=\"profrow\"><label class=\"proflab\" for=\"steps\">Schritte</label><input type=\"text\" id=\"steps\" class=\"profnum\" inputmode=\"numeric\" autocomplete=\"off\" placeholder=\"\u2014\"></div>\n    <label class=\"f\" for=\"dayNote\">Notiz zum Tag</label>\n    <input id=\"dayNote\" type=\"text\" autocomplete=\"off\" placeholder=\"z. B. schlecht geschlafen\">\n  </div>\n</section>\n\n<!-- ============ ANALYSE ============ -->\n<section class=\"view\" id=\"v-an\">\n  <div class=\"pickchips anperiod\" id=\"anPeriod\" role=\"group\" aria-label=\"Zeitraum\"></div>\n  <div class=\"seg ansub-seg\" id=\"anSub\"><button data-s=\"koerper\" aria-pressed=\"true\">K\u00f6rper</button><button data-s=\"kraft\" aria-pressed=\"false\">Kraft</button><button data-s=\"ernaehrung\" aria-pressed=\"false\">Ern\u00e4hrung</button></div>\n\n  <div class=\"ansub\" data-sub=\"koerper\">\n    <div class=\"card gew\">\n      <h2>Gewicht</h2>\n      <div class=\"aninsight\" id=\"i-weight\"></div>\n      <div class=\"wsel\" id=\"weightSel\"></div>\n      <div id=\"c-weight\"></div>\n      <p class=\"legende\" id=\"weightLegende\"></p>\n      <div class=\"stats\" id=\"bodyStats\"></div>\n    </div>\n    <div class=\"card\">\n      <h2>Umf\u00e4nge</h2>\n      <div id=\"c-meas\"></div>\n      <div class=\"legend\" id=\"measLegend\"></div>\n      <div class=\"stats\" id=\"measStats\"></div>\n    </div>\n    <div class=\"card\">\n      <h2>Schritte</h2>\n      <div class=\"aninsight\" id=\"i-steps\"></div>\n      <div id=\"c-steps\"></div>\n      <p class=\"legende\" id=\"stepsLegende\"></p>\n    </div>\n  </div>\n\n  <div class=\"ansub\" data-sub=\"kraft\" style=\"display:none\">\n    <div id=\"krListe\">\n      <div class=\"card\">\n        <div class=\"cardhead\"><h2>Deine \u00dcbungen</h2><button class=\"hilfe\" data-term=\"e1rm\" aria-label=\"Was bedeutet e1RM?\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1\"></path></svg></button></div>\n        <div class=\"aninsight\" id=\"i-kraft\"></div>\n        <ul class=\"list\" id=\"exUebersicht\"></ul>\n      </div>\n      <div class=\"card\">\n        <div class=\"cardhead\"><h2>Training pro Woche</h2><button class=\"hilfe\" data-term=\"volumen\" aria-label=\"Was bedeutet Volumen?\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1\"></path></svg></button></div>\n        <div class=\"aninsight\" id=\"i-woche\"></div>\n        <div id=\"c-vol\"></div>\n        <p class=\"legende\" id=\"volLegende\"></p>\n        <div class=\"stats\" id=\"consist\"></div>\n      </div>\n      <div class=\"card\">\n        <h2>Muskelgruppen</h2>\n        <p class=\"hint\" id=\"muscleHint\" style=\"margin:0 0 12px\"></p>\n        <div id=\"muscleBal\"></div>\n      </div>\n      <div class=\"card\">\n        <h2>Rekorde im Zeitraum</h2>\n        <ul class=\"list\" id=\"prlog\"></ul>\n      </div>\n    </div>\n    <div id=\"krDetail\" style=\"display:none\">\n      <button class=\"link zurueck\" id=\"krZurueck\">Alle \u00dcbungen</button>\n      <div class=\"card\">\n        <div class=\"cardhead\"><h2 id=\"exTitel\"></h2><button class=\"ghost tiny\" id=\"anExBtn\" aria-label=\"Andere \u00dcbung w\u00e4hlen\">Wechseln</button></div>\n        <div class=\"aninsight\" id=\"i-str\"></div>\n        <div id=\"c-str\"></div>\n        <p class=\"legende\" id=\"strLegende\">Gesch\u00e4tztes H\u00f6chstgewicht (e1RM) in kg. Ein gelber Punkt ist ein neuer Bestwert.</p>\n        <div class=\"stats\" id=\"exStats\"></div>\n      </div>\n      <div class=\"card\" id=\"exVolCard\">\n        <h2>Volumen</h2>\n        <div id=\"c-exvol\"></div>\n        <p class=\"legende\" id=\"exVolLegende\"></p>\n      </div>\n      <div class=\"card\" id=\"relCard\">\n        <div class=\"cardhead\"><h2>Kraft und Gewicht</h2><button class=\"hilfe\" data-term=\"relativ\" aria-label=\"Was bedeutet relative Kraft?\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1\"></path></svg></button></div>\n        <div class=\"aninsight\" id=\"i-rel\"></div>\n        <div id=\"c-rel\"></div>\n        <div class=\"legend\"><span><i style=\"background:var(--blue)\"></i>Kraft</span><span><i style=\"background:var(--ochre)\"></i>K\u00f6rpergewicht</span><span>Ver\u00e4nderung in %</span></div>\n      </div>\n    </div>\n  </div>\n\n  <div class=\"ansub\" data-sub=\"ernaehrung\" style=\"display:none\">\n    <div class=\"card\">\n      <h2>Kalorien</h2>\n      <div class=\"aninsight\" id=\"i-kcal\"></div>\n      <div id=\"c-kcaltarget\"></div>\n      <p class=\"legende\" id=\"kcalCoverage\"></p>\n      <div class=\"stats\" id=\"kcalStats\"></div>\n    </div>\n    <div class=\"card\">\n      <h2>Makros</h2>\n      <div id=\"macroSplit\"></div>\n    </div>\n    <div class=\"card\">\n      <h2>Wasser</h2>\n      <div class=\"aninsight\" id=\"waterStats\"></div>\n      <div id=\"c-water\"></div>\n      <p class=\"legende\" id=\"waterLegende\"></p>\n    </div>\n  </div>\n</section>\n\n<!-- ============ DATEN ============ -->\n<section class=\"view\" id=\"v-data\">\n  <button class=\"link zurueck\" id=\"dataZu\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 6l-6 6 6 6\"/></svg><span></span></button>\n  <h2 class=\"seitent\">Einstellungen</h2>\n  <div class=\"card\">\n    <h2>Sicherung</h2>\n    <p class=\"hint\" id=\"backupWarn\" style=\"margin:0 0 12px;display:none\"></p>\n    <p class=\"hint\" style=\"margin:0 0 12px\">Ein Backup enth\u00e4lt alle deine Daten in einer Datei, zum Beispiel f\u00fcr ein neues Handy.</p>\n    <div class=\"row\">\n      <button id=\"expJson\">Backup exportieren</button>\n      <button class=\"ghost\" id=\"impJsonBtn\">Backup einspielen</button>\n    </div>\n    <input type=\"file\" id=\"impJson\" accept=\".json\" style=\"display:none\">\n    <button class=\"ghost tiny\" id=\"expCsv\" style=\"width:100%;margin-top:10px\">Als CSV exportieren</button>\n  </div>\n\n  <div class=\"card profcard\" id=\"profileCard\">\n    <h2>Profil</h2>\n    <div class=\"profrow\">\n      <span class=\"proflab\">Geschlecht</span>\n      <div class=\"phaseseg\" id=\"sexSeg\" role=\"group\" aria-label=\"Geschlecht\"><button data-sex=\"m\" aria-pressed=\"true\">M\u00e4nnlich</button><button data-sex=\"w\">Weiblich</button></div>\n    </div>\n    <div class=\"profrow\">\n      <span class=\"proflab\">Alter</span>\n      <input type=\"number\" id=\"pAge\" aria-label=\"Alter in Jahren\" class=\"profnum\" inputmode=\"numeric\" min=\"10\" max=\"100\" step=\"1\" placeholder=\"\u2014\">\n      <span class=\"profunit\">Jahre</span>\n      <span class=\"proflab\" style=\"margin-left:14px\">Gr\u00f6\u00dfe</span>\n      <input type=\"number\" id=\"pHeight\" aria-label=\"Gr\u00f6\u00dfe in cm\" class=\"profnum\" inputmode=\"numeric\" min=\"120\" max=\"230\" step=\"1\" placeholder=\"\u2014\">\n      <span class=\"profunit\">cm</span>\n    </div>\n    <p class=\"hint\" id=\"profHint\" style=\"margin:8px 0 0\"></p>\n  </div>\n\n  <div class=\"card\">\n    <h2>Training</h2>\n    <div class=\"profrow\" style=\"margin-top:10px\">\n      <span class=\"proflab\" style=\"flex:1\">Pause zwischen S\u00e4tzen</span>\n      <input type=\"number\" id=\"restSec\" aria-label=\"Pause zwischen S\u00e4tzen in Sekunden\" class=\"profnum\" inputmode=\"numeric\" min=\"20\" max=\"600\" step=\"10\">\n      <span class=\"profunit\">Sek.</span>\n    </div>\n    <p class=\"hint\" style=\"margin:10px 0 0\">Gilt als Vorgabe. Im Training l\u00e4sst sich die laufende Pause jederzeit anpassen.</p>\n  </div>\n\n  <div class=\"card\">\n    <h2>Darstellung</h2>\n    <div class=\"profrow\" style=\"margin-top:10px\">\n      <span class=\"proflab\" style=\"flex:1\">Design</span>\n      <div class=\"phaseseg\" id=\"themeSeg\" role=\"group\" aria-label=\"Design\"><button data-t=\"auto\">Auto</button><button data-t=\"light\">Hell</button><button data-t=\"dark\">Dunkel</button></div>\n    </div>\n    <p class=\"hint\" id=\"themeHint\" style=\"margin:10px 0 0\"></p>\n  </div>\n\n  <div class=\"card\">\n    <h2>Hilfe</h2>\n    <p class=\"hint\" style=\"margin:0 0 12px\">Begriffe aus der App, kurz erkl\u00e4rt.</p>\n    <div class=\"pickchips\" id=\"termChips\" style=\"margin-bottom:14px\"></div>\n    <button class=\"ghost\" id=\"introAgain\" style=\"width:100%\">Erste Schritte anzeigen</button>\n  </div>\n\n  <div class=\"card\">\n    <h2>Import</h2>\n    <div class=\"improw\">\n      <span class=\"impic\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v10M8 9l4 4 4-4M5 17v3h14v-3\"></path></svg></span>\n      <div class=\"impmain\"><div class=\"impt\">Gewicht / CSV</div><div class=\"imps\">Renpho- oder eigener CSV-Export</div></div>\n      <button class=\"ghost tiny\" data-pick=\"csvFile\">Datei</button>\n    </div>\n    <input type=\"file\" id=\"csvFile\" accept=\".csv,.xlsx,.xls,text/csv,text/plain\" style=\"display:none\">\n    <div id=\"csvMap\" style=\"display:none;margin-top:12px\">\n      <div class=\"row\" style=\"margin-bottom:8px\">\n        <div><label class=\"f\">Datum</label><select aria-label=\"Datum\" id=\"mapDate\"></select></div>\n        <div><label class=\"f\">Gewicht</label><select aria-label=\"Gewicht\" id=\"mapW\"></select></div>\n      </div>\n      <div class=\"row\">\n        <div><label class=\"f\">Kalorien</label><select aria-label=\"Kalorien\" id=\"mapK\"></select></div>\n        <div><label class=\"f\">Protein</label><select aria-label=\"Protein\" id=\"mapP\"></select></div>\n      </div>\n      <button id=\"csvGo\" style=\"width:100%;margin-top:12px\">Importieren</button>\n    </div>\n    <div id=\"csvInfo\" class=\"hint\"></div>\n  </div>\n\n  <div class=\"card\">\n    <h2>Als App installieren</h2>\n    <p class=\"hint\" style=\"margin:0\">Safari \u00f6ffnen \u2192 Teilen-Symbol \u2192 \u201eZum Home-Bildschirm\". Danach startet das Logbuch im Vollbild mit eigenem Icon und funktioniert offline.</p>\n  </div>\n\n  <div class=\"card\">\n    <h2>Zur\u00fccksetzen</h2>\n    <button class=\"ghost\" id=\"wipe\" style=\"width:100%;color:var(--signal);border-color:var(--signal)\">Alle Daten l\u00f6schen</button>\n  </div>\n</section>\n\n</main>\n\n<nav><div class=\"inner\"><button data-v=\"log\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><rect x=\"1\" y=\"8.5\" width=\"4\" height=\"7\" rx=\"2\"/><rect x=\"4.5\" y=\"5\" width=\"4.5\" height=\"14\" rx=\"2.2\"/><rect x=\"15\" y=\"5\" width=\"4.5\" height=\"14\" rx=\"2.2\"/><rect x=\"19\" y=\"8.5\" width=\"4\" height=\"7\" rx=\"2\"/><rect x=\"8\" y=\"10.5\" width=\"8\" height=\"3\"/></svg><span>Training</span></button><button data-v=\"body\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12.5 6.2C12.5 3.5 14.5 2 17 2c0 2.4-1.5 4.2-3.8 4.5C18 5.5 21 8.5 21 12.8 21 17.8 17.8 22 14.8 22c-1.2 0-1.8-.6-2.8-.6s-1.6.6-2.8.6C6.2 22 3 17.8 3 12.8 3 8.3 6.4 5.3 12.5 6.2z\"/></svg><span>Essen</span></button><button data-v=\"koerper\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"6\" r=\"4.5\"/><path d=\"M12 12c5 0 8.5 3.2 8.5 8 0 1.2-.8 2-2 2h-13c-1.2 0-2-.8-2-2 0-4.8 3.5-8 8.5-8z\"/></svg><span>K\u00f6rper</span></button><button data-v=\"an\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><rect x=\"2.5\" y=\"12\" width=\"5\" height=\"9.5\" rx=\"2\"/><rect x=\"9.5\" y=\"3\" width=\"5\" height=\"18.5\" rx=\"2\"/><rect x=\"16.5\" y=\"8\" width=\"5\" height=\"13.5\" rx=\"2\"/></svg><span>Analyse</span></button></div></nav>\n\n\n<div class=\"pickov\" id=\"goalOv\" style=\"display:none\">\n  <div class=\"picksheet\">\n    <div class=\"foodtitle\">Ziele</div>\n    <div class=\"zielwert\" id=\"goalKcal\"></div>\n    <div class=\"goalmeta\" id=\"goalMeta\"></div>\n    <div class=\"phaserow\">\n      <span class=\"phaselab\">Phase</span><button class=\"hilfe\" data-term=\"phase\" aria-label=\"Was bedeutet Phase?\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1\"></path></svg></button>\n      <div class=\"phaseseg\" id=\"phaseSeg\" role=\"group\" aria-label=\"Phase\"><button data-phase=\"cut\">Abnehmen</button><button data-phase=\"maintain\" aria-pressed=\"true\">Halten</button><button data-phase=\"bulk\">Aufbauen</button></div>\n    </div>\n    <p class=\"hint\" id=\"phaseHint\" style=\"margin:0 0 14px\"></p>\n    <div id=\"nutriBars\"></div>\n    <div class=\"profrow zielprot\"><span class=\"proflab\">Protein</span><span class=\"zielprot-v\" id=\"goalProt\"></span><button class=\"ghost tiny\" id=\"nutriEdit\" aria-label=\"Protein-Ziel \u00e4ndern\">\u00c4ndern</button></div>\n    <div class=\"phaserow\">\n      <span class=\"phaselab\" id=\"heatLab\">Wetter</span>\n      <div class=\"phaseseg\" id=\"heatSeg\" role=\"group\" aria-labelledby=\"heatLab\"><button data-h=\"0\">Normal</button><button data-h=\"1\">Warm</button><button data-h=\"2\">Hei\u00df</button></div>\n    </div>\n    <p class=\"hint\" style=\"margin:0 0 14px\">W\u00e4rme erh\u00f6ht dein Ziel f\u00fcr Wasser und Salz, nur an diesem Tag.</p>\n    <div id=\"goalTrain\">\n      <div class=\"zielkopf\">Training</div>\n      <div class=\"profrow\"><label class=\"proflab\" for=\"gSess\">Einheiten pro Woche</label><input type=\"number\" id=\"gSess\" class=\"profnum\" inputmode=\"numeric\" min=\"1\" max=\"21\" step=\"1\"></div>\n      <div class=\"profrow\"><label class=\"proflab\" for=\"gSets\">S\u00e4tze pro Muskelgruppe</label><input type=\"number\" id=\"gSets\" class=\"profnum\" inputmode=\"numeric\" min=\"1\" max=\"99\" step=\"1\"></div>\n    </div>\n    <button class=\"ghost pickclose\" id=\"goalClose\">Schlie\u00dfen</button>\n  </div>\n</div>\n\n<div class=\"pickov\" id=\"measOv\" style=\"display:none\">\n  <div class=\"picksheet\">\n    <div class=\"foodtitle\" id=\"measTitle\">Umf\u00e4nge</div>\n    <p class=\"hint\" style=\"margin:0 0 12px\">In Zentimetern, leer lassen was du nicht misst. Immer zur gleichen Tageszeit und ohne anzuspannen messen.</p>\n    <div id=\"measForm\"></div>\n    <button id=\"measSave\" style=\"width:100%;margin-top:12px\">Speichern</button>\n    <button class=\"link measClose\" style=\"margin-top:6px;text-align:center;width:100%\">Abbrechen</button>\n  </div>\n</div>\n\n<div class=\"pickov\" id=\"copyOv\" style=\"display:none\">\n  <div class=\"picksheet\">\n    <div class=\"foodtitle\">Tag kopieren</div>\n    <p class=\"hint\" id=\"copyHint\" style=\"margin:0 0 10px\"></p>\n    <div class=\"picklist\" id=\"copyList\"></div>\n    <button class=\"link copyClose\" style=\"margin-top:6px;text-align:center;width:100%\">Schlie\u00dfen</button>\n  </div>\n</div>\n\n<div class=\"pickov\" id=\"startOv\" style=\"display:none\">\n  <div class=\"picksheet\">\n    <div class=\"foodtitle\">Training starten</div>\n    <p class=\"hint\" id=\"startHint\" style=\"margin:0 0 12px\">Trainingstag w\u00e4hlen \u2014 die \u00dcbungen werden vorausgef\u00fcllt.</p>\n    <div class=\"picklist\" id=\"startList\"></div>\n    <button class=\"link startClose\" style=\"margin-top:6px;text-align:center;width:100%\">Abbrechen</button>\n  </div>\n</div>\n\n<div class=\"resumebar\" id=\"resumeBar\" style=\"display:none\">\n  <span class=\"rb-dot\"></span>\n  <span class=\"rb-t\"></span>\n  <span class=\"rb-r\"></span>\n  <button class=\"rb-go\">Fortsetzen</button>\n</div>\n\n<div class=\"toast\" id=\"toast\" role=\"status\" aria-live=\"polite\"></div>\n\n";
+const MARKUP = "<header><div class=\"inner\">\n  <h1>Logbuch</h1>\n  <div class=\"head-right\"><button class=\"today\" id=\"today\" aria-label=\"Kalender\"></button><button class=\"kopfbtn\" id=\"openData\" aria-label=\"Einstellungen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"5.4\" stroke-width=\"3.2\"/><path d=\"M20.0 12.0L21.6 12.0M17.7 17.7L18.8 18.8M12.0 20.0L12.0 21.6M6.3 17.7L5.2 18.8M4.0 12.0L2.4 12.0M6.3 6.3L5.2 5.2M12.0 4.0L12.0 2.4M17.7 6.3L18.8 5.2\" stroke-width=\"3.6\" stroke-linecap=\"round\"/></svg></button></div>\n</div></header>\n\n<main class=\"wrap\">\n\n<!-- ============ TRAINING ============ -->\n<section class=\"view\" id=\"v-log\">\n\n  <div class=\"seg\" id=\"logSub\" role=\"group\" aria-label=\"Bereich\"><button data-s=\"heute\" aria-pressed=\"true\">Heute</button><button data-s=\"plaene\" aria-pressed=\"false\">Pl\u00e4ne</button></div>\n\n  <div id=\"v-heute\">\n  <div class=\"card held heute\" id=\"heuteCard\" style=\"display:none\"></div>\n  <button class=\"startbtn js-start\" id=\"startTrain\"></button>\n\n  <!-- Die Eingabefelder der laufenden Einheit. Bedient werden sie nur aus dem Vollbild. -->\n  <div id=\"unitCard\" style=\"display:none\">\n    <select id=\"daySel\" aria-label=\"Trainingstag\"></select>\n    <input type=\"date\" id=\"wdate\" aria-label=\"Datum\">\n    <p id=\"dayHint\"></p>\n    <div id=\"blocks\"></div>\n    <button id=\"saveW\">Speichern</button>\n  </div>\n\n  <div class=\"card compact\">\n    <div class=\"cardhead\"><h2>Wochenziele</h2><button class=\"link\" id=\"goalEdit\">anpassen</button></div>\n    <div id=\"goals\"></div>\n  </div>\n\n  <div class=\"card\" id=\"histCard\">\n    <h2>Letzte Einheiten</h2>\n    <ul class=\"list\" id=\"wlist\"></ul>\n    <button class=\"ghost tiny\" id=\"wlistMore\" style=\"width:100%;margin-top:10px;display:none\">Mehr anzeigen</button>\n  </div>\n\n  </div>\n\n  <div id=\"v-plaene\" style=\"display:none\">\n    <div id=\"splits\"></div>\n    <div id=\"planUnten\">\n      <button class=\"ghost planneu\" id=\"addSplit\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Plan anlegen</button>\n      <div class=\"card\">\n        <h2>\u00dcbungskatalog</h2>\n        <input class=\"picksearch\" id=\"exSearch\" type=\"text\" placeholder=\"\u00dcbung suchen\u2026\" aria-label=\"\u00dcbung im Katalog suchen\">\n        <ul class=\"list\" id=\"exlist\"></ul>\n        <button class=\"ghost tiny\" id=\"addExCat\" style=\"width:100%;margin-top:10px\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>\u00dcbung anlegen</button>\n      </div>\n    </div>\n  </div>\n</section>\n\n<!-- ============ ESSEN ============ -->\n<section class=\"view on\" id=\"v-body\">\n  <div id=\"introHost\"></div>\n  <div id=\"backupHost\"></div>\n\n  <input type=\"date\" id=\"bdate\" aria-label=\"Gew\u00e4hlter Tag\" style=\"display:none\">\n  <div class=\"daybar\"><button class=\"rund\" data-tag=\"-1\" aria-label=\"Einen Tag zur\u00fcck\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 6l-6 6 6 6\"/></svg></button><button class=\"tagwahl\"><b></b><span></span></button><button class=\"link tagheute\" data-tag=\"0\">Heute</button><button class=\"rund\" data-tag=\"1\" aria-label=\"Einen Tag vor\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg></button></div>\n\n  <div class=\"card held\" id=\"ringCard\"></div>\n\n  <div class=\"card\" id=\"macroCard\">\n    <div class=\"mac-head\"><span class=\"mac-t\">Makros</span><button class=\"pill\" id=\"phasePill\"></button></div>\n    <div id=\"macroBars\"></div>\n    <button class=\"more\" id=\"macroMore\"></button>\n    <div id=\"macroExtra\"></div>\n    <div class=\"tmeta\" id=\"targetMeta\"></div>\n  </div>\n\n  <div class=\"card meals\">\n    <div class=\"meals-head\"><span class=\"t\" id=\"mealTitle\">Mahlzeiten heute</span><span class=\"k\" id=\"mealTotal\"></span></div>\n    <ul class=\"list\" id=\"mealList\"></ul>\n    <div class=\"row\" style=\"margin-top:12px\"><button class=\"ghost tiny\" id=\"addMealType\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Weitere Mahlzeit</button><button class=\"ghost tiny\" id=\"copyDayBtn\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 9h11v11H9zM5 15H4V4h11v1\"/></svg>Tag kopieren</button></div>\n  </div>\n\n  <div class=\"card\" id=\"waterCard\"></div>\n</section>\n\n<!-- ============ K\u00d6RPER ============ -->\n<section class=\"view\" id=\"v-koerper\">\n  <div class=\"daybar\"><button class=\"rund\" data-tag=\"-1\" aria-label=\"Einen Tag zur\u00fcck\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 6l-6 6 6 6\"/></svg></button><button class=\"tagwahl\"><b></b><span></span></button><button class=\"link tagheute\" data-tag=\"0\">Heute</button><button class=\"rund\" data-tag=\"1\" aria-label=\"Einen Tag vor\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg></button></div>\n  <div class=\"card wcard gew\" id=\"weightCard\"></div>\n\n  <div class=\"card\" id=\"measCard\"></div>\n\n  <div class=\"card tagwerte\">\n    <h2>Schritte und Notiz</h2>\n    <div class=\"profrow\"><label class=\"proflab\" for=\"steps\">Schritte</label><input type=\"text\" id=\"steps\" class=\"profnum\" inputmode=\"numeric\" autocomplete=\"off\" placeholder=\"\u2014\"></div>\n    <label class=\"f\" for=\"dayNote\">Notiz zum Tag</label>\n    <input id=\"dayNote\" type=\"text\" autocomplete=\"off\" placeholder=\"z. B. schlecht geschlafen\">\n  </div>\n</section>\n\n<!-- ============ ANALYSE ============ -->\n<section class=\"view\" id=\"v-an\">\n  <div class=\"pickchips anperiod\" id=\"anPeriod\" role=\"group\" aria-label=\"Zeitraum\"></div>\n  <div class=\"seg ansub-seg\" id=\"anSub\"><button data-s=\"koerper\" aria-pressed=\"true\">K\u00f6rper</button><button data-s=\"kraft\" aria-pressed=\"false\">Kraft</button><button data-s=\"ernaehrung\" aria-pressed=\"false\">Ern\u00e4hrung</button></div>\n\n  <div class=\"ansub\" data-sub=\"koerper\">\n    <div class=\"card gew\">\n      <h2>Gewicht</h2>\n      <div class=\"aninsight\" id=\"i-weight\"></div>\n      <div class=\"wsel\" id=\"weightSel\"></div>\n      <div id=\"c-weight\"></div>\n      <p class=\"legende\" id=\"weightLegende\"></p>\n      <div class=\"stats\" id=\"bodyStats\"></div>\n    </div>\n    <div class=\"card\">\n      <h2>Umf\u00e4nge</h2>\n      <div id=\"c-meas\"></div>\n      <div class=\"legend\" id=\"measLegend\"></div>\n      <div class=\"stats\" id=\"measStats\"></div>\n    </div>\n    <div class=\"card\">\n      <h2>Schritte</h2>\n      <div class=\"aninsight\" id=\"i-steps\"></div>\n      <div id=\"c-steps\"></div>\n      <p class=\"legende\" id=\"stepsLegende\"></p>\n    </div>\n  </div>\n\n  <div class=\"ansub\" data-sub=\"kraft\" style=\"display:none\">\n    <div id=\"krListe\">\n      <div class=\"card\">\n        <div class=\"cardhead\"><h2>Deine \u00dcbungen</h2><button class=\"hilfe\" data-term=\"e1rm\" aria-label=\"Was bedeutet e1RM?\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1\"></path></svg></button></div>\n        <div class=\"aninsight\" id=\"i-kraft\"></div>\n        <ul class=\"list\" id=\"exUebersicht\"></ul>\n      </div>\n      <div class=\"card\">\n        <div class=\"cardhead\"><h2>Training pro Woche</h2><button class=\"hilfe\" data-term=\"volumen\" aria-label=\"Was bedeutet Volumen?\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1\"></path></svg></button></div>\n        <div class=\"aninsight\" id=\"i-woche\"></div>\n        <div id=\"c-vol\"></div>\n        <p class=\"legende\" id=\"volLegende\"></p>\n        <div class=\"stats\" id=\"consist\"></div>\n      </div>\n      <div class=\"card\">\n        <h2>Muskelgruppen</h2>\n        <p class=\"hint\" id=\"muscleHint\" style=\"margin:0 0 12px\"></p>\n        <div id=\"muscleBal\"></div>\n      </div>\n      <div class=\"card\">\n        <h2>Rekorde im Zeitraum</h2>\n        <ul class=\"list\" id=\"prlog\"></ul>\n      </div>\n    </div>\n    <div id=\"krDetail\" style=\"display:none\">\n      <button class=\"link zurueck\" id=\"krZurueck\">Alle \u00dcbungen</button>\n      <div class=\"card\">\n        <div class=\"cardhead\"><h2 id=\"exTitel\"></h2><button class=\"ghost tiny\" id=\"anExBtn\" aria-label=\"Andere \u00dcbung w\u00e4hlen\">Wechseln</button></div>\n        <div class=\"aninsight\" id=\"i-str\"></div>\n        <div id=\"c-str\"></div>\n        <p class=\"legende\" id=\"strLegende\">Gesch\u00e4tztes H\u00f6chstgewicht (e1RM) in kg. Ein gelber Punkt ist ein neuer Bestwert.</p>\n        <div class=\"stats\" id=\"exStats\"></div>\n      </div>\n      <div class=\"card\" id=\"exVolCard\">\n        <h2>Volumen</h2>\n        <div id=\"c-exvol\"></div>\n        <p class=\"legende\" id=\"exVolLegende\"></p>\n      </div>\n      <div class=\"card\" id=\"relCard\">\n        <div class=\"cardhead\"><h2>Kraft und Gewicht</h2><button class=\"hilfe\" data-term=\"relativ\" aria-label=\"Was bedeutet relative Kraft?\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1\"></path></svg></button></div>\n        <div class=\"aninsight\" id=\"i-rel\"></div>\n        <div id=\"c-rel\"></div>\n        <div class=\"legend\"><span><i style=\"background:var(--blue)\"></i>Kraft</span><span><i style=\"background:var(--ochre)\"></i>K\u00f6rpergewicht</span><span>Ver\u00e4nderung in %</span></div>\n      </div>\n    </div>\n  </div>\n\n  <div class=\"ansub\" data-sub=\"ernaehrung\" style=\"display:none\">\n    <div class=\"card\">\n      <h2>Kalorien</h2>\n      <div class=\"aninsight\" id=\"i-kcal\"></div>\n      <div id=\"c-kcaltarget\"></div>\n      <p class=\"legende\" id=\"kcalCoverage\"></p>\n      <div class=\"stats\" id=\"kcalStats\"></div>\n    </div>\n    <div class=\"card\">\n      <h2>Makros</h2>\n      <div id=\"macroSplit\"></div>\n    </div>\n    <div class=\"card\">\n      <h2>Wasser</h2>\n      <div class=\"aninsight\" id=\"waterStats\"></div>\n      <div id=\"c-water\"></div>\n      <p class=\"legende\" id=\"waterLegende\"></p>\n    </div>\n  </div>\n</section>\n\n<!-- ============ DATEN ============ -->\n<section class=\"view\" id=\"v-data\">\n  <button class=\"link zurueck\" id=\"dataZu\"><svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 6l-6 6 6 6\"/></svg><span></span></button>\n  <h2 class=\"seitent\">Einstellungen</h2>\n  <div class=\"card\">\n    <h2>Sicherung</h2>\n    <p class=\"hint\" id=\"backupWarn\" style=\"margin:0 0 12px;display:none\"></p>\n    <p class=\"hint\" style=\"margin:0 0 12px\">Ein Backup enth\u00e4lt alle deine Daten in einer Datei, zum Beispiel f\u00fcr ein neues Handy.</p>\n    <div class=\"row\">\n      <button id=\"expJson\">Backup exportieren</button>\n      <button class=\"ghost\" id=\"impJsonBtn\">Backup einspielen</button>\n    </div>\n    <input type=\"file\" id=\"impJson\" accept=\".json\" style=\"display:none\">\n    <button class=\"ghost tiny\" id=\"expCsv\" style=\"width:100%;margin-top:10px\">Als CSV exportieren</button>\n  </div>\n\n  <div class=\"card\">\n    <h2>Teilen</h2>\n    <p class=\"hint\" style=\"margin:0 0 12px\">Gib Produkte, Mahlzeiten und Pläne als Datei weiter. Deine Einträge und Körperwerte sind nicht dabei.</p>\n    <div class=\"row\">\n      <button class=\"ghost\" id=\"teilAuswahl\">Auswählen</button>\n      <button class=\"ghost\" id=\"teilOeffnen\">Datei öffnen</button>\n    </div>\n    <input type=\"file\" id=\"teilDatei\" accept=\".json\" style=\"display:none\">\n  </div>\n\n  <div class=\"card profcard\" id=\"profileCard\">\n    <h2>Profil</h2>\n    <div class=\"profrow\">\n      <span class=\"proflab\">Geschlecht</span>\n      <div class=\"phaseseg\" id=\"sexSeg\" role=\"group\" aria-label=\"Geschlecht\"><button data-sex=\"m\" aria-pressed=\"true\">M\u00e4nnlich</button><button data-sex=\"w\">Weiblich</button></div>\n    </div>\n    <div class=\"profrow\">\n      <span class=\"proflab\">Alter</span>\n      <input type=\"number\" id=\"pAge\" aria-label=\"Alter in Jahren\" class=\"profnum\" inputmode=\"numeric\" min=\"10\" max=\"100\" step=\"1\" placeholder=\"\u2014\">\n      <span class=\"profunit\">Jahre</span>\n      <span class=\"proflab\" style=\"margin-left:14px\">Gr\u00f6\u00dfe</span>\n      <input type=\"number\" id=\"pHeight\" aria-label=\"Gr\u00f6\u00dfe in cm\" class=\"profnum\" inputmode=\"numeric\" min=\"120\" max=\"230\" step=\"1\" placeholder=\"\u2014\">\n      <span class=\"profunit\">cm</span>\n    </div>\n    <p class=\"hint\" id=\"profHint\" style=\"margin:8px 0 0\"></p>\n  </div>\n\n  <div class=\"card\">\n    <h2>Training</h2>\n    <div class=\"profrow\" style=\"margin-top:10px\">\n      <span class=\"proflab\" style=\"flex:1\">Pause zwischen S\u00e4tzen</span>\n      <input type=\"number\" id=\"restSec\" aria-label=\"Pause zwischen S\u00e4tzen in Sekunden\" class=\"profnum\" inputmode=\"numeric\" min=\"20\" max=\"600\" step=\"10\">\n      <span class=\"profunit\">Sek.</span>\n    </div>\n    <p class=\"hint\" style=\"margin:10px 0 0\">Gilt als Vorgabe. Im Training l\u00e4sst sich die laufende Pause jederzeit anpassen.</p>\n  </div>\n\n  <div class=\"card\">\n    <h2>Darstellung</h2>\n    <div class=\"profrow\" style=\"margin-top:10px\">\n      <span class=\"proflab\" style=\"flex:1\">Design</span>\n      <div class=\"phaseseg\" id=\"themeSeg\" role=\"group\" aria-label=\"Design\"><button data-t=\"auto\">Auto</button><button data-t=\"light\">Hell</button><button data-t=\"dark\">Dunkel</button></div>\n    </div>\n    <p class=\"hint\" id=\"themeHint\" style=\"margin:10px 0 0\"></p>\n  </div>\n\n  <div class=\"card\">\n    <h2>Hilfe</h2>\n    <p class=\"hint\" style=\"margin:0 0 12px\">Begriffe aus der App, kurz erkl\u00e4rt.</p>\n    <div class=\"pickchips\" id=\"termChips\" style=\"margin-bottom:14px\"></div>\n    <button class=\"ghost\" id=\"introAgain\" style=\"width:100%\">Erste Schritte anzeigen</button>\n  </div>\n\n  <div class=\"card\">\n    <h2>Import</h2>\n    <div class=\"improw\">\n      <span class=\"impic\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v10M8 9l4 4 4-4M5 17v3h14v-3\"></path></svg></span>\n      <div class=\"impmain\"><div class=\"impt\">Gewicht / CSV</div><div class=\"imps\">Renpho- oder eigener CSV-Export</div></div>\n      <button class=\"ghost tiny\" data-pick=\"csvFile\">Datei</button>\n    </div>\n    <input type=\"file\" id=\"csvFile\" accept=\".csv,.xlsx,.xls,text/csv,text/plain\" style=\"display:none\">\n    <div id=\"csvMap\" style=\"display:none;margin-top:12px\">\n      <div class=\"row\" style=\"margin-bottom:8px\">\n        <div><label class=\"f\">Datum</label><select aria-label=\"Datum\" id=\"mapDate\"></select></div>\n        <div><label class=\"f\">Gewicht</label><select aria-label=\"Gewicht\" id=\"mapW\"></select></div>\n      </div>\n      <div class=\"row\">\n        <div><label class=\"f\">Kalorien</label><select aria-label=\"Kalorien\" id=\"mapK\"></select></div>\n        <div><label class=\"f\">Protein</label><select aria-label=\"Protein\" id=\"mapP\"></select></div>\n      </div>\n      <button id=\"csvGo\" style=\"width:100%;margin-top:12px\">Importieren</button>\n    </div>\n    <div id=\"csvInfo\" class=\"hint\"></div>\n  </div>\n\n  <div class=\"card\">\n    <h2>Als App installieren</h2>\n    <p class=\"hint\" style=\"margin:0\">Safari \u00f6ffnen \u2192 Teilen-Symbol \u2192 \u201eZum Home-Bildschirm\". Danach startet das Logbuch im Vollbild mit eigenem Icon und funktioniert offline.</p>\n  </div>\n\n  <div class=\"card\">\n    <h2>Zur\u00fccksetzen</h2>\n    <button class=\"ghost\" id=\"wipe\" style=\"width:100%;color:var(--signal);border-color:var(--signal)\">Alle Daten l\u00f6schen</button>\n  </div>\n</section>\n\n</main>\n\n<nav><div class=\"inner\"><button data-v=\"log\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><rect x=\"1\" y=\"8.5\" width=\"4\" height=\"7\" rx=\"2\"/><rect x=\"4.5\" y=\"5\" width=\"4.5\" height=\"14\" rx=\"2.2\"/><rect x=\"15\" y=\"5\" width=\"4.5\" height=\"14\" rx=\"2.2\"/><rect x=\"19\" y=\"8.5\" width=\"4\" height=\"7\" rx=\"2\"/><rect x=\"8\" y=\"10.5\" width=\"8\" height=\"3\"/></svg><span>Training</span></button><button data-v=\"body\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12.5 6.2C12.5 3.5 14.5 2 17 2c0 2.4-1.5 4.2-3.8 4.5C18 5.5 21 8.5 21 12.8 21 17.8 17.8 22 14.8 22c-1.2 0-1.8-.6-2.8-.6s-1.6.6-2.8.6C6.2 22 3 17.8 3 12.8 3 8.3 6.4 5.3 12.5 6.2z\"/></svg><span>Essen</span></button><button data-v=\"koerper\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"6\" r=\"4.5\"/><path d=\"M12 12c5 0 8.5 3.2 8.5 8 0 1.2-.8 2-2 2h-13c-1.2 0-2-.8-2-2 0-4.8 3.5-8 8.5-8z\"/></svg><span>K\u00f6rper</span></button><button data-v=\"an\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><rect x=\"2.5\" y=\"12\" width=\"5\" height=\"9.5\" rx=\"2\"/><rect x=\"9.5\" y=\"3\" width=\"5\" height=\"18.5\" rx=\"2\"/><rect x=\"16.5\" y=\"8\" width=\"5\" height=\"13.5\" rx=\"2\"/></svg><span>Analyse</span></button></div></nav>\n\n\n<div class=\"pickov\" id=\"goalOv\" style=\"display:none\">\n  <div class=\"picksheet\">\n    <div class=\"foodtitle\">Ziele</div>\n    <div class=\"zielwert\" id=\"goalKcal\"></div>\n    <div class=\"goalmeta\" id=\"goalMeta\"></div>\n    <div class=\"phaserow\">\n      <span class=\"phaselab\">Phase</span><button class=\"hilfe\" data-term=\"phase\" aria-label=\"Was bedeutet Phase?\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1\"></path></svg></button>\n      <div class=\"phaseseg\" id=\"phaseSeg\" role=\"group\" aria-label=\"Phase\"><button data-phase=\"cut\">Abnehmen</button><button data-phase=\"maintain\" aria-pressed=\"true\">Halten</button><button data-phase=\"bulk\">Aufbauen</button></div>\n    </div>\n    <p class=\"hint\" id=\"phaseHint\" style=\"margin:0 0 14px\"></p>\n    <div id=\"nutriBars\"></div>\n    <div class=\"profrow zielprot\"><span class=\"proflab\">Protein</span><span class=\"zielprot-v\" id=\"goalProt\"></span><button class=\"ghost tiny\" id=\"nutriEdit\" aria-label=\"Protein-Ziel \u00e4ndern\">\u00c4ndern</button></div>\n    <div class=\"phaserow\">\n      <span class=\"phaselab\" id=\"heatLab\">Wetter</span>\n      <div class=\"phaseseg\" id=\"heatSeg\" role=\"group\" aria-labelledby=\"heatLab\"><button data-h=\"0\">Normal</button><button data-h=\"1\">Warm</button><button data-h=\"2\">Hei\u00df</button></div>\n    </div>\n    <p class=\"hint\" style=\"margin:0 0 14px\">W\u00e4rme erh\u00f6ht dein Ziel f\u00fcr Wasser und Salz, nur an diesem Tag.</p>\n    <div id=\"goalTrain\">\n      <div class=\"zielkopf\">Training</div>\n      <div class=\"profrow\"><label class=\"proflab\" for=\"gSess\">Einheiten pro Woche</label><input type=\"number\" id=\"gSess\" class=\"profnum\" inputmode=\"numeric\" min=\"1\" max=\"21\" step=\"1\"></div>\n      <div class=\"profrow\"><label class=\"proflab\" for=\"gSets\">S\u00e4tze pro Muskelgruppe</label><input type=\"number\" id=\"gSets\" class=\"profnum\" inputmode=\"numeric\" min=\"1\" max=\"99\" step=\"1\"></div>\n    </div>\n    <button class=\"ghost pickclose\" id=\"goalClose\">Schlie\u00dfen</button>\n  </div>\n</div>\n\n<div class=\"pickov\" id=\"measOv\" style=\"display:none\">\n  <div class=\"picksheet\">\n    <div class=\"foodtitle\" id=\"measTitle\">Umf\u00e4nge</div>\n    <p class=\"hint\" style=\"margin:0 0 12px\">In Zentimetern, leer lassen was du nicht misst. Immer zur gleichen Tageszeit und ohne anzuspannen messen.</p>\n    <div id=\"measForm\"></div>\n    <button id=\"measSave\" style=\"width:100%;margin-top:12px\">Speichern</button>\n    <button class=\"link measClose\" style=\"margin-top:6px;text-align:center;width:100%\">Abbrechen</button>\n  </div>\n</div>\n\n<div class=\"pickov\" id=\"copyOv\" style=\"display:none\">\n  <div class=\"picksheet\">\n    <div class=\"foodtitle\">Tag kopieren</div>\n    <p class=\"hint\" id=\"copyHint\" style=\"margin:0 0 10px\"></p>\n    <div class=\"picklist\" id=\"copyList\"></div>\n    <button class=\"link copyClose\" style=\"margin-top:6px;text-align:center;width:100%\">Schlie\u00dfen</button>\n  </div>\n</div>\n\n<div class=\"pickov\" id=\"startOv\" style=\"display:none\">\n  <div class=\"picksheet\">\n    <div class=\"foodtitle\">Training starten</div>\n    <p class=\"hint\" id=\"startHint\" style=\"margin:0 0 12px\">Trainingstag w\u00e4hlen \u2014 die \u00dcbungen werden vorausgef\u00fcllt.</p>\n    <div class=\"picklist\" id=\"startList\"></div>\n    <button class=\"link startClose\" style=\"margin-top:6px;text-align:center;width:100%\">Abbrechen</button>\n  </div>\n</div>\n\n<div class=\"resumebar\" id=\"resumeBar\" style=\"display:none\">\n  <span class=\"rb-dot\"></span>\n  <span class=\"rb-t\"></span>\n  <span class=\"rb-r\"></span>\n  <button class=\"rb-go\">Fortsetzen</button>\n</div>\n\n<div class=\"toast\" id=\"toast\" role=\"status\" aria-live=\"polite\"></div>\n\n";
 // Zeichen: runde, kraeftige Striche. Einbinden mit ic('plus').
 const ICONS = {'plus': 'M12 5v14M5 12h14', 'weg': 'M6 6l12 12M18 6L6 18', 'unten': 'M6 9l6 6 6-6', 'oben': 'M6 15l6-6 6 6', 'rechts': 'M9 6l6 6-6 6', 'links': 'M15 6l-6 6 6 6', 'ok': 'M5 12.5l4.5 4.5L19 7.5', 'kopie': 'M9 9h11v11H9zM5 15H4V4h11v1', 'neu': 'M9 5L4.5 9.5 9 14M5 9.5h9a5 5 0 010 10h-3', 'stift': 'M5 19l1-4L16.5 4.5l3 3L9 18z', 'code': 'M4 6v12M8 6v12M11.5 6v12M16 6v12M20 6v12', 'mehr': 'M5.5 12h.01M12 12h.01M18.5 12h.01'};
 const ic = n => '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+ICONS[n]+'"/></svg>';
@@ -1121,6 +1121,13 @@ button:disabled{opacity:.4;cursor:default}
 .pickitem.warn{color:var(--signal)}
 .mealset-z{display:flex;align-items:center;gap:10px;border-top:1px solid var(--grid)}
 .mealset-z .pickitem{flex:1;min-width:0;border-top:0}
+.te-z{display:flex;align-items:center;gap:12px}
+.te-z .li-t,.te-z .li-s{display:block}
+.te-m{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--ink-60);display:grid;place-items:center}
+.te-m .ic{width:16px;height:16px;visibility:hidden}
+.te-z[aria-checked="true"] .te-m{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.te-z[aria-checked="true"] .te-m .ic{visibility:visible}
+.te-n{padding:10px 4px;border-top:1px solid var(--grid)}
 .athead{position:relative}
 .athead .atdur{margin:0 0 0 auto}
 .atmehr{background:var(--card)}
@@ -2372,7 +2379,7 @@ function renderPlan(){
   }
   const n = s===aktiv ? naechsterTag(s) : null, andere = planOffen ? [] : db.splits.filter(x=>x!==s);
   host.innerHTML=(planOffen ? '<button class="link zurueck" data-a="zurueck">'+ic('links')+'Alle Pläne</button>' : '')
-    + '<div class="card"><div class="cardhead"><h2>'+esc(s.name)+'</h2><button class="mehrbtn" data-a="planMenu" aria-label="Plan umbenennen oder löschen">'+ic('mehr')+'</button></div>'
+    + '<div class="card"><div class="cardhead"><h2>'+esc(s.name)+'</h2><button class="mehrbtn" data-a="planMenu" aria-label="Plan umbenennen, teilen oder löschen">'+ic('mehr')+'</button></div>'
     + '<p class="hint planstand">'+(s===aktiv ? 'Aktiver Plan' : 'Nicht aktiv')+' · '+mitTage(planZuletzt(s))+'</p>'
     + (s.days.length ? '<ul class="list">'+s.days.map(d=>zeileBtn('data-tag="'+esc(d.id)+'"', esc(d.name),
         (d.ex.length ? d.ex.map(esc).join(' · ') : 'Noch keine Übungen'), n && n.d===d ? '<span class="marke">als Nächstes</span>' : '')).join('')+'</ul>'
@@ -2394,8 +2401,9 @@ function renderPlan(){
     await Store.save(db); renderAll(); window.scrollTo(0,0);
   };
   q('planMenu').onclick=async()=>{
-    const i=await askChoice(s.name, ['Umbenennen','Löschen'], 1);
-    if(i===0){
+    const i=await askChoice(s.name, ['Umbenennen','Löschen','Teilen'], 1);
+    if(i===2) await teile({plaene:[s]});
+    else if(i===0){
       const name = await askText('Neuer Name für den Plan', s.name);
       if(name && name.trim()){ s.name=name.trim(); await Store.save(db); renderAll(); }
     } else if(i===1){
@@ -2844,9 +2852,11 @@ function localFoods(){
     const key=fold(p.name)+'|'+fold(p.brand||'');
     if(key==='|') return;
     const e=map.get(key);
-    if(e){ e.uses++; if(date && date>e.last) e.last=date; if(!e.p.code && p.code) e.p.code=p.code; }
+    if(e){ e.uses++; if(date && date>e.last) e.last=date; if(!e.p.code && p.code) e.p.code=p.code; if(!e.p.serving && p.serving) e.p.serving=p.serving; }
     else map.set(key,{p:Object.assign({},p), uses:1, last:date||''});
   };
+  // Eigene Barcodes zuerst: nach einer Korrektur gelten ihre Werte, nicht die alten
+  for(const code of Object.keys(db.customBarcodes||{})){ const p=customToProd(code); if(p) put(p,''); }
   for(const f of (db.foodFav||[])) put({code:f.code||'', name:f.name, brand:f.brand||'', kc100:f.kc100, pr100:f.pr100||0, ft100:f.ft100||0, cb100:f.cb100||0, s100:f.s100, fib100:f.fib100, qty:f.qty||'', serving:f.serving||0}, '');
   for(const d of (db.body||[])){
     for(const m of (d.meals||[])){
@@ -2855,7 +2865,6 @@ function localFoods(){
       put({code:'', name:nm, brand:'', kc100:m.k100, pr100:m.p100||0, ft100:m.f100||0, cb100:m.c100||0, s100:(m.s100!=null?m.s100:null), fib100:(m.fib100!=null?m.fib100:null), qty:'', serving:m.g||0}, d.date||'');
     }
   }
-  for(const code of Object.keys(db.customBarcodes||{})){ const p=customToProd(code); if(p) put(p,''); }
   _localIdx=[...map.values()];
   return _localIdx;
 }
@@ -2883,9 +2892,11 @@ function searchBase(q, limit){
   return out.slice(0, limit||6).map(x=>x.p);
 }
 // OFF liefert unsortiert — deshalb hier nach Relevanz nachranken und Dubletten raus.
+// Passt nicht jedes Suchwort, zaehlt der Anteil: "ehrmann pudding" soll auch dann
+// etwas zeigen, wenn die Marke in der Datenbank fehlt. Solche Treffer stehen immer hinten.
 function rankOff(res, q, exclude){
   const seen=new Set((exclude||[]).map(p=>fold(p.name)+'|'+fold(p.brand||'')));
-  const scored=[];
+  const voll=[], teil=[], qts=toks(q);
   for(const p of (res||[])){
     const key=fold(p.name)+'|'+fold(p.brand||'');
     if(seen.has(key)) continue;
@@ -2894,27 +2905,44 @@ function rankOff(res, q, exclude){
     if(s>0){
       if(!p.brand) s+=12;            // ohne Marke = eher das generische Produkt
       if(p.serving>0) s+=2;
+      if(p.lang==='de') s+=15;
+      voll.push({p,s});
+    } else {
+      const da=qts.filter(t=>scoreName(p.name, p.brand, '', t)>0).length;
+      if(da && da*2>=qts.length) teil.push({p, s:da+(p.lang==='de'?0.5:0)});
     }
-    scored.push({p,s});
   }
-  scored.sort((a,b)=>b.s-a.s);
-  return scored.map(x=>x.p);
+  voll.sort((a,b)=>b.s-a.s); teil.sort((a,b)=>b.s-a.s);
+  return voll.concat(teil.slice(0,15)).map(x=>x.p);
 }
 
 /* ---------------- Open Food Facts: Produktsuche & Barcode ---------------- */
 const OFF='https://world.openfoodfacts.org';
-function mapProd(p){
+const OFF_SUCHE='https://search.openfoodfacts.org';
+const OFF_FELDER='code,product_name,product_name_de,brands,nutriments,quantity,serving_quantity,lang';
+// Die Suche liefert Marken als Liste mit Vorsatz ("xx:k-classic"), der Barcode-Abruf als Text
+function offMarke(b){
+  const m=String((Array.isArray(b) ? b[0] : String(b||'').split(',')[0])||'').trim();
+  return /^[a-z]{2}:/.test(m) ? m.slice(3).replace(/[-_]+/g,' ').replace(/(^|\s)\S/g, c=>c.toUpperCase()) : m;
+}
+// Alles, was die Datenbank weiss. Fehlende Werte bleiben null; Energie notfalls aus kJ.
+function mapRoh(p){
   const n=p.nutriments||{};
-  const kc=num(n['energy-kcal_100g']);
-  if(kc==null) return null;
-  const pr=num(n['proteins_100g']);
-  const ft=num(n['fat_100g']);
-  const cb=num(n['carbohydrates_100g']);
+  let kc=num(n['energy-kcal_100g']);
+  if(kc==null){ const kj=num(n['energy-kj_100g']) ?? num(n['energy_100g']); if(kj!=null) kc=Math.round(kj/4.184); }
   let sa=num(n['salt_100g']);
   if(sa==null){ const so=num(n['sodium_100g']); if(so!=null) sa=Math.round(so*2.5*100)/100; }
   let fb=num(n['fiber_100g']); if(fb==null) fb=num(n['fibers_100g']);
-  return {code:p.code, name:(p.product_name||'Unbenannt').trim(), brand:(p.brands||'').split(',')[0].trim(), kc100:kc, pr100:pr!=null?pr:0, ft100:ft!=null?ft:0, cb100:cb!=null?cb:0, s100:sa, fib100:fb, qty:(p.quantity||'').trim(), serving:num(p.serving_quantity)||0};
+  return {code:p.code, name:String(p.product_name_de||p.product_name||'').trim(), brand:offMarke(p.brands), kc100:kc, pr100:num(n['proteins_100g']), ft100:num(n['fat_100g']),
+    cb100:num(n['carbohydrates_100g']), s100:sa, fib100:fb, qty:String(p.quantity||'').trim(), serving:num(p.serving_quantity)||0, lang:p.lang||''};
 }
+function mapProd(p){
+  const r=mapRoh(p);
+  return r.kc100==null ? null : {...r, name:r.name||'Unbenannt', pr100:r.pr100??0, ft100:r.ft100??0, cb100:r.cb100??0};
+}
+// Sonderzeichen und grosses OR/AND haben in der Suche eine Bedeutung. Die Woerter
+// werden mit OR verknuepft, weil sonst eine Marke im Suchtext alles ausschliesst.
+const offAnfrage = q => q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' ').join(' OR ');
 // OFF-Server liefern pro Anfrage zufällig mal keinen CORS-Header → "Failed to fetch".
 // Deshalb mehrfach wiederholen; ein neuer Versuch trifft meist einen funktionierenden Server.
 async function fetchJSONRetry(u, {signal, tries=3, delay=300, ok404=false}={}){
@@ -2939,22 +2967,77 @@ const _offCache=new Map();   // Treffer dieser Sitzung, damit gleiche Suchen nic
 async function offSearch(q, signal){
   const key=fold(q);
   if(_offCache.has(key)) return _offCache.get(key);
-  const u=OFF+'/cgi/search.pl?search_terms='+encodeURIComponent(q)+'&search_simple=1&action=process&json=1&page_size=60&fields=code,product_name,brands,nutriments,quantity,serving_quantity';
-  const d=await fetchJSONRetry(u,{signal});
-  const res=(d.products||[]).map(mapProd).filter(Boolean);
+  const neu=OFF_SUCHE+'/search?q='+encodeURIComponent(offAnfrage(q))+'&langs=de&page_size=100&fields='+OFF_FELDER;
+  const alt=OFF+'/cgi/search.pl?search_terms='+encodeURIComponent(q)+'&search_simple=1&action=process&json=1&page_size=60&fields='+OFF_FELDER;
+  let uhr;
+  const zuLang=new Promise((_,nein)=>{ uhr=setTimeout(()=>nein(new Error('Zeitlimit')), 12000); });
+  const holen=async()=>{
+    try{ return await fetchJSONRetry(neu,{signal, tries:2}); }
+    // Faellt die Suche aus, hilft vielleicht die aeltere. Bei "zu viele Anfragen" nicht nachhaken.
+    catch(e){ if(e.name==='AbortError' || e.status===429) throw e; return fetchJSONRetry(alt,{signal, tries:1}); }
+  };
+  let d;
+  try{ d=await Promise.race([holen(), zuLang]); } finally{ clearTimeout(uhr); }
+  const res=(d.hits||d.products||[]).map(mapProd).filter(Boolean);
   if(_offCache.size>=30) _offCache.delete(_offCache.keys().next().value);
   _offCache.set(key, res);
   return res;
 }
 async function offBarcode(code){
-  const u=OFF+'/api/v2/product/'+encodeURIComponent(code)+'.json?fields=code,product_name,brands,nutriments,quantity,serving_quantity';
+  const u=OFF+'/api/v2/product/'+encodeURIComponent(code)+'.json?fields='+OFF_FELDER;
   // Bei haengendem Netz nicht endlos warten
   const ac=new AbortController(), t=setTimeout(()=>ac.abort(), 10000);
   let d;
   try{ d=await fetchJSONRetry(u,{signal:ac.signal, ok404:true}); }   // 404 = Produkt unbekannt
   finally{ clearTimeout(t); }
   if(!d || d.status!==1 || !d.product) return null;
-  return mapProd(d.product);
+  return mapProd(d.product) || {...mapRoh(d.product), unvollstaendig:true};   // bekannt, aber ohne Kalorien
+}
+// Letzte Ziffer von EAN-8, UPC-A und EAN-13. Faengt Tippfehler beim Abschreiben ab.
+function pruefziffer(code){
+  if(!/^(\d{8}|\d{12,13})$/.test(code)) return true;
+  const z=[...code].reverse().map(Number);
+  return z.reduce((a,c,i)=>a+c*(i%2?3:1),0)%10===0;
+}
+
+/* ---------------- Naehrwerttabelle aus erkanntem Text ----------------
+   Die Texterkennung macht das iPhone ("Text scannen"), hier wird nur gelesen.
+   Je nach Packung kommt der Text zeilenweise (Fett 7,0 g) oder spaltenweise an
+   (erst alle Namen, dann alle Werte). Gesucht sind die Werte pro 100 g. */
+function leseNaehrwerte(text){
+  const t=String(text||'').toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss')
+    .replace(/\bo(?=[.,]\d)/g,'0').replace(/(\d)\s*([.,])\s*(?=\d)/g,'$1$2').replace(/(\d)[.](\d{3})(?=\s*kj)/g,'$1$2');
+  const out={kc100:null, pr100:null, ft100:null, cb100:null, s100:null, fib100:null};
+  const iPort=t.search(/portion|serving/), i100=t.search(/100\s*(?:g|ml)\b/);
+  const zweite = iPort>=0 && i100>iPort;                       // Spalte "pro Portion" steht zuerst
+  const zahl = x => parseFloat(x.replace(',','.'));
+  const waehle = l => l.length ? l[zweite && l.length>1 ? 1 : 0] : null;
+  // Energie: am sichersten an der Einheit zu erkennen
+  let kc=waehle([...t.matchAll(/(\d+(?:[.,]\d+)?)\s*kcal/g)].map(m=>zahl(m[1])));
+  if(kc==null){ const m=t.match(/(?:kj\s*\/\s*kcal|kcal\s*\/\s*kj)\D*(\d+)\s*\/\s*(\d+)/); if(m) kc=Math.min(+m[1], +m[2]); }
+  if(kc==null){ const kj=waehle([...t.matchAll(/(\d+(?:[.,]\d+)?)\s*kj/g)].map(m=>zahl(m[1]))); if(kj!=null) kc=Math.round(kj/4.184); }
+  if(kc!=null && kc<=950) out.kc100=kc;
+  // Namen der Zeilen; x = Unterzeile wie "davon Zucker", die nicht gebraucht wird
+  const NAMEN=/((?:davon|of which)?[\s:-]*(?:gesattigte?\w*(?:\s+fettsauren)?|(?:einfach|mehrfach)\s+ungesattigte?\w*(?:\s+fettsauren)?|ges\.\s*fetts\w*|saturates|saturated fat|zucker\w*|sugars?|mehrwertige alkohole|starke))|(eiweiss\w*|eiweib|protein\w*)|(kohlenhydrate?\w*|carbohydrates?)|(ballaststoffe?|fib(?:re|er))|(\bsalz|\bsalt\b)|(\bfett\b|\bfat\b)/g;
+  const ART=['x','pr100','cb100','fib100','s100','ft100'];
+  let f=[...t.matchAll(NAMEN)].map(m=>({art:ART[m.slice(1).findIndex(Boolean)], von:m.index, bis:m.index+m[0].length}));
+  if(!f.length) return out;
+  const stoff = s => s.replace(/\d+(?:[.,]\d+)?\s*(?:kj|kcal)/g,' ').replace(/\d+(?:[.,]\d+)?\s*%/g,' ')
+    .replace(/(?:pro|je|per)\s*\d+\s*(?:g|ml)\b/g,' ').replace(/\(\s*\d+\s*(?:g|ml)\s*\)/g,' ');
+  const werte = s => [...stoff(s).matchAll(/(\d+(?:[.,]\d+)?)\s*(mg)?/g)].map(m=>zahl(m[1])/(m[2]?1000:1));
+  // Mehrsprachig: "Fett / Fat" ist eine Zeile
+  f=f.filter((x,i)=>!(i+1<f.length && f[i+1].art===x.art && x.art!=='x' && !/\d/.test(t.slice(x.bis, f[i+1].von))));
+  f.forEach((x,i)=>{ x.w=werte(t.slice(x.bis, i+1<f.length ? f[i+1].von : undefined)); });
+  const setze=(art,v)=>{ if(art!=='x' && out[art]==null && v!=null && v<=100) out[art]=v; };
+  if(f.length>1 && f.slice(0,-1).filter(x=>!x.w.length).length*2 >= f.length-1){
+    // Spaltenweise: nur zuordnen, wenn die Anzahl aufgeht, sonst waere es geraten
+    const l=f[f.length-1].w, n=f.length;
+    if(f.slice(0,-1).every(x=>!x.w.length) && l.length && l.length%n===0){
+      const ab = zweite && l.length>=2*n ? n : 0;
+      f.forEach((x,i)=>setze(x.art, l[ab+i]));
+    }
+  } else f.forEach(x=>setze(x.art, waehle(x.w)));
+  return out;
 }
 
 /* ---------------- Gespeicherte Mahlzeiten & Tag kopieren ----------------
@@ -3035,7 +3118,7 @@ function showFavs(){
   const setHtml = sets.length
     ? '<div class="pickgrp">Meine Mahlzeiten</div>' + sets.map((m,i)=>
         '<div class="mealset-z"><button class="pickitem mealset" data-ms="'+i+'"><div class="li-t">'+esc(m.name)+'</div>'
-        + '<div class="li-s">'+((m.items||[]).length)+((m.items||[]).length===1?' Eintrag · ':' Einträge · ')+mealSetKcal(m)+' kcal</div></button><button class="mehrbtn mealset-x" data-msx="'+i+'" aria-label="'+esc(m.name)+' löschen">'+ic('mehr')+'</button></div>').join('')
+        + '<div class="li-s">'+((m.items||[]).length)+((m.items||[]).length===1?' Eintrag · ':' Einträge · ')+mealSetKcal(m)+' kcal</div></button><button class="mehrbtn mealset-x" data-msx="'+i+'" aria-label="'+esc(m.name)+' teilen oder löschen">'+ic('mehr')+'</button></div>').join('')
     : '';
   if(favs.length) renderGroups([{title:'Zuletzt genutzt', items:favs}], list, '');
   else list.innerHTML='';
@@ -3047,7 +3130,9 @@ function showFavs(){
   list.querySelectorAll('.mealset-x').forEach(b=>{
     const m = sets[+b.dataset.msx];
     b.onclick = async ()=>{
-      if(await askChoice(m.name, ['Gespeicherte Mahlzeit löschen'], 0)===0){
+      const i=await askChoice(m.name, ['Gespeicherte Mahlzeit löschen','Teilen'], 0);
+      if(i===1) await teile({mahlzeiten:[m]});
+      else if(i===0){
         db.savedMeals = db.savedMeals.filter(x=>x.id!==m.id);
         await Store.save(db); showFavs();
       }
@@ -3162,10 +3247,18 @@ async function commitCart(){
   invalidateFoodIdx();
   await Store.save(db); renderAll(); closeFood(); toast(n===1 ? 'Eingetragen' : n+' Einträge eingetragen');
 }
-function showFree(barcode){
+// Selbst eingetragenes oder korrigiertes Produkt unter seinem Barcode merken
+function merkeProdukt(code, w){
+  db.customBarcodes={...(db.customBarcodes||{}), [code]:w};
+  db.foodFav=(db.foodFav||[]).map(f=>f.code===code ? {...f, ...w} : f);
+  invalidateFoodIdx(); lastLocal=null;
+  return Store.save(db);
+}
+// vor: schon bekannte Angaben zum Barcode, zum Ergaenzen oder Korrigieren
+function showFree(barcode, vor={}){
   showPane('free');
   const ff=foodOv.querySelector('.freeform');
-  ff.innerHTML=`<button class="link freeback">${ic('links')}zurück</button>${barcode?'<div class="missbanner">Barcode '+esc(barcode)+' — wird für künftige Scans gemerkt</div>':''}
+  ff.innerHTML=`<button class="link freeback">${ic('links')}zurück</button>${barcode?'<div class="missbanner">'+(vor.korrektur ? 'Deine Werte gelten ab jetzt für diesen Barcode. Bisherige Einträge bleiben, wie sie sind.' : vor.unvollstaendig ? 'Das Produkt ist bekannt, aber die Kalorien fehlen. Ergänze sie von der Packung.' : 'Barcode '+esc(barcode)+' — wird für künftige Scans gemerkt')+'</div>':''}
     <label class="f" style="margin-top:8px">Bezeichnung</label>
     <input aria-label="Bezeichnung" class="ff-name" placeholder="z. B. Pizza Margherita">
     ${barcode?'':'<div class="seg ff-mode" role="group" aria-label="Art der Angabe" style="margin-top:12px"><button data-m="ganz" aria-pressed="true">Gesamt</button><button data-m="genau" aria-pressed="false">Pro 100 g</button></div>'}
@@ -3182,14 +3275,24 @@ function showFree(barcode){
       <div class="row" style="margin-top:8px"><div><label class="f">Gramm pro Stück</label><input aria-label="Gramm pro Stück" type="text" class="ff-gp" inputmode="decimal" placeholder="g"></div><div><label class="f">Anzahl</label><input aria-label="Anzahl" type="text" class="ff-count" inputmode="decimal" value="1"></div></div>
     </div>
     <div class="ff-hint">Nährwerte pro 100 g / 100 ml eingeben (Komma erlaubt):</div>
+    <button class="ghost tiny ff-foto" aria-expanded="false" style="width:100%;margin-top:8px">Von der Packung einlesen</button>
+    <div class="ff-fotobox" style="display:none">
+      <p class="hint" style="margin:10px 0 8px">Tippe ins Feld, tippe noch einmal und wähle „Text scannen“. Richte die Kamera auf die Nährwerttabelle. Oder kopiere den Text aus einem Foto und setze ihn hier ein. Es wird nichts hochgeladen.</p>
+      <textarea class="ff-text" rows="3" autocomplete="off" aria-label="Text der Nährwerttabelle" placeholder="Text der Nährwerttabelle" style="width:100%"></textarea>
+      <p class="hint ff-fund" role="status" style="margin:8px 0 0"></p>
+    </div>
     <div class="row" style="margin-top:8px"><div><label class="f">Kalorien /100</label><input aria-label="Kalorien /100" type="text" class="ff-kc" inputmode="decimal" placeholder="kcal"></div><div><label class="f">Protein /100</label><input aria-label="Protein /100" type="text" class="ff-pr" inputmode="decimal" placeholder="g"></div></div>
     <div class="row" style="margin-top:10px"><div><label class="f">Fett /100</label><input aria-label="Fett /100" type="text" class="ff-ft" inputmode="decimal" placeholder="g"></div><div><label class="f">Kohlenhydrate /100</label><input aria-label="Kohlenhydrate /100" type="text" class="ff-cb" inputmode="decimal" placeholder="g"></div></div>
     <div class="row" style="margin-top:10px"><div><label class="f">Salz /100</label><input aria-label="Salz /100" type="text" class="ff-salt" inputmode="decimal" placeholder="g"></div><div><label class="f">Ballaststoffe /100</label><input aria-label="Ballaststoffe /100" type="text" class="ff-fib" inputmode="decimal" placeholder="g"></div></div>
     <div class="ff-calc"></div>
     </div>
-    <div style="margin-top:16px">${eintragKnoepfe('ff-add')}</div>`;
+    <div style="margin-top:16px">${eintragKnoepfe('ff-add')}</div>
+    ${barcode?'<button class="link ff-nur" style="width:100%;text-align:center;margin-top:10px">Nur merken, nicht eintragen</button>':''}`;
   const qf=s=>ff.querySelector(s);
   const calc=qf('.ff-calc');
+  const WERTE={kc100:'.ff-kc', pr100:'.ff-pr', ft100:'.ff-ft', cb100:'.ff-cb', s100:'.ff-salt', fib100:'.ff-fib'};
+  if(vor.name) qf('.ff-name').value=vor.name;
+  for(const k in WERTE) if(vor[k]!=null) qf(WERTE[k]).value=komma(round(vor[k],2));
   let unit='gml', ganz=!barcode;
   function grams(){ if(unit==='piece'){ return (num(qf('.ff-gp').value)||0)*(num(qf('.ff-count').value)||1); } return num(qf('.ff-g').value)||0; }
   const per=()=>({kc:num(qf('.ff-kc').value), pr:num(qf('.ff-pr').value), ft:num(qf('.ff-ft').value), cb:num(qf('.ff-cb').value), salt:num(qf('.ff-salt').value), fib:num(qf('.ff-fib').value)});
@@ -3201,6 +3304,19 @@ function showFree(barcode){
     return {g, p, kc, pr:sc(p.pr), ft:sc(p.ft), cb:sc(p.cb), salt:sc(p.salt), fib:sc(p.fib)};
   }
   ff.querySelectorAll('input').forEach(i=>i.addEventListener('input',upd));
+  qf('.ff-foto').onclick=e=>{ const b=qf('.ff-fotobox'), auf=b.style.display==='none'; b.style.display=auf?'':'none'; e.currentTarget.setAttribute('aria-expanded', String(auf)); };
+  qf('.ff-text').addEventListener('input', e=>{
+    const w=leseNaehrwerte(e.target.value), NAME={kc100:'Kalorien', pr100:'Protein', ft100:'Fett', cb100:'Kohlenhydrate', s100:'Salz', fib100:'Ballaststoffe'};
+    const da=Object.keys(NAME).filter(k=>w[k]!=null), fehlt=['kc100','pr100','ft100','cb100','s100'].filter(k=>w[k]==null);
+    for(const k in WERTE) qf(WERTE[k]).value = w[k]!=null ? komma(w[k]) : '';     // nichts vom vorigen Versuch stehen lassen
+    // Gegenprobe: Kalorien muessen ungefaehr zu den Makros passen
+    const soll=(w.pr100||0)*4+(w.cb100||0)*4+(w.ft100||0)*9+(w.fib100||0)*2;
+    const schief=['kc100','pr100','ft100','cb100'].every(k=>w[k]!=null) && Math.abs(soll-w.kc100)>Math.max(20, w.kc100*0.2);
+    qf('.ff-fund').textContent = !e.target.value.trim() ? '' : !da.length ? 'Keine Nährwerte erkannt. Versuch es noch einmal oder tipp sie ein.'
+      : 'Erkannt: '+da.map(k=>NAME[k]).join(', ')+'.'+(fehlt.length?' Nicht erkannt: '+fehlt.map(k=>NAME[k]).join(', ')+'.':'')
+        +(schief?' Achtung: Kalorien und Nährwerte passen nicht zusammen.':'')+' Bitte mit der Packung vergleichen.';
+    upd();
+  });
   ff.querySelectorAll('.ff-unit button').forEach(b=>b.onclick=()=>{ unit=b.dataset.u; ff.querySelectorAll('.ff-unit button').forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.u===unit))); qf('.ff-gml').style.display= unit==='gml'?'block':'none'; qf('.ff-piece').style.display= unit==='piece'?'block':'none'; upd(); });
   ff.querySelectorAll('.ff-sizes .chip').forEach(c=>c.onclick=()=>{ qf('.ff-gp').value=c.dataset.gp; ff.querySelectorAll('.ff-sizes .chip').forEach(x=>x.classList.toggle('on',x===c)); upd(); });
   ff.querySelectorAll('.ff-mode button').forEach(b=>b.onclick=()=>{
@@ -3209,6 +3325,17 @@ function showFree(barcode){
     qf('.ff-ganz').style.display=ganz?'':'none'; qf('.ff-genau').style.display=ganz?'none':'';
   });
   qf('.freeback').onclick=showList;
+  const gemerkt=(name,p)=>({name:name||'Produkt', brand:vor.brand||'', kc100:p.kc, pr100:p.pr, ft100:p.ft, cb100:p.cb, s100:p.salt, fib100:p.fib});
+  const werteOk=p=>{
+    if(p.kc==null || p.kc<0){ toast('Bitte Kalorien pro 100 g angeben'); return false; }
+    if(p.kc>950){ toast('Mehr als 900 kcal pro 100 g gibt es nicht. Ist das der kJ-Wert?'); return false; }
+    if([p.pr,p.ft,p.cb,p.salt,p.fib].some(x=>x!=null && (x<0 || x>100))){ toast('Auf 100 g passen höchstens 100 g'); return false; }
+    return true;
+  };
+  if(barcode) qf('.ff-nur').onclick=async()=>{
+    const p=per(); if(!werteOk(p)) return;
+    if(await merkeProdukt(barcode, gemerkt(qf('.ff-name').value.trim(), p))){ showList(); toast('Produkt gemerkt'); }
+  };
   const nimm=()=>{
     const name=qf('.ff-name').value.trim();
     if(ganz){
@@ -3219,18 +3346,18 @@ function showFree(barcode){
       return true;
     }
     const {g,p,kc,pr,ft,cb,salt,fib}=upd();
-    if(p.kc==null){ toast('Bitte Kalorien pro 100 g angeben'); return false; }
+    if(!werteOk(p)) return false;
     if(!(g>0)){ toast(unit==='piece'?'Gramm pro Stück und Anzahl angeben':'Menge angeben'); return false; }
     let text;
     if(unit==='piece'){ const cnt=num(qf('.ff-count').value)||1, gp=num(qf('.ff-gp').value)||0; text=(name||'Freier Eintrag')+' — '+cnt+' × '+gp+' g'; }
     else { text=(name||'Freier Eintrag')+' — '+Math.round(g)+' g'; }
-    if(barcode){ db.customBarcodes=db.customBarcodes||{}; db.customBarcodes[barcode]={name:name||'Produkt', kc100:p.kc, pr100:p.pr, ft100:p.ft, cb100:p.cb, s100:p.salt, fib100:p.fib}; Store.save(db); }
+    if(barcode) merkeProdukt(barcode, gemerkt(name, p));
     addToCart({pname:name||'Freier Eintrag', text, kc, pr, ft, cb, salt, fib, g:Math.round(g), k100:p.kc, p100:p.pr, f100:p.ft, c100:p.cb, s100:p.salt, fib100:p.fib});
     return true;
   };
   qf('.ff-add').onclick=()=>{ if(nimm()){ showList(); toast(barcode?'In der Auswahl, Barcode gemerkt':'In der Auswahl'); } };
   qf('.direkt').onclick=()=>{ if(nimm()) commitCart(); };
-  setTimeout(()=>{ const el=qf('.ff-name'); if(el) el.focus(); },60);
+  if(!vor.name) setTimeout(()=>{ const el=qf('.ff-name'); if(el) el.focus(); },60);
 }
 foodOv.querySelector('.foodclose').onclick=closeFood;
 foodOv.addEventListener('click', e=>{ if(e.target===foodOv) closeFood(); });
@@ -3290,7 +3417,7 @@ async function runSearch(q){
     if(e.name==='AbortError' || curQuery!==q) return;
     renderGroups(gs, list, (e.status===429 ? 'Zu viele Anfragen an die Datenbank — bitte kurz warten.'
       : e.status ? 'Die Datenbank antwortet gerade nicht richtig ('+e.status+').'
-      : 'Keine Verbindung zur Datenbank.')+onlineBtn('Nochmal versuchen'));
+      : 'Keine Verbindung zur Datenbank.')+' Du kannst das Produkt oben frei eintragen.'+onlineBtn('Nochmal versuchen'));
   }
 }
 function onlineBtn(text){ return '<button class="ghost tiny onlinego" style="width:100%;margin-top:8px">'+text+'</button>'; }
@@ -3324,12 +3451,14 @@ function showProdDetail(p){
     <input aria-label="Menge (g / ml)" type="number" class="prodg" inputmode="numeric" value="${p.serving>0?Math.round(p.serving):100}">
     <div class="pickchips prodport" style="margin-top:8px">${presets.map(([g,l])=>`<button class="chip" data-g="${g}">${l}</button>`).join('')}</div>
     <div class="prodcalc" style="margin:14px 0"></div>
-    ${eintragKnoepfe('prodadd')}`;
+    ${eintragKnoepfe('prodadd')}
+    ${p.code?'<button class="link prodfix" style="width:100%;text-align:center;margin-top:10px">Nährwerte korrigieren</button>':''}`;
   const g=det.querySelector('.prodg'), calc=det.querySelector('.prodcalc');
   function upd(){ const grams=num(g.value)||0; const kc=p.kc100*grams/100, pr=p.pr100*grams/100, ft=(p.ft100||0)*grams/100, cb=(p.cb100||0)*grams/100, sa=(p.s100||0)*grams/100, fb=(p.fib100||0)*grams/100; calc.innerHTML=`<b>${nf(kc,0)} kcal</b> · ${nf(pr,1)} g P · ${nf(ft,1)} g F · ${nf(cb,1)} g KH`+(p.s100!=null?` · ${nf(sa,2)} g Salz`:'')+(p.fib100!=null?` · ${nf(fb,1)} g Ballast`:''); return {kc,pr,ft,cb,sa,fb,grams}; }
   g.oninput=upd; upd();
   det.querySelectorAll('.prodport .chip').forEach(b=>b.onclick=()=>{ g.value=b.dataset.g; upd(); });
   det.querySelector('.prodback').onclick=()=>{ showList(); };
+  if(p.code) det.querySelector('.prodfix').onclick=()=>showFree(p.code, {...p, korrektur:true});
   const nimm=()=>{
     const {kc,pr,ft,cb,sa,fb,grams}=upd();
     if(!(grams>0)){ toast('Menge angeben'); return false; }
@@ -3424,11 +3553,11 @@ const scanGoSync = ()=>{ scanOv.querySelector('.scango').disabled = !scanOv.quer
 scanOv.querySelector('.scancode').addEventListener('input', scanGoSync);
 scanOv.querySelector('.scango').onclick=()=>{ const c=scanOv.querySelector('.scancode').value.trim(); if(c) handleCode(c); };
 scanOv.querySelector('.scancode').addEventListener('keydown',e=>{ if(e.key==='Enter'){ const c=e.target.value.trim(); if(c) handleCode(c); } });
-function customToProd(code){ const c=db.customBarcodes&&db.customBarcodes[code]; if(!c) return null; return {code, name:c.name||'Produkt', brand:'', kc100:c.kc100||0, pr100:c.pr100||0, ft100:c.ft100||0, cb100:c.cb100||0, s100:(c.s100!=null?c.s100:null), fib100:(c.fib100!=null?c.fib100:null), qty:'', serving:0}; }
+function customToProd(code){ const c=db.customBarcodes&&db.customBarcodes[code]; if(!c) return null; return {code, name:c.name||'Produkt', brand:String(c.brand||''), kc100:c.kc100||0, pr100:c.pr100||0, ft100:c.ft100||0, cb100:c.cb100||0, s100:(c.s100!=null?c.s100:null), fib100:(c.fib100!=null?c.fib100:null), qty:'', serving:0}; }
 function showBarcodeMiss(code){
   showPane('free');
   const ff=foodOv.querySelector('.freeform');
-  ff.innerHTML='<button class="link missback">'+ic('links')+'zurück</button><div class="missbox"><div class="miss-t">Kein Produkt gefunden</div><div class="miss-s">Zu diesem Barcode gibt es keinen Eintrag in der Datenbank (auch nicht bei Open Food Facts).</div><div class="miss-code">'+esc(code)+'</div></div>'
+  ff.innerHTML='<button class="link missback">'+ic('links')+'zurück</button><div class="missbox"><div class="miss-t">Kein Produkt gefunden</div><div class="miss-s">Zu diesem Barcode gibt es keinen Eintrag in der Datenbank (auch nicht bei Open Food Facts).'+(pruefziffer(code)?'':' Die letzte Ziffer passt nicht zu den anderen, vielleicht ist es ein Tippfehler.')+'</div><div class="miss-code">'+esc(code)+'</div></div>'
     +'<button class="missnew" style="width:100%;margin-top:14px">Selbst eintragen und merken</button>'
     +'<button class="ghost missscan" style="width:100%;margin-top:8px">Erneut scannen</button>';
   ff.querySelector('.missnew').onclick=()=>showFree(code);
@@ -3448,6 +3577,7 @@ function showBarcodeOffline(code){
   ff.querySelector('.missback').onclick=showList;
 }
 async function handleCode(code){
+  code=String(code).replace(/[\s-]/g,'');      // auf der Packung stehen die Ziffern in Gruppen
   stopScan(); scanOv.style.display='none';
   let p = customToProd(code);
   let offline = false;
@@ -3455,6 +3585,7 @@ async function handleCode(code){
   foodOv.style.display='flex';
   if(offline){ showBarcodeOffline(code); return; }
   if(!p){ showBarcodeMiss(code); return; }
+  if(p.unvollstaendig){ showFree(code, p); return; }
   showProdDetail(p);
 }
 // Ohne Kamera bleibt nur das Zahlenfeld, kein leerer schwarzer Kasten
@@ -4597,6 +4728,7 @@ $('#impJson').onchange = async e=>{
   const feld=e.target, f=feld.files[0]; if(!f) return;
   try{
     const d = JSON.parse(await f.text());
+    if(d && d.logbuchTeil){ feld.value=''; await teilVorschau(d); return; }   // geteilte Datei, kein Backup
     if(!d || !Array.isArray(d.workouts) || !Array.isArray(d.body)) throw 0;
     const neu = normalizeDb(d);
     // Stand im Backup etwas, aber nichts davon ist brauchbar: nicht einspielen.
@@ -5658,7 +5790,7 @@ function fensterAusstatten(){
     if(e.key!=='Escape' && e.key!=='Tab') return;
     const ov = offen(); if(!ov) return;
     if(e.key==='Escape'){ if(ov===trainOv) closeAT(); else ov.click(); return; }   // wie ein Tipp daneben
-    const f=[...ov.querySelectorAll('button,input,select')].filter(x=>x.offsetParent && !x.disabled);
+    const f=[...ov.querySelectorAll('button,input,select,textarea')].filter(x=>x.offsetParent && !x.disabled);
     const i=f.indexOf(root.activeElement);
     if(!f.length) return;
     if(e.shiftKey ? i<=0 : i===f.length-1){ e.preventDefault(); f[e.shiftKey ? f.length-1 : 0].focus(); }
@@ -5719,6 +5851,105 @@ async function vorlageAnlegen(){
   await Store.save(db); renderAll();
   return s;
 }
+
+/* ---------------- Teilen ----------------
+   Produkte, Mahlzeiten und Plaene als Datei, ohne Server. Hinein kommt nur, was
+   hier ausdruecklich genannt ist: keine Einheiten, Koerperwerte, Notizen oder IDs.
+   Beim Empfaenger kommt alles dazu, nie wird etwas ersetzt. */
+const nurFelder = (o, zahlen, texte) => { const e={}; for(const k of texte) if(o[k]) e[k]=String(o[k]).slice(0,120); for(const k of zahlen) if(o[k]!=null) e[k]=o[k]; return e; };
+const teilProdukt = (code, c) => ({code, ...nurFelder(c, ['kc100','pr100','ft100','cb100','s100','fib100'], ['name','brand'])});
+const teilMahlzeit = m => ({name:String(m.name).slice(0,80), items:(m.items||[]).map(i=>nurFelder(i, NUM_CART, ['pname','text']))});
+const teilPlan = s => ({name:String(s.name||'Plan').slice(0,80), days:s.days.map(d=>{
+  const z={}; for(const e of d.ex) if(d.ziel && Object.hasOwn(d.ziel,e)) z[e]={s:d.ziel[e].s, r:d.ziel[e].r};
+  return {name:String(d.name||'Tag').slice(0,80), ex:[...d.ex], ziel:z}; })});
+async function teile({produkte=[], mahlzeiten=[], plaene=[]}){
+  const gruppen={};
+  for(const s of plaene) for(const d of s.days) for(const e of d.ex) if(!KAT_GRUPPE[e]) gruppen[e]=muscleOf(e);
+  const inhalt={logbuchTeil:1, produkte:produkte.map(c=>teilProdukt(c, db.customBarcodes[c])), mahlzeiten:mahlzeiten.map(teilMahlzeit), plaene:plaene.map(teilPlan), gruppen};
+  const einzeln = produkte.length+mahlzeiten.length+plaene.length===1 ? (plaene[0]||mahlzeiten[0]||db.customBarcodes[produkte[0]]).name : '';
+  const name='logbuch-teilen'+(einzeln ? '-'+fold(einzeln).replace(/ /g,'-').slice(0,40) : '')+'.json', text=JSON.stringify(inhalt,null,1);
+  try{
+    const f=new File([text], name, {type:'application/json'});
+    if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return; }
+  }catch(e){ if(e.name==='AbortError') return; }        // selbst abgebrochen
+  dl(name, text); toast('Datei gespeichert');
+}
+// Fremde Datei: durch dieselbe Pruefung wie ein Backup, danach nur bekannte Felder
+function teilPruefen(d){
+  const roh={}; for(const x of Array.isArray(d.produkte)?d.produkte:[]) if(x && /^\d{6,14}$/.test(x.code)) roh[x.code]=x;
+  const n=normalizeDb({workouts:[], body:[], customBarcodes:roh, savedMeals:d.mahlzeiten, splits:d.plaene}).db;
+  // Unsinnige Zahlen (negativ, riesig) wuerden Tagessummen verderben
+  const heil=(o,max)=>{ const e={...o}; for(const k in e) if(typeof e[k]==='number' && !(e[k]>=0 && e[k]<=max)) delete e[k]; return e; };
+  const text=x=>typeof x==='string' && !!x.trim(), g=d.gruppen && typeof d.gruppen==='object' ? d.gruppen : {};
+  return {
+    produkte:Object.entries(n.customBarcodes).map(([c,x])=>({...heil({...teilProdukt(c,x), kc100:null},100), kc100:x.kc100})).filter(x=>x.name && x.kc100>=0 && x.kc100<=950),
+    mahlzeiten:n.savedMeals.filter(m=>text(m.name) && m.items.length && m.items.length<=100).map(m=>teilMahlzeit({...m, items:m.items.map(i=>heil(i,20000))})),
+    plaene:n.splits.filter(s=>text(s.name) && s.days.length && s.days.length<=30).map(s=>teilPlan({...s, days:s.days.map(t=>({...t, ex:[...new Set(t.ex.filter(text).map(e=>e.trim().slice(0,80)))].slice(0,60)}))})),
+    gruppe:e=>Object.hasOwn(g,e) && GROUP_ORDER.includes(g[e]) ? g[e] : null,
+  };
+}
+const freierName = (name, da) => { let n=name, i=2; while(da.some(x=>x.toLowerCase()===n.toLowerCase())) n=name+' ('+(i++)+')'; return n; };
+const teilSheet = baueSheet('teilOv','teH',
+  '<h2 class="term-h" id="teH"></h2><p class="hint te-p" style="margin:0 0 8px"></p><div class="picklist te-l"></div>'
+  + '<div class="row" style="margin-top:16px"><button class="ghost te-ab">Abbrechen</button><button class="te-ok"></button></div>');
+teilSheet.ov.querySelector('.te-ab').onclick = teilSheet.zu;
+function teilAuswahl(){
+  const q=x=>teilSheet.ov.querySelector(x), an=new Set();
+  const teile_=[['Pläne', db.splits.filter(s=>s.days.length).map(s=>({typ:'plaene', x:s, t:s.name, u:anzahl(s.days.length,'Tag','Tage')}))],
+    ['Mahlzeiten', (db.savedMeals||[]).map(m=>({typ:'mahlzeiten', x:m, t:m.name, u:mealSetKcal(m)+' kcal'}))],
+    ['Eigene Produkte', Object.keys(db.customBarcodes||{}).map(c=>({typ:'produkte', x:c, t:db.customBarcodes[c].name||'Produkt', u:nf(db.customBarcodes[c].kc100||0,0)+' kcal / 100 g'}))]];
+  const alle=teile_.flatMap(x=>x[1]);
+  if(!alle.length){ toast('Noch keine eigenen Pläne, Mahlzeiten oder Produkte'); return; }
+  q('#teH').textContent='Was möchtest du teilen?'; q('.te-p').textContent='Tippe an, was in die Datei soll.';
+  q('.te-l').innerHTML=teile_.filter(x=>x[1].length).map(([titel,l])=>'<div class="pickgrp">'+titel+'</div>'+l.map(e=>'<button class="pickitem te-z" role="checkbox" aria-checked="false" data-i="'+alle.indexOf(e)+'"><span class="te-m">'+ic('ok')+'</span><span><span class="li-t">'+esc(e.t)+'</span><span class="li-s">'+e.u+'</span></span></button>').join('')).join('');
+  const ok=q('.te-ok'), stand=()=>{ ok.disabled=!an.size; ok.textContent=an.size ? 'Teilen ('+an.size+')' : 'Teilen'; };
+  teilSheet.ov.querySelectorAll('.te-z').forEach(b=>b.onclick=()=>{ const e=alle[+b.dataset.i]; an.has(e)?an.delete(e):an.add(e); b.setAttribute('aria-checked', String(an.has(e))); stand(); });
+  ok.onclick=()=>{ const w={produkte:[],mahlzeiten:[],plaene:[]}; for(const e of an) w[e.typ].push(e.x); teilSheet.zu(); teile(w); };
+  stand(); teilSheet.auf();
+}
+// Zeigt, was dazukommt. Geaendert wird erst nach dem Tipp auf "Hinzufuegen".
+async function teilVorschau(d){
+  const t=teilPruefen(d), q=x=>teilSheet.ov.querySelector(x), kern=o=>JSON.stringify({...o, name:o.name.replace(/ \(\d+\)$/,'')}), gleich=(a,b)=>kern(a)===kern(b);   // "Plan A (2)" ist derselbe Plan
+  const p=t.produkte.filter(x=>!(db.customBarcodes||{})[x.code]);
+  const mAlle=t.mahlzeiten.filter(m=>!(db.savedMeals||[]).some(x=>gleich(teilMahlzeit(x),m))), platz=Math.max(0, 40-(db.savedMeals||[]).length), m=mAlle.slice(0,platz);
+  const s=t.plaene.filter(x=>!db.splits.some(y=>gleich(teilPlan(y),x)));
+  const gesamt=t.produkte.length+t.mahlzeiten.length+t.plaene.length, neu=p.length+m.length+s.length, da=gesamt-p.length-mAlle.length-s.length;
+  if(!gesamt){ toast('In der Datei ist nichts Brauchbares'); return; }
+  if(!neu){ toast(mAlle.length ? 'Kein Platz mehr: höchstens 40 gespeicherte Mahlzeiten' : 'Das hast du alles schon'); return; }
+  const gr=(titel,l)=>l.length ? '<div class="pickgrp">'+titel+'</div>'+l.map(([a,b])=>'<div class="te-n"><div class="li-t">'+esc(a)+'</div><div class="li-s">'+esc(b)+'</div></div>').join('') : '';
+  q('#teH').textContent='Das kommt dazu';
+  q('.te-p').textContent='Deine eigenen Daten bleiben unverändert.'+(da?' '+(da===1?'Ein Eintrag ist':da+' Einträge sind')+' schon da und '+(da===1?'wird':'werden')+' ausgelassen.':'')+(mAlle.length>m.length?' '+anzahl(mAlle.length-m.length,'Mahlzeit passt','Mahlzeiten passen')+' nicht mehr hinein, höchstens 40 sind möglich.':'');
+  q('.te-l').innerHTML=gr('Pläne', s.map(x=>[x.name, x.days.map(y=>y.name+': '+y.ex.join(', ')).join(' · ')]))
+    + gr('Mahlzeiten', m.map(x=>[x.name, mealSetKcal(x)+' kcal']))
+    + gr('Produkte', p.map(x=>[x.name+(x.brand?' ('+x.brand+')':''), nf(x.kc100,0)+' kcal, '+nf(x.pr100||0,1)+' g Protein / 100 g']));
+  const ok=q('.te-ok'); ok.disabled=false; ok.textContent='Hinzufügen ('+neu+')';
+  ok.onclick=async()=>{
+    const alt=db; ok.disabled=true;
+    db={...db, customBarcodes:{...(db.customBarcodes||{})}, savedMeals:[...(db.savedMeals||[])], splits:[...db.splits], exercises:[...db.exercises], exGroups:{...db.exGroups}};
+    for(const {code,...x} of p) db.customBarcodes[code]=x;
+    for(const x of m) db.savedMeals.push({id:uid(), name:freierName(x.name, db.savedMeals.map(y=>y.name)), items:x.items});
+    // Welcher Plan aktiv ist, darf sich durch den Import nicht aendern
+    const aktiv=aktiverPlan(); if(aktiv) db.ui={...(db.ui||{}), plan:aktiv.id};
+    for(const x of s){
+      for(const y of x.days) for(const e of y.ex){ ensureEx(e); const g=t.gruppe(e); if(g && !KAT_GRUPPE[e] && !Object.hasOwn(db.exGroups,e)) db.exGroups[e]=g; }
+      db.splits.push({id:uid(), name:freierName(x.name, db.splits.map(y=>y.name)), days:x.days.map(y=>({id:uid(), ...y}))});
+    }
+    if(!await Store.save(db)){ db=alt; ok.disabled=false; return; }
+    invalidateFoodIdx(); lastLocal=null;
+    teilSheet.zu(); renderAll(); toast(anzahl(neu,'Eintrag','Einträge')+' hinzugefügt');
+  };
+  teilSheet.auf();
+}
+$('#teilAuswahl').onclick = teilAuswahl;
+$('#teilOeffnen').onclick = ()=>$('#teilDatei').click();
+$('#teilDatei').onchange = async e=>{
+  const feld=e.target, f=feld.files[0]; if(!f) return;
+  let d=null;
+  try{ if(f.size<=3e6) d=JSON.parse(await f.text()); }catch(err){}
+  feld.value='';
+  if(d && d.logbuchTeil) await teilVorschau(d);
+  else toast(d && Array.isArray(d.workouts) ? 'Das ist ein Backup. Nimm „Backup einspielen“.' : 'Das ist keine geteilte Logbuch-Datei');
+};
 
 /* ---------------- Einstieg: Startwerte fuers Kalorienziel ---------------- */
 const PROTEIN_START = 1.8;   // g je kg, nur solange das Protein-Ziel noch auf der Vorgabe steht
