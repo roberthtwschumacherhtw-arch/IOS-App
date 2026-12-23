@@ -3729,7 +3729,7 @@ function renderGroups(groups, list, foot, leer){
   let html='';
   for(const g of groups){
     if(!g || !g.items || !g.items.length) continue;
-    html+='<div class="pickgrp">'+esc(g.title)+'</div>';
+    if(g.title) html+='<div class="pickgrp">'+esc(g.title)+'</div>';
     html+=g.items.map(p=>prodRow(p, flat.push(p)-1)).join('');
   }
   if(!html && (leer || !foot)) html='<div class="emptybox"><div class="eb-t">Nichts gefunden</div><div class="eb-s">'+(leer||'Probier einen anderen Begriff, scann den Barcode oder trag es frei ein.')+'</div></div>';
@@ -3740,21 +3740,23 @@ function renderGroups(groups, list, foot, leer){
 }
 function localGroups(q){
   if(!lastLocal || lastLocal.q!==q) lastLocal={q, mine:searchLocal(q), base:searchBase(q)};
-  return [{title:'Deine Produkte', items:lastLocal.mine},{title:'Grundnahrungsmittel', items:lastLocal.base}];
+  return [{items:lastLocal.mine},{items:lastLocal.base}];     // eine Liste, ohne Ueberschriften
 }
+let sucheUhr=null;
 async function runSearch(q){
+  clearTimeout(sucheUhr);
   const list=foodOv.querySelector('.prodlist');
   if(searchAbort) searchAbort.abort();
   searchAbort=new AbortController();
   curQuery=q;
   const gs=localGroups(q);
-  renderGroups(gs, list, 'Datenbank wird durchsucht …');
+  renderGroups(gs, list, 'Suche läuft …');
   try{
     const res=await offSearch(q, searchAbort.signal);
     if(curQuery!==q) return; // veraltet
     const known=gs[0].items.concat(gs[1].items);
     const ranked=rankOff(res, q, known);
-    renderGroups(gs.concat([{title:'Datenbank (Open Food Facts)', items:ranked}]), list, ranked.length || !known.length ? '' : 'In der Datenbank nichts Passendes gefunden');
+    renderGroups(gs.concat([{items:ranked}]), list, '');
   }catch(e){
     if(e.name==='AbortError' || curQuery!==q) return;
     renderGroups(gs, list, (e.status===429 ? 'Zu viele Anfragen an die Datenbank — bitte kurz warten.'
@@ -3768,12 +3770,16 @@ function searchNow(){ const q=foodOv.querySelector('.prodq').value.trim(); if(q.
 function onQueryInput(){
   const q=foodOv.querySelector('.prodq').value.trim();
   if(searchAbort) searchAbort.abort();
+  clearTimeout(sucheUhr);
   const list=foodOv.querySelector('.prodlist');
   if(q.length<2){ curQuery=''; showFavs(); return; }
-  // Beim Tippen nur lokal suchen. Open Food Facts sperrt Apps, die bei jedem
-  // Buchstaben anfragen — online geht es erst auf Wunsch.
+  // Eigene Treffer sofort. Open Food Facts erst nach einer Tipp-Pause: die Datenbank
+  // sperrt Apps, die bei jedem Buchstaben anfragen.
   curQuery=q;
-  renderGroups(localGroups(q), list, onlineBtn('Online nach mehr Produkten suchen'), 'Weder bei deinen Produkten noch bei den Grundnahrungsmitteln. Such online weiter oder trag es frei ein.');
+  const gs=localGroups(q);
+  if(q.length<3){ renderGroups(gs, list, ''); return; }
+  renderGroups(gs, list, 'Suche läuft …');
+  sucheUhr=setTimeout(()=>{ if(foodOv.style.display!=='none' && foodOv.querySelector('.prodq').value.trim()===q) runSearch(q); }, 700);
 }
 foodOv.querySelector('.prodq').addEventListener('input', onQueryInput);
 // iOS meldet die neue Viewport-Hoehe teils erst nach der Tastatur-Animation
