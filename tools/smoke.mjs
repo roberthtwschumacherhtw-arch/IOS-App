@@ -546,6 +546,17 @@ async function run(){
   check('21 Teller: mehrere Soßen mit eigener Menge', r?.pommes===540 && r.beide===800 && r.vielMayo===950 && r.ohne===910, r);
   check('21 Teller: wird wie ein freier Eintrag gespeichert', /Pommes, Mayo, Ketchup \(geschätzt\)/.test(r?.db) && /"kcal":950/.test(r.db), r);
 
+  // 22) Teller scrollt im Fenster, nach unten ziehen schliesst
+  r = await step(`q('#mealList [data-add]').click(); await sl(80); q('.tellerbtn').click(); await sl(30);
+    const ov=q('#foodOv'), ff=q('#foodOv .freeform'), o={scrollt:ff.scrollHeight>ff.clientHeight, art:getComputedStyle(ff).overflowY};
+    ff.scrollTop=200; q('.teller .chip[data-r="3"][data-i="0"][data-m=""]').click(); o.bleibt=ff.scrollTop;
+    const wisch=(el,von,bis)=>{ const t=y=>[new Touch({identifier:1,target:el,clientX:100,clientY:y})], ev=(n,y,l)=>el.dispatchEvent(new TouchEvent(n,{touches:l?[]:t(y),changedTouches:t(y),bubbles:true,composed:true,cancelable:true}));
+      ev('touchstart',von); ev('touchmove',bis); ev('touchend',bis,true); };
+    wisch(q('.teller'),100,300); o.gescrollt=ov.style.display;
+    ff.scrollTop=0; wisch(q('.teller'),100,150); o.kurz=ov.style.display; wisch(q('.teller'),100,300); o.zu=ov.style.display; return o;`);
+  check('22 Teller scrollt im Fenster und behält die Stelle beim Antippen', r?.scrollt && r.art==='auto' && r.bleibt===200, r);
+  check('22 Nach unten ziehen schließt nur, wenn oben und weit genug', r?.gescrollt==='flex' && r.kurz==='flex' && r.zu==='none', r);
+
   // 17) Online-Suche nur auf Wunsch
   await load({ workouts:[], body:[] });
   r = await step(`const urls=[]; let antwort=()=>new Response(JSON.stringify({products:[{code:'1',product_name:'Haferkeks Spezial',nutriments:{'energy-kcal_100g':450}}]}));
