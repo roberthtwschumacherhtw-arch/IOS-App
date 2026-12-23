@@ -601,6 +601,15 @@ async function run(){
   check('26 Genauer Name steht oben, Doppelte nur einmal', r?.namen?.[0]?.toLowerCase()==='nutella' && r.namen.length===2, r);
   check('26 Beim Suchen Platz für Treffer, andere Wege bleiben erreichbar', r?.platz && r.bleibt===2 && r.frei && r.zurueck, r);
 
+  // 27) Im Training seitlich wischen wechselt die Uebung
+  await load({ workouts:[], body:[] });
+  r = await step(`q('#addVorlage').click(); await sl(30); qa('[data-choice]')[0].click(); await sl(80);
+    q('.js-start').click(); await sl(50); q('#startList [data-day]').click(); await sl(150);
+    const wisch=async (dx,dy=0)=>{ const el=q('#trainOv .atbody'), t=(x,y)=>[new Touch({identifier:1,target:el,clientX:x,clientY:y})], ev=(n,x,y,l)=>el.dispatchEvent(new TouchEvent(n,{touches:l?[]:t(x,y),changedTouches:t(x,y),bubbles:true,composed:true,cancelable:true}));
+      ev('touchstart',200,300); ev('touchmove',200+Math.sign(dx)*10,300); ev('touchmove',200+dx,300+dy); await sl(150); ev('touchend',200+dx,300+dy,true); await sl(600); return q('.atcount').textContent.match(/\\d+/)[0]; };
+    return [await wisch(-160), await wisch(160), await wisch(160), await wisch(-30), await wisch(-20,200), q('.atex').getAttribute('style')||''];`);
+  check('27 Links nächste, rechts vorige Übung, am Ende und bei kurzem Wisch nichts', r?.slice(0,5).join()==='2,1,1,1,1' && !/translate/.test(r[5]), r);
+
   // 17) Eine Suche: eigene Treffer sofort, Datenbank nach einer Tipp-Pause
   await load({ workouts:[], body:[] });
   r = await step(`const urls=[]; let antwort=()=>new Response(JSON.stringify({products:[{code:'1',product_name:'Haferkeks Spezial',nutriments:{'energy-kcal_100g':450}}]}));
