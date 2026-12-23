@@ -430,8 +430,12 @@ nav .inner{display:flex;max-width:580px;margin:0 auto}
 .chip.on{border-color:var(--accent)}
 .picklist{overflow-y:auto;flex:1 1 auto;min-height:64px}
 /* Titel, Suchfeld und Aktionen bleiben ausserhalb des Scrollbereichs sichtbar */
-#foodOv .picksheet{min-height:min(62%,420px)}
 #foodOv .foodtitle,#foodOv .foodhead,#foodOv .foodacts{flex:0 0 auto}
+/* Lange Formulare scrollen im Fenster, nicht die Seite dahinter */
+#foodOv .freeform,#foodOv .proddetail{flex:1 1 auto;min-height:0;overflow-y:auto}
+.picksheet,.picklist,#foodOv .freeform,#foodOv .proddetail{overscroll-behavior:contain}
+/* Essen hinzufuegen fuellt den Bildschirm: oben scheint die Seite sonst blass durch */
+#foodOv .picksheet{height:100%;max-height:100%;min-height:0;border-radius:0;padding-top:calc(18px + env(safe-area-inset-top))}
 .pickgrp{font:600 11px/1 var(--sans);padding:10px 0 4px}
 .pickitem{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--grid);color:var(--ink);border-radius:0}
 .picknew{width:100%;margin-top:10px}
@@ -3548,6 +3552,7 @@ function showTeller(){
   const summe=()=>Math.round(teile().reduce((a,t)=>a+t.kc,0)/10)*10;
   const chip=(r,i,m,text,an)=>`<button class="chip${an?' on':''}" data-r="${r}" data-i="${i}" data-m="${m}" aria-pressed="${an}">${text}</button>`;
   function zeichne(){
+    const stand=ff.scrollTop;
     ff.innerHTML=`<button class="link freeback">${ic('links')}zurück</button>
       <div class="teller"><p class="f" style="margin-top:8px"><b>Stell dir deinen Teller zusammen</b></p>${TELLER.map(([titel,liste],r)=>`
         <label class="f" style="margin-top:10px">${titel}</label>
@@ -3572,6 +3577,7 @@ function showTeller(){
     };
     ff.querySelector('.ff-add').onclick=()=>{ if(nimm()){ showList(); toast('In der Auswahl'); } };
     ff.querySelector('.direkt').onclick=()=>{ if(nimm()) commitCart(); };
+    ff.scrollTop=stand;
   }
   zeichne();
 }
@@ -6096,6 +6102,35 @@ function baueSheet(id, titelId, html){
 // Alle uebrigen Fenster: Rolle und Name fuer die Vorlesefunktion, Escape schliesst,
 // Tab bleibt im Fenster, danach geht der Fokus zurueck auf den ausloesenden Knopf.
 function fensterAusstatten(){
+  // Nach unten ziehen schliesst ein Fenster, wie ein Tipp daneben. Sonst bewegt ein Wischen
+  // nur, was im Fenster scrollen kann, nie die Seite dahinter.
+  let z=null;
+  const ende = schliessen => {
+    if(!z) return;
+    const {ov, sheet, dy}=z; z=null;
+    sheet.style.transform='';
+    if(schliessen && dy>110) ov.click();
+  };
+  root.addEventListener('touchstart', e=>{
+    ende(false);
+    const pfad=e.composedPath(), ov=pfad.find(x=>x.classList && x.classList.contains('pickov'));
+    if(!ov || e.touches.length>1 || pfad[0].matches('input,textarea,select')) return;
+    const scroller=pfad.slice(0, pfad.indexOf(ov)).filter(x=>x.scrollHeight>x.clientHeight+1 && /auto|scroll/.test(getComputedStyle(x).overflowY));
+    z={ov, sheet:ov.firstElementChild, x0:e.touches[0].clientX, y0:e.touches[0].clientY, dy:0, zieht:null, scroller};
+  }, {passive:true});
+  root.addEventListener('touchmove', e=>{
+    if(!z) return;
+    const dx=e.touches[0].clientX-z.x0, dy=e.touches[0].clientY-z.y0;
+    if(z.zieht===null){
+      if(Math.hypot(dx,dy)<8) return;
+      if(Math.abs(dx)>Math.abs(dy)){ z=null; return; }
+      z.zieht = dy>0 && z.scroller.every(x=>x.scrollTop<=0);
+    }
+    if((z.zieht || !z.scroller.length) && e.cancelable) e.preventDefault();
+    if(z.zieht){ z.dy=Math.max(0,dy); z.sheet.style.transform='translateY('+z.dy+'px)'; }
+  }, {passive:false});
+  root.addEventListener('touchend', ()=>ende(true));
+  root.addEventListener('touchcancel', ()=>ende(false));
   const ebene = o => +getComputedStyle(o).zIndex || 0;
   const offen = () => [...$$('.pickov'), trainOv].filter(o=>o.style.display!=='none')
     .sort((a,b)=>ebene(b)-ebene(a) || (a.compareDocumentPosition(b)&4 ? 1 : -1))[0];
