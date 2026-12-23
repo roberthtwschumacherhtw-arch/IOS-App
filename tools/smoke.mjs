@@ -557,6 +557,18 @@ async function run(){
   check('22 Teller scrollt im Fenster und behält die Stelle beim Antippen', r?.scrollt && r.art==='auto' && r.bleibt===200, r);
   check('22 Nach unten ziehen schließt nur, wenn oben und weit genug', r?.gescrollt==='flex' && r.kurz==='flex' && r.zu==='none', r);
 
+  // 23) Trainingsvorlagen: waehlbar, 2 Saetze, je grosser Gruppe hoechstens 8 am Tag
+  r = await step(`const o={namen:[], fehler:[]};
+    for(let i=0;i<4;i++){ q('#addVorlage').click(); await sl(30); const b=qa('[data-choice]'); o.wahl=b.length; b[i].click(); await sl(80); }
+    const neu=dbNow().splits.slice(-4);
+    o.namen=neu.map(s=>s.days.length);
+    const gross={Brust:/bankdrücken|brustpresse|butterfly/i, Ruecken:/latzug|rudern/i, Beine:/kniebeuge|bein|hip|waden|rumän/i};
+    for(const s of neu) for(const d of s.days){ for(const e of d.ex) if(d.ziel?.[e]?.s!==2) o.fehler.push(e);
+      for(const [g,re] of Object.entries(gross)) if(d.ex.filter(e=>re.test(e)).length*2>8) o.fehler.push(d.name+' '+g); }
+    return o;`);
+  check('23 Vier Vorlagen wählbar mit 2, 3, 5 und 5 Tagen', r?.wahl===4 && r.namen.join()==='2,3,5,5', r);
+  check('23 Jede Übung 2 Sätze, große Gruppen höchstens 8 pro Tag', r?.fehler.length===0, r);
+
   // 17) Online-Suche nur auf Wunsch
   await load({ workouts:[], body:[] });
   r = await step(`const urls=[]; let antwort=()=>new Response(JSON.stringify({products:[{code:'1',product_name:'Haferkeks Spezial',nutriments:{'energy-kcal_100g':450}}]}));
