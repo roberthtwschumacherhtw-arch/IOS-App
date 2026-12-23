@@ -1,6 +1,10 @@
 # Roadmap Logbuch
 
-Stand 22.12.2026, Codestand `7906560`.
+Geschrieben am 22.12.2026 zum Codestand `7906560`. Am 23.12.2026 nur die Punkte 1, 3,
+4, 8, 9 und 12 nachgeführt, die übrigen sind seitdem nicht neu geprüft.
+
+Seitdem außerdem dazugekommen: Teller zusammenstellen, Trainingsvorlagen, Notiz zur
+Übung, Übungsanleitungen mit Bildern, Fenster nach unten wegziehen.
 
 ## Ziel
 
@@ -30,7 +34,7 @@ was beim Umsetzen schiefgehen kann oder noch unklar ist.
 
 ### 1. Ein Training geht beim Speichern nie verloren
 
-**Umgesetzt am 22.12.2026**, noch nicht veröffentlicht.
+**Umgesetzt am 22.12.2026**, veröffentlicht am 23.12.2026.
 
 Nutzen hoch · Aufwand klein · Risiko klein
 
@@ -64,7 +68,7 @@ vorhandenes Gewicht und Kalorien ohne Rückfrage.
 
 ### 3. Die Textsuche findet Produkte
 
-**Umgesetzt am 22.12.2026**, noch nicht veröffentlicht. **Offen:** die Liste der 20
+**Umgesetzt am 22.12.2026**, veröffentlicht am 23.12.2026. **Offen:** die Liste der 20
 Produkte von Robert und Bekannten. Eine Probe mit 16 selbst gewählten Begriffen
 brachte bei 15 passende Produkte ganz oben. Bei „kölln haferflocken“ kamen
 Haferflocken anderer Marken. Fällt die neue Suche aus, versucht die App die alte.
@@ -81,11 +85,12 @@ allen 3 Anfragen und fand deutsche Produkte. Das ist nur eine kleine Stichprobe.
   geprüft ist und mindestens 16 davon unter den ersten 5 Treffern stehen,
 - deutsche Produkte vor fremdsprachigen kommen,
 - bei einem Ausfall eine klare Meldung und „Frei eintragen“ erscheinen,
-- weiterhin nur auf Knopfdruck online gesucht wird.
+- online nie bei jedem Buchstaben gesucht wird, sondern erst nach einer Tipp-Pause
+  (seit 23.12.2026, vorher nur auf Knopfdruck).
 
 ### 4. Unbekannte Barcodes kosten nur einmal Mühe
 
-**Umgesetzt am 22.12.2026**, noch nicht veröffentlicht. **Offen:** die 10 Barcodes aus
+**Umgesetzt am 22.12.2026**, veröffentlicht am 23.12.2026. **Offen:** die 10 Barcodes aus
 dem Alltag, die bisher nicht gefunden wurden.
 
 Nutzen hoch · Aufwand mittel · Risiko klein
@@ -143,7 +148,7 @@ steht und beim Umbenennen der Übung erhalten bleibt.
 
 ### 8. Produkte, Mahlzeiten und Pläne teilen
 
-**Umgesetzt am 22.12.2026**, noch nicht veröffentlicht. **Offen:** Verschicken und
+**Umgesetzt am 22.12.2026**, veröffentlicht am 23.12.2026. **Offen:** Verschicken und
 Öffnen der Datei auf einem echten iPhone.
 
 Nutzen hoch · Aufwand mittel · Risiko mittel (fremde Dateien)
@@ -158,7 +163,7 @@ anrichtet.
 
 ### 9. Nährwerte per Foto, nur auf dem Gerät
 
-**Versuchsfassung seit 22.12.2026**, noch nicht veröffentlicht. Die Texterkennung
+**Versuchsfassung seit 22.12.2026**, veröffentlicht am 23.12.2026. Die Texterkennung
 übernimmt das iPhone selbst („Text scannen“ im Textfeld oder Text aus einem Foto
 kopieren), Logbuch ordnet die Werte zu. So muss die App keine eigene
 Texterkennung laden. **Offen:** der Versuch mit 20 Packungen unten. Bisher sind nur
@@ -206,6 +211,9 @@ Grenzfall als Test hat und GitHub bei einem Fehler nichts veröffentlicht.
 
 ### 12. Schritte aus Apple Health
 
+**Umgesetzt und veröffentlicht am 23.12.2026.** Ob es auf dem iPhone mit zwei
+Fingertipps geht, ist nicht geprüft.
+
 Nutzen mittel · Aufwand mittel · Risiko hoch. Web-Apps haben keinen direkten Zugriff
 auf Apple Health. Denkbar ist ein Kurzbefehl, der die Zahl kopiert, und ein Knopf
 „Einfügen“ in Logbuch.
@@ -240,7 +248,7 @@ eintragen und auswerten lassen. Erst beginnen, wenn mindestens zwei Nutzer es br
 
 ### 16. Code in kleinere Dateien aufteilen
 
-Nutzen klein · Aufwand groß · Risiko mittel. `logbuch.js` hat rund 5.900 Zeilen.
+Nutzen klein · Aufwand groß · Risiko mittel. `logbuch.js` hat rund 6.800 Zeilen.
 Erst nach Punkt 11, sonst fehlt das Sicherheitsnetz.
 
 **Fertig, wenn** Training, Essen, Analyse und Speicherung getrennte Dateien haben, die

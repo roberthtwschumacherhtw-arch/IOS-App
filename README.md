@@ -50,12 +50,16 @@ nur getestet, nichts veröffentlicht.
 | `logbuch.js` | Die ganze App: Aussehen, Oberfläche, Logik |
 | `index.html` | Fertige App, erzeugt aus `logbuch.js` |
 | `sw.js` | Offline-Betrieb |
-| `vendor/` | Barcode-Scanner und Excel-Import, siehe `vendor/README.md` |
+| `vendor/` | Barcode-Scanner, Excel-Import, Übungsbilder, siehe `vendor/README.md` |
 | `tools/rebuild.py` | Baut `index.html` |
 | `tools/makeicon.py` | Zeichnet das App-Icon und baut es in `logbuch.js` ein |
 | `tools/test.mjs` | Startet alle Tests |
 | `tools/test_logic.mjs` | Tests für Berechnungen und Datenprüfung |
 | `tools/smoke.mjs` | Tests der App in echtem Chrome |
+| `tools/harness.html` | Leere Seite, in der die Tests `logbuch.js` laden |
+| `PRODUCT.md` | Für wen die App ist und was fest gilt |
+| `ROADMAP.md` | Was als Nächstes kommt |
+| `CLAUDE.md` | Arbeitsregeln für Claude Code |
 
 ## Auf dem iPhone prüfen
 
