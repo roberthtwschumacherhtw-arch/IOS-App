@@ -380,7 +380,7 @@ async function run(){
   check('23 Satz dazu, Satz weg, tauschen, Übung dazu und weg', r?.start===2 && r.dazu===3 && r.weg===2 && r.name==='Kniebeuge' && r.getauscht===3 && r.kg==='100' && /von 3/.test(r.neu) && /von 2/.test(r.entfernt) && JSON.stringify(r.w)==='[["Kniebeuge","Bankdrücken",1,100]]', r);
   await load({...PLAN, ui:{theme:'dark', design:'eisen'}});   // ohne Designwahl laege die noch darunter
   r = await step(`const taste=(k,shift)=>(R.activeElement||document.body).dispatchEvent(new KeyboardEvent('keydown',{key:k,shiftKey:!!shift,bubbles:true,composed:true,cancelable:true})), auf=x=>q(x).style.display!=='none';
-    q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100); const h=q('#trainOv .hilfe'); h.focus(); h.click(); await sl(50);
+    q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100); const h=q('#trainOv .hilfe[data-term]'); h.focus(); h.click(); await sl(50);
     const o={offen:auf('#termOv')}; taste('Tab',true); o.tab=R.activeElement.className; taste('Escape'); await sl(50); o.zu=!auf('#termOv'); o.training=auf('#trainOv'); o.fokus=R.activeElement===h; taste('Escape'); await sl(50); o.danach=!auf('#trainOv'); return o;`);
   check('23 Escape schließt nur das oberste Fenster, Tab bleibt darin', r?.offen && r.tab==='term-ok' && r.zu && r.training && r.fokus && r.danach, r);
   }
@@ -576,6 +576,16 @@ async function run(){
     o.gespeichert=Object.values(dbNow().exNotes); q('.atclose').click(); q('#trainOv .atcancel').click(); await sl(50); q('#jaOk, .jaok')?.click(); await sl(100);
     q('.js-start').click(); await sl(50); q('#startList [data-day]').click(); await sl(150); o.wieder=q('.atmerk')?.value; return o;`);
   check('24 Notiz zur Übung wird gespeichert und wieder angezeigt', r?.da && r.gespeichert.includes('Sitz auf 4') && r.wieder==='Sitz auf 4', r);
+
+  // 25) Uebungsanleitung: jede Kataloguebung, Bilder im Training und im Katalog
+  r = await step(`q('#addVorlage').click(); await sl(30); qa('[data-choice]')[0].click(); await sl(80);
+    q('.js-start').click(); await sl(50); q('#startList [data-day]').click(); await sl(150);
+    const o={}; q('.atex [data-anl]').click(); await sl(900); o.auf=q('#anlOv').style.display; o.bilder=qa('#anlOv .anl-b svg path').filter(p=>p.getBBox().width>50).length; o.titel=q('#anlTitel').textContent; o.ex=q('.atex').textContent;
+    q('#anlOv .anl-zu').click(); o.zu=q('#anlOv').style.display;
+    q('#exSearch').value='a'; q('#exSearch').dispatchEvent(new Event('input')); o.ohne=qa('#exlist [data-exmenu]').filter(b=>!b.parentElement.querySelector('[data-anl]')).map(b=>b.dataset.exmenu); o.zahl=qa('#exlist [data-anl]').length;
+    return o;`);
+  check('25 Anleitung im Training zeigt zwei Bilder und schließt wieder', r?.auf==='flex' && r.bilder===2 && r.titel===r.ex && r.zu==='none', r);
+  check('25 Im Katalog hat jede mitgelieferte Übung eine Anleitung', r?.zahl>50 && r.ohne.length===0, r);
 
   // 17) Online-Suche nur auf Wunsch
   await load({ workouts:[], body:[] });
