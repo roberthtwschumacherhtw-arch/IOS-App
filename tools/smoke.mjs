@@ -495,7 +495,7 @@ async function run(){
   // 18) Suche: neues Antwortformat, Reihenfolge, Ausfall
   await load({ workouts:[], body:[] });
   r = await step(`const urls=[]; let antwort; window.fetch=async u=>{ urls.push(String(u)); return antwort(String(u)); };
-    const f=q('.prodq'), suche=async t=>{ f.value=t; f.dispatchEvent(new Event('input',{bubbles:true})); await sl(30); q('.onlinego').click(); await sl(900); };
+    const f=q('.prodq'), suche=async t=>{ f.value=t; f.dispatchEvent(new Event('input',{bubbles:true})); await sl(30); f.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await sl(900); };
     const n=(k)=>({'energy-kcal_100g':k});
     antwort=()=>new Response(JSON.stringify({hits:[{code:'1',product_name:'Testkeks spécial',lang:'fr',brands:['xx:marque'],nutriments:n(400)},{code:'2',product_name:'Testkeks special',lang:'de',brands:['xx:k-classic'],nutriments:n(410)},
       {code:'3',product_name:'Biscuit',product_name_de:'Testkeks special Hafer',lang:'de',brands:[],nutriments:{'energy-kj_100g':1000}},{code:'4',product_name:'Ganz anders',lang:'de',nutriments:n(1)}]}));
@@ -587,20 +587,20 @@ async function run(){
   check('25 Anleitung im Training zeigt zwei Bilder und schließt wieder', r?.auf==='flex' && r.bilder===2 && r.titel===r.ex && r.zu==='none', r);
   check('25 Im Katalog hat jede mitgelieferte Übung eine Anleitung', r?.zahl>50 && r.ohne.length===0, r);
 
-  // 17) Online-Suche nur auf Wunsch
+  // 17) Eine Suche: eigene Treffer sofort, Datenbank nach einer Tipp-Pause
   await load({ workouts:[], body:[] });
   r = await step(`const urls=[]; let antwort=()=>new Response(JSON.stringify({products:[{code:'1',product_name:'Haferkeks Spezial',nutriments:{'energy-kcal_100g':450}}]}));
     window.fetch=async u=>{ urls.push(String(u)); return antwort(); };
     const f=q('.prodq'), tippe=async t=>{ f.value=t; f.dispatchEvent(new Event('input',{bubbles:true})); await sl(30); }; const liste=()=>q('.prodlist').textContent;
-    q('#mealList [data-add]').click(); for(const t of ['ha','haf','hafer']) await tippe(t); await sl(500);
+    q('#mealList [data-add]').click(); for(const t of ['ha','haf','hafer']) await tippe(t);
     const out={beimTippen:urls.length, lokal:/Haferflocken/.test(liste())};
-    q('.onlinego')?.click(); await sl(100); out.nachTipp=urls.length; out.treffer=/Haferkeks Spezial/.test(liste());
+    await sl(1000); out.nachPause=urls.length; out.treffer=/Haferkeks Spezial/.test(liste()) && /Haferflocken/.test(liste()); out.eine=!qa('.prodlist .pickgrp').length && !q('.onlinego');
     f.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await sl(100); out.wiederholt=urls.length;
-    antwort=()=>new Response('',{status:429}); await tippe('zimt'); f.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await sl(100); out.bremse=urls.length; out.text=liste();
-    antwort=()=>{throw new TypeError('Failed to fetch');}; await tippe('kaese'); q('.onlinego').click(); await sl(1600); out.ohneNetz=urls.length-out.bremse; out.text2=liste();
+    antwort=()=>new Response('',{status:429}); await tippe('zimt'); await sl(1000); out.bremse=urls.length; out.text=liste();
+    antwort=()=>{throw new TypeError('Failed to fetch');}; await tippe('kaese'); await sl(2500); out.ohneNetz=urls.length-out.bremse; out.text2=liste();
     return out;`);
-  check('17 Tippen fragt nichts im Internet an, zeigt aber lokale Treffer', r?.beimTippen===0 && r.lokal, r);
-  check('17 Knopf sucht online, gleiche Suche nicht doppelt', r?.nachTipp===1 && r.treffer && r.wiederholt===1, r);
+  check('17 Beim schnellen Tippen keine Anfrage, eigene Treffer sofort', r?.beimTippen===0 && r.lokal, r);
+  check('17 Nach der Pause eine Anfrage, alles in einer Liste', r?.nachPause===1 && r.treffer && r.eine && r.wiederholt===1, r);
   check('17 Bei "zu viele Anfragen" kein Nachhaken', r?.bremse===2 && /zu viele|kurz warten/i.test(r.text), r);
   check('17 Ohne Netz höchstens 3 Versuche', r?.ohneNetz===3 && /Keine Verbindung/.test(r.text2), r);
   }
