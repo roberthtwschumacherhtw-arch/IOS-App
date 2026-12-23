@@ -33,8 +33,8 @@ self.addEventListener('fetch', (e) => {
 });
 
 // Nur gueltige Antworten speichern: eine Fehlerseite darf die gute Kopie nie ersetzen.
-async function holen(req, key) {
-  const net = await fetch(req);
+async function holen(req, key, init) {
+  const net = await fetch(req, init);
   if (net.ok) {
     const c = await caches.open(CACHE);
     await c.put(key, net.clone()).catch(() => {});   // z. B. Speicher voll
@@ -45,7 +45,8 @@ async function holen(req, key) {
 // App: neueste Fassung, aber bei Fehler oder langsamem Netz die gespeicherte.
 // Der Abruf laeuft im Hintergrund weiter, die neue Fassung kommt beim naechsten Start.
 async function netzZuerst(e, key) {
-  const netz = holen(e.request, key);
+  // Am Browser-Zwischenspeicher vorbei nachfragen: GitHub erlaubt ihm sonst 10 Minuten alte Fassungen
+  const netz = holen(e.request, key, { cache: 'no-cache' });
   e.waitUntil(netz.catch(() => {}));
   const kopie = await (await caches.open(CACHE)).match(key);
   if (!kopie) return netz;
