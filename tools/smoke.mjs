@@ -533,6 +533,19 @@ async function run(){
   check('20 Packungstext füllt die Felder und nennt Fehlendes', r?.eins?.join('|')==='368|13,5|7|58,7|' && /Nicht erkannt: Salz/.test(r.f1) && r.sichtbar && r.netz===0, r);
   check('20 Unstimmige Werte werden gemeldet, alte nicht stehen gelassen', /passen nicht zusammen/.test(r?.f2) && r.leer==='' && /Keine Nährwerte/.test(r.f3), r);
 
+  // 21) Teller zusammenstellen
+  r = await step(`q('.freeback').click(); const f=q('.prodq'); f.value=''; f.dispatchEvent(new Event('input',{bubbles:true})); const o={vorher:q('.tellertext').textContent};
+    f.value='xyz'; f.dispatchEvent(new Event('input',{bubbles:true})); o.gesucht=q('.tellertext').textContent;
+    q('.tellerbtn').click();
+    const tipp=(r,i,m='')=>q('.teller .chip[data-r="'+r+'"][data-i="'+i+'"][data-m="'+m+'"]').click(), kc=()=>parseInt(q('.teller .ff-calc').textContent.replace('.',''),10);
+    q('.freeform .direkt').click(); await sl(30); o.leer=!!q('.teller');
+    tipp(0,3); o.pommes=kc(); tipp(2,6); tipp(2,7); o.beide=kc(); tipp(2,7,2); o.vielMayo=kc(); tipp(2,6); o.ohne=kc(); tipp(2,6);
+    q('.freeform .direkt').click(); await sl(80); o.db=JSON.stringify(dbNow()); return o;`);
+  check('21 Teller: Hinweis passt zur Suche', /Auswärts/.test(r?.vorher) && /Nicht gefunden/.test(r.gesucht), r);
+  check('21 Teller: leer wird nichts eingetragen', r?.leer===true, r);
+  check('21 Teller: mehrere Soßen mit eigener Menge', r?.pommes===540 && r.beide===800 && r.vielMayo===950 && r.ohne===910, r);
+  check('21 Teller: wird wie ein freier Eintrag gespeichert', /Pommes, Mayo, Ketchup \(geschätzt\)/.test(r?.db) && /"kcal":950/.test(r.db), r);
+
   // 17) Online-Suche nur auf Wunsch
   await load({ workouts:[], body:[] });
   r = await step(`const urls=[]; let antwort=()=>new Response(JSON.stringify({products:[{code:'1',product_name:'Haferkeks Spezial',nutriments:{'energy-kcal_100g':450}}]}));

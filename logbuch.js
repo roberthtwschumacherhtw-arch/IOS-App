@@ -520,6 +520,10 @@ nav .inner{display:flex;max-width:580px;margin:0 auto}
 .ff-calc{font-family:var(--mono);font-size:14px;margin-top:10px;color:var(--ink-60)}
 .ff-calc b{color:var(--ink);font-weight:500}
 .ff-sizes{margin-top:6px}
+.tellerbox{background:var(--field);border-radius:var(--ri);padding:12px;margin:10px 0}
+.tellerbox button,.teller .chip{min-height:var(--tap)}
+.tellerbox button{width:100%;margin-top:8px}
+.tellerbox button.ghost{background:var(--accent);color:var(--on-accent)}
 .ff-unit{margin-bottom:4px}
 .ff-gml>label.f,.ff-piece>label.f{margin-top:8px}
 ul.list li.exgrp-head{display:block;border-top:1px solid var(--grid);padding:0}
@@ -3414,8 +3418,9 @@ function showFavs(){
 const foodOv=document.createElement('div'); foodOv.id='foodOv'; foodOv.className='pickov'; foodOv.style.display='none';
 foodOv.innerHTML=`<div class="picksheet">
   <div class="foodtitle" id="foodTitle">Hinzufügen</div>
-  <div class="foodhead"><input class="picksearch prodq" aria-label="Produkt suchen" type="text" enterkeyhint="search" placeholder="Produkt suchen …"></div>
+  <div class="foodhead"><input class="picksearch prodq" aria-label="Produkt suchen" type="text" enterkeyhint="search" placeholder="Suche nach deinem Essen …"></div>
   <div class="foodacts"><button class="ghost tiny scanbtn">${ic('code')}Barcode</button><button class="ghost tiny freebtn">${ic('stift')}Frei eintragen</button></div>
+  <div class="tellerbox"><span class="tellertext">Auswärts gegessen?</span><button class="ghost tellerbtn">Teller zusammenstellen</button></div>
   <div class="picklist prodlist"></div>
   <div class="proddetail" style="display:none"></div>
   <div class="freeform" style="display:none"></div>
@@ -3459,6 +3464,7 @@ function showPane(name){
     if(el) el.style.display = sichtbar ? (wie||'block') : 'none';
   };
   on('.foodhead',   name==='list', 'flex');
+  on('.tellerbox',  name==='list');
   on('.foodacts',   name==='list', 'flex');
   on('.prodlist',   name==='list');
   on('.proddetail', name==='detail');
@@ -3525,6 +3531,49 @@ function merkeProdukt(code, w){
   db.foodFav=(db.foodFav||[]).map(f=>f.code===code ? {...f, ...w} : f);
   invalidateFoodIdx(); lastLocal=null;
   return Store.save(db);
+}
+// Teller-Baukasten: kcal je 100 g aus BLS 4.0, Gramm fuer wenig/normal/viel angenommen
+const TELLER = [
+  ['Beilage', [['Reis',117],['Nudeln',146],['Kartoffeln',76],['Pommes',239],['Brot',272,[50,100,150]]], [150,225,300]],
+  ['Dazu', [['Hähnchen',145],['Rind',180],['Schwein',169],['Fisch',122],['Lachs',208],['Tofu',157],['Ei',151],['Seitan',199],['Halloumi',307],['Falafel',193]], [80,130,180]],
+  ['Soße', [['Tomate',107],['Bolognese',182],['Sahne hell',158],['Bratensoße',76],['Kokos-Curry',191],['Joghurt',128,[30,60,90]],['Ketchup',98,[20,40,60]],['Mayo',750,[15,30,50]]], [60,120,180]],
+  ['Gemüse', [['Gemüse',59]], [80,150,250]],
+  ['Extra Fett (ölig, frittiert)', [['Öl',900]], [5,10,20]]
+];
+function showTeller(){
+  showPane('free');
+  const ff=foodOv.querySelector('.freeform');
+  const wahl=TELLER.map(()=>new Map());   // je Zeile: Zutat -> Menge (0 wenig, 1 normal, 2 viel)
+  const teile=()=>TELLER.flatMap(([,liste,gramm],r)=>[...wahl[r]].map(([i,m])=>{ const [n,kc,eigen]=liste[i]; return {n, kc:kc*(eigen||gramm)[m]/100}; }));
+  const summe=()=>Math.round(teile().reduce((a,t)=>a+t.kc,0)/10)*10;
+  const chip=(r,i,m,text,an)=>`<button class="chip${an?' on':''}" data-r="${r}" data-i="${i}" data-m="${m}" aria-pressed="${an}">${text}</button>`;
+  function zeichne(){
+    ff.innerHTML=`<button class="link freeback">${ic('links')}zurück</button>
+      <div class="teller"><p class="f" style="margin-top:8px"><b>Stell dir deinen Teller zusammen</b></p>${TELLER.map(([titel,liste],r)=>`
+        <label class="f" style="margin-top:10px">${titel}</label>
+        <div class="pickchips" role="group" aria-label="${titel}">${liste.map(([n],i)=>chip(r,i,'',n,wahl[r].has(i))).join('')}</div>${[...wahl[r]].map(([i,m])=>`
+        <div class="pickchips" role="group" aria-label="Menge ${liste[i][0]}" style="align-items:center"><span class="f" style="min-width:86px;margin:0">${liste[i][0]}</span>${['wenig','normal','viel'].map((t,k)=>chip(r,i,k,t,m===k)).join('')}</div>`).join('')}`).join('')}
+        <p class="ff-calc" role="status"><b>${nf(summe(),0)} kcal</b> geschätzt</p>
+        <p class="hint">Grob geschätzt, die Portionsgewichte sind angenommen. Werte: Max Rubner-Institut (2025), Bundeslebensmittelschlüssel 4.0, CC BY 4.0.</p>
+      </div>
+      <div style="margin-top:16px">${eintragKnoepfe('ff-add')}</div>`;
+    ff.querySelector('.freeback').onclick=showList;
+    ff.querySelectorAll('.teller .chip').forEach(c=>c.onclick=()=>{
+      const w=wahl[+c.dataset.r], i=+c.dataset.i;
+      if(c.dataset.m!=='') w.set(i, +c.dataset.m); else if(w.has(i)) w.delete(i); else w.set(i, 1);
+      zeichne();
+    });
+    const nimm=()=>{
+      const t=teile();
+      if(!t.length){ toast('Tippe erst an, was auf dem Teller liegt'); return false; }
+      const name=t.map(x=>x.n).join(', ')+' (geschätzt)';
+      addToCart({pname:name, text:name, kc:summe(), pr:null});
+      return true;
+    };
+    ff.querySelector('.ff-add').onclick=()=>{ if(nimm()){ showList(); toast('In der Auswahl'); } };
+    ff.querySelector('.direkt').onclick=()=>{ if(nimm()) commitCart(); };
+  }
+  zeichne();
 }
 // vor: schon bekannte Angaben zum Barcode, zum Ergaenzen oder Korrigieren
 function showFree(barcode, vor={}){
@@ -3637,11 +3686,14 @@ foodOv.addEventListener('click', e=>{ if(e.target===foodOv) closeFood(); });
 foodOv.querySelector('.cartgo').onclick=commitCart;
 foodOv.querySelector('.freebtn').onclick=()=>showFree();   // nicht direkt: das Klick-Ereignis waere sonst der Barcode
 foodOv.querySelector('.scanbtn').onclick=openScan;
+foodOv.querySelector('.tellerbtn').onclick=showTeller;
+foodOv.querySelector('.prodq').addEventListener('input', e=>{ foodOv.querySelector('.tellertext').textContent = e.target.value.trim() ? 'Nicht gefunden, was du suchst?' : 'Auswärts gegessen?'; });
 { const _amt=$('#addMealType'); if(_amt) _amt.onclick=async()=>{ const nm=await askText('Name der neuen Mahlzeit', '', 'z. B. Pre-Workout'); if(!nm||!nm.trim()) return; const name=nm.trim(); if(!db.mealTypes.includes(name)) db.mealTypes.push(name); await Store.save(db); renderMeals(); }; }
 function openFood(){
   cartId=cartKey(curMeal||'Mahlzeit'); foodCart=foodCarts[cartId]||[];
   invalidateFoodIdx(); lastLocal=null; curQuery='';
   foodOv.querySelector('.prodq').value='';
+  foodOv.querySelector('.tellertext').textContent='Auswärts gegessen?';
   const tt=foodOv.querySelector('#foodTitle'); if(tt) tt.textContent=(curMeal||'Mahlzeit')+' · hinzufügen';
   showList();
   renderCart();
