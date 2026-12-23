@@ -1270,6 +1270,7 @@ const MARKUP = `<header><div class="inner">
     <div id="splits"></div>
     <div id="planUnten">
       <button class="ghost planneu" id="addSplit"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Plan anlegen</button>
+      <button class="ghost planneu" id="addVorlage">Vorlage wählen</button>
       <div class="card">
         <h2>Übungskatalog</h2>
         <input class="picksearch" id="exSearch" type="text" placeholder="Übung suchen…" aria-label="Übung im Katalog suchen">
@@ -2619,11 +2620,13 @@ function renderPlan(){
   if(!f) openDay=null;
   if(planOffen && !db.splits.some(s=>s.id===planOffen)) planOffen=null;
   $('#planUnten').style.display = openDay || planOffen ? 'none' : '';
+  $('#addVorlage').style.display = db.splits.length ? '' : 'none';
   if(f){ renderPlanTag(host, f.split, f.day); return; }
   const s = db.splits.find(x=>x.id===planOffen) || aktiv;
   if(!s){
-    host.innerHTML='<div class="card"><div class="cardhead"><h2>Dein Plan</h2>'+hilfeBtn('split')+'</div><p class="hint" style="margin:0 0 14px">Noch kein Plan. Zum Loslegen gibt es eine Vorlage: '+VORLAGE.name+' mit zwei Tagen im Wechsel. Du kannst danach alles ändern.</p><button id="vorlageBtn" style="width:100%">Vorlage übernehmen</button></div>';
-    $('#vorlageBtn').onclick=async()=>{ await vorlageAnlegen(); toast('Vorlage angelegt'); };
+    host.innerHTML='<div class="card"><div class="cardhead"><h2>Dein Plan</h2>'+hilfeBtn('split')+'</div><p class="hint" style="margin:0 0 6px">Noch kein Plan. Wähl eine Vorlage zum Loslegen. Du kannst danach alles ändern.</p><ul class="list">'
+      + VORLAGEN.map((v,i)=>zeileBtn('data-vorlage="'+i+'"', v.name, v.info)).join('')+'</ul></div>';
+    host.querySelectorAll('[data-vorlage]').forEach(b=>b.onclick=async()=>{ await vorlageAnlegen(VORLAGEN[b.dataset.vorlage]); toast('Vorlage angelegt'); });
     return;
   }
   const n = s===aktiv ? naechsterTag(s) : null, andere = planOffen ? [] : db.splits.filter(x=>x!==s);
@@ -4406,18 +4409,18 @@ function openStartPicker(plan){
   // Ganz am Anfang gibt es noch keinen Plan: statt einer leeren Auswahl die Vorlage anbieten
   $('#startHint').textContent = tage.length ? 'Plan: '+p.name
     : allDays().length ? 'Dieser Plan hat noch keine Trainingstage.'
-    : 'Noch kein Plan? Nimm die Vorlage. Sie liegt danach unter „Pläne“ und lässt sich ändern.';
+    : 'Noch kein Plan? Nimm eine Vorlage. Sie liegt danach unter „Pläne“ und lässt sich ändern.';
   const knopf=(attr,t,u,marke='')=>'<button class="pickitem" '+attr+'><div class="li-t">'+t+marke+'</div><div class="li-s">'+u+'</div></button>';
-  list.innerHTML = (allDays().length ? '' : knopf('data-day="__vorlage__"', VORLAGE.name+'-Vorlage', VORLAGE.days[0].ex.map(esc).join(' · ')))
+  list.innerHTML = (allDays().length ? '' : VORLAGEN.map((v,i)=>knopf('data-vorlage="'+i+'"', v.name, v.info)).join(''))
     + tage.map(d=>knopf('data-day="'+esc(d.id)+'"', esc(d.name), anzahl(d.ex.length,'Übung','Übungen')+' · '+mitTage(tagZuletzt(d)),
         n && n.d===d ? '<span class="marke">als Nächstes</span>' : '')).join('')
     + knopf('data-day="__free__"','Freies Training','Übungen einzeln hinzufügen')
     + (andere.length ? '<div class="pickgrp">Anderer Plan</div>'+andere.map(s=>knopf('data-plan="'+esc(s.id)+'"', esc(s.name), anzahl(s.days.length,'Tag','Tage')+' · '+mitTage(planZuletzt(s)))).join('') : '');
   list.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{ openStartPicker(db.splits.find(s=>s.id===b.dataset.plan)); ov.querySelector('.picksheet').scrollTop=0; });
+  list.querySelectorAll('[data-vorlage]').forEach(b=>b.onclick=async()=>{ openStartPicker(await vorlageAnlegen(VORLAGEN[b.dataset.vorlage])); ov.querySelector('.picksheet').scrollTop=0; });
   list.querySelectorAll('[data-day]').forEach(b=>b.onclick=async()=>{
     ov.style.display='none';
     if(b.dataset.day==='__free__') await startFree();
-    else if(b.dataset.day==='__vorlage__') await startWithDay((await vorlageAnlegen()).days[0].id);
     else await startWithDay(b.dataset.day);
   });
   ov.style.display='flex';
@@ -6241,19 +6244,40 @@ function openZiel(d, ex){
 }
 $('#termChips').innerHTML = Object.keys(BEGRIFFE).map(k=>'<button class="chip" data-term="'+k+'">'+BEGRIFFE[k].kurz+'</button>').join('');
 
-/* ---------------- Einstieg: Trainingsvorlage ---------------- */
-// Nur Uebungen aus dem mitgelieferten Katalog. Wird als normaler Split angelegt.
-const VORLAGE = { name:'Ganzkörper', days:[
-  {name:'Ganzkörper A', ex:['Beinpresse','Bankdrücken','Latzug']},
-  {name:'Ganzkörper B', ex:['Kniebeuge','Schulterdrücken KH','Rudern vorgebeugt']},
-]};
-async function vorlageAnlegen(){
-  const s={id:uid(), name:VORLAGE.name, days:VORLAGE.days.map(d=>({id:uid(), name:d.name, ex:[...d.ex]}))};
+/* ---------------- Einstieg: Trainingsvorlagen ---------------- */
+// Nur Uebungen aus dem mitgelieferten Katalog. Jede bekommt 2 Saetze als Ziel,
+// je grosser Muskelgruppe hoechstens 8 Saetze am Tag. Wird als normaler Split angelegt.
+const TAGE = {
+  push:  ['Bankdrücken','Schrägbankdrücken KH','Butterfly Maschine','Schulterdrücken KH','Seitheben KH','Trizepsdrücken Seil','Trizepsdrücken über Kopf am Kabel'],
+  pull:  ['Latzug','Rudern am Kabel','Rudern mit Brustauflage','Bizepscurls SZ','Hammercurls'],
+  beine: ['Kniebeuge','Rumänisches Kreuzheben','Beinstrecker','Wadenheben stehend'],
+  ober:  ['Schrägbankdrücken','Brustpresse Maschine','Latzug neutral','Rudern Maschine','Schulterdrücken Maschine','Bizepscurls KH','Trizepsdrücken Kabel'],
+  unter: ['Hackenschmidt-Kniebeuge','Beinbeuger sitzend','Hip Thrust','Wadenheben sitzend','Crunches am Kabel'],
+  brust: ['Bankdrücken','Schrägbankdrücken KH','Butterfly Maschine','Trizepsdrücken Seil'],
+  ruecken: ['Latzug','Rudern vorgebeugt','Rudern am Kabel','Bizepscurls SZ'],
+  schultern: ['Schulterdrücken KH','Seitheben KH','Reverse Butterfly Maschine'],
+  arme:  ['Bizepscurls SZ','Trizepsdrücken Seil','Hammercurls','French Press SZ'],
+};
+const VORLAGEN = [
+  {name:'Ganzkörper', info:'2 Tage im Wechsel', days:[
+    ['Ganzkörper A', ['Beinpresse','Bankdrücken','Latzug']],
+    ['Ganzkörper B', ['Kniebeuge','Schulterdrücken KH','Rudern vorgebeugt']]]},
+  {name:'Push Pull Beine', info:'3er-Split', days:[['Push', TAGE.push], ['Pull', TAGE.pull], ['Beine', TAGE.beine]]},
+  {name:'5er-Split', info:'Push, Pull, Beine, Oberkörper, Unterkörper', days:[['Push', TAGE.push], ['Pull', TAGE.pull], ['Beine', TAGE.beine], ['Oberkörper', TAGE.ober], ['Unterkörper', TAGE.unter]]},
+  {name:'Muskelgruppen', info:'5 Tage: Brust, Rücken, Beine, Schultern, Arme', days:[['Brust und Trizeps', TAGE.brust], ['Rücken und Bizeps', TAGE.ruecken], ['Beine', TAGE.beine], ['Schultern', TAGE.schultern], ['Arme', TAGE.arme]]},
+];
+async function vorlageAnlegen(v){
+  const s={id:uid(), name:freierName(v.name, db.splits.map(x=>x.name)), days:v.days.map(([name,ex])=>({id:uid(), name, ex:[...ex], ziel:Object.fromEntries(ex.map(e=>[e,{s:2, r:null}]))}))};
   s.days.forEach(d=>d.ex.forEach(ensureEx));
   db.splits.push(s);
   await Store.save(db); renderAll();
   return s;
 }
+$('#addVorlage').onclick = async()=>{
+  const i = await askChoice('Vorlage wählen', VORLAGEN.map(v=>v.name+' · '+v.info));
+  if(i==null) return;
+  planOffen=(await vorlageAnlegen(VORLAGEN[i])).id; renderPlan(); window.scrollTo(0,0); toast('Vorlage angelegt');
+};
 
 /* ---------------- Teilen ----------------
    Produkte, Mahlzeiten und Plaene als Datei, ohne Server. Hinein kommt nur, was
