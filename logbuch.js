@@ -704,9 +704,19 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
 .atex .hilfe.anl{display:inline-flex;vertical-align:middle;margin-left:10px}
 .exsub .li-d{display:flex;align-items:center;gap:14px}
 #foodOv.sucht .foodtitle,#foodOv.sucht .foodacts,#foodOv.sucht .tellerbox{display:none!important}
-#foodOv.sucht .picksheet{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:4px}
-#foodOv.sucht .prod{min-height:0;padding-top:7px;padding-bottom:7px}
-#foodOv.sucht .prod .li-t,#foodOv.sucht .prod .li-s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* iOS blendet den obersten Rand weich aus: die Suche beginnt darunter */
+#foodOv.sucht .picksheet{padding-top:calc(26px + env(safe-area-inset-top));padding-bottom:4px}
+#foodOv.sucht .prodq{border:2px solid var(--accent)}
+/* Treffer als Karten, Kalorien und Eiweiss farbig */
+#foodOv .pickitem.prod{background:var(--field);border:0;border-radius:var(--ri,12px);margin:0 0 6px;padding:9px 12px}
+#foodOv.sucht .prodlist>.prod:first-child{background:color-mix(in srgb,var(--accent) 18%,var(--field));box-shadow:inset 4px 0 0 var(--accent)}
+#foodOv .prod .li-s{display:flex;align-items:center;gap:6px;margin-top:4px;white-space:nowrap;overflow:hidden}
+#foodOv .prod .li-s b{flex:none;border-radius:99px;padding:1px 8px;font-weight:700}
+#foodOv .prod .li-s span{overflow:hidden;text-overflow:ellipsis}
+#foodOv .prod .pk{background:var(--accent);color:var(--on-accent)}
+#foodOv .prod .pp{background:color-mix(in srgb,var(--teal) 30%,transparent);color:var(--ink)}
+#foodOv.sucht .prod{min-height:0}
+#foodOv.sucht .prod .li-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #foodOv.sucht .foodclose{min-height:34px;margin:0;padding:4px}
 .suchmehr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 0}
 .suchmehr span{width:100%;color:var(--ink-60);font-size:14px}
@@ -3727,7 +3737,7 @@ function openFood(){
 }
 let searchAbort=null, curQuery='', lastLocal=null;
 function prodRow(p, i){
-  const sub=nf(p.kc100,0)+' kcal · '+nf(p.pr100||0,1)+' g P / 100 g'+(p.brand?' · '+esc(p.brand):'')+(p.qty?' · '+esc(p.qty):'');
+  const sub='<b class="pk">'+nf(p.kc100,0)+' kcal</b><b class="pp">'+nf(p.pr100||0,1)+' g Eiweiß</b><span>'+[p.brand, p.qty, 'je 100 g'].filter(Boolean).map(esc).join(' · ')+'</span>';
   return `<button class="pickitem prod" data-i="${i}"><div class="li-t">${esc(p.name)}</div><div class="li-s">${sub}</div></button>`;
 }
 // Rendert mehrere Ergebnisgruppen (eigene Historie, Grundnahrungsmittel, Datenbank)
