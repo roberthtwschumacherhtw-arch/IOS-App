@@ -701,6 +701,13 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
 .hilfe svg{width:18px;height:18px;display:block}
 .hilfe::after{content:"";position:absolute;inset:-12px}
 .stat:has(.hilfe){position:relative}
+.atex .hilfe.anl{display:inline-flex;vertical-align:middle;margin-left:10px}
+.exsub .li-d{display:flex;align-items:center;gap:14px}
+.anl-b{display:flex;gap:10px;margin-top:12px}
+.anl-b figure{flex:1;margin:0;background:var(--field);border-radius:var(--ri);color:var(--ink);text-align:center;font-size:13px;padding:6px}
+.anl-b svg{width:100%;height:auto;display:block}
+.anl-t{line-height:1.45}
+#anlOv .picksheet{overflow-y:auto}
 .stat .hilfe{position:absolute}
 #splits .emptybox{margin-bottom:10px}
 
@@ -4144,7 +4151,7 @@ function renderAT(){
   const rows = atRows(b);
   const gesamt = atAllRows().length, fertig = atDoneCount();
 
-  trainOv.querySelector('.atex').textContent = ex;
+  trainOv.querySelector('.atex').innerHTML = esc(ex)+anlBtn(ex);
   trainOv.querySelector('.atcount').textContent = 'Übung ' + (atEx+1) + ' von ' + bs.length;
   trainOv.querySelector('.atprev').disabled = atEx===0;
   trainOv.querySelector('.atnext').disabled = atEx===bs.length-1;
@@ -4914,7 +4921,7 @@ function renderExList(){
       html += byG[g].map(e=>{
         const k = n[e] ? n[e].size : 0;
         return '<li class="exsub"><div class="li-main"><div class="li-t">'+esc(e)+'</div>'+(k?'<div class="li-s">'+k+(k===1?' Einheit':' Einheiten')+'</div>':'')+'</div>'
-          +'<div class="li-d"><button class="exmenu" data-exmenu="'+esc(e)+'" aria-label="'+esc(e)+' bearbeiten">'+ic('mehr')+'</button></div></li>';
+          +'<div class="li-d">'+anlBtn(e)+'<button class="exmenu" data-exmenu="'+esc(e)+'" aria-label="'+esc(e)+' bearbeiten">'+ic('mehr')+'</button></div></li>';
       }).join('');
     }
   }
@@ -6263,6 +6270,130 @@ function openZiel(d, ex){
   zielSheet.auf();
 }
 $('#termChips').innerHTML = Object.keys(BEGRIFFE).map(k=>'<button class="chip" data-term="'+k+'">'+BEGRIFFE[k].kurz+'</button>').join('');
+
+/* ---------------- Uebungsanleitungen ---------------- */
+// [Bild in vendor/uebungen.js (~ = aehnliche Variante, leer = keins), kurzer Hinweis]
+const ANLEITUNG = {
+  'Bankdrücken':['bench-press','Schulterblätter zusammen, Füße fest am Boden. Stange zur unteren Brust senken, dann hochdrücken.'],
+  'Bankdrücken KH':['dumbbell-bench-press','Hanteln neben die Brust senken, Ellbogen leicht nach innen, dann hochdrücken.'],
+  'Bankdrücken Multipresse':['smith-machine-bench-press','Bank so stellen, dass die Stange über der unteren Brust läuft. Langsam senken, hochdrücken.'],
+  'Negativbankdrücken':['decline-bench-press','Kopf liegt tiefer. Stange zur unteren Brust senken und hochdrücken.'],
+  'Schrägbankdrücken':['incline-bench-press','Bank leicht schräg. Stange zur oberen Brust senken, dann hochdrücken.'],
+  'Schrägbankdrücken KH':['incline-dumbbell-press','Bank leicht schräg. Hanteln neben die obere Brust senken, dann hochdrücken.'],
+  'Schrägbankdrücken Multipresse':['~incline-bench-press','Bank leicht schräg, Stange zur oberen Brust senken und hochdrücken.'],
+  'Brustpresse Maschine':['machine-chest-press','Griffe auf Brusthöhe, Rücken an die Lehne. Nach vorn drücken, langsam zurück.'],
+  'Schrägbrustpresse Maschine':['~machine-chest-press','Rücken an die Lehne, schräg nach vorn oben drücken, langsam zurück.'],
+  'Butterfly Maschine':['pec-deck','Arme leicht gebeugt vor der Brust zusammenführen, langsam öffnen.'],
+  'Fliegende KH':['dumbbell-fly','Arme leicht gebeugt weit öffnen, bis die Brust dehnt, dann zusammenführen.'],
+  'Fliegende am Kabel':['cable-fly','Kleiner Schritt nach vorn, Arme leicht gebeugt vor der Brust zusammenführen.'],
+  'Liegestütze':['push-up','Körper gerade wie ein Brett. Brust bis kurz über den Boden, dann hochdrücken.'],
+  'Kreuzheben':['deadlift','Stange nah am Schienbein, Rücken gerade. Aus den Beinen hochkommen, Hüfte strecken.'],
+  'Rudern vorgebeugt':['barbell-row','Oberkörper vorgebeugt, Rücken gerade. Stange zum Bauch ziehen.'],
+  'Rudern KH einarmig':['one-arm-dumbbell-row','Auf der Bank abstützen, Rücken gerade. Hantel zur Hüfte ziehen.'],
+  'Rudern am Kabel':['seated-row','Aufrecht sitzen, Griff zum Bauch ziehen, Schulterblätter zusammen.'],
+  'Rudern Maschine':['machine-row','Brust ans Polster, Griffe zu dir ziehen, langsam zurück.'],
+  'T-Bar-Rudern':['t-bar-row','Rücken gerade, Griff zum Oberbauch ziehen.'],
+  'Rudern mit Brustauflage':['chest-supported-row','Brust liegt auf der Bank. Ellbogen nach hinten ziehen, ohne Schwung.'],
+  'Latzug':['lat-pulldown','Stange zur oberen Brust ziehen, Ellbogen nach unten. Langsam hoch.'],
+  'Latzug eng':['close-grip-lat-pulldown','Enger Griff, zur Brust ziehen, langsam hoch.'],
+  'Latzug neutral':['~close-grip-lat-pulldown','Handflächen zeigen zueinander. Zur Brust ziehen, langsam hoch.'],
+  'Latzug einarmig':['~lat-pulldown','Mit einer Hand ziehen, Ellbogen zur Hüfte. Oberkörper ruhig halten.'],
+  'Klimmzüge':['pull-up','Aus dem Hang hochziehen, bis das Kinn über der Stange ist. Langsam runter.'],
+  'Klimmzüge eng (Untergriff)':['chin-up','Handflächen zu dir, eng greifen, Kinn über die Stange ziehen.'],
+  'Klimmzüge mit Unterstützung':['assisted-pull-up','Das Gegengewicht hilft: mehr Gewicht macht es leichter. Kinn über die Stange.'],
+  'Überzüge am Kabel':['straight-arm-pulldown','Arme fast gestreckt, Stange im Bogen zu den Oberschenkeln ziehen.'],
+  'Überzüge KH':['','Rücklings auf der Bank, Hantel mit leicht gebeugten Armen hinter den Kopf senken und zurückführen.'],
+  'Hyperextensions':['back-extension','Hüfte am Polster. Oberkörper senken und bis zur geraden Linie heben, nicht weiter.'],
+  'Shrugs KH':['~shrug','Schultern gerade nach oben ziehen, kurz halten, senken. Nicht kreisen.'],
+  'Shrugs LH':['shrug','Stange vor dem Körper, Schultern gerade nach oben ziehen.'],
+  'Schulterdrücken LH':['overhead-press','Bauch und Po anspannen. Stange über den Kopf drücken, ohne Hohlkreuz.'],
+  'Schulterdrücken KH':['seated-dumbbell-press','Hanteln neben den Ohren starten, gerade nach oben drücken.'],
+  'Schulterdrücken Maschine':['machine-shoulder-press','Rücken an die Lehne, Griffe nach oben drücken, langsam runter.'],
+  'Arnold Press':['arnold-press','Start mit Handflächen zu dir, beim Hochdrücken nach vorn drehen.'],
+  'Seitheben KH':['lateral-raise','Arme leicht gebeugt seitlich bis Schulterhöhe heben, ohne Schwung.'],
+  'Seitheben am Kabel':['cable-lateral-raise','Kabel von unten, Arm seitlich bis Schulterhöhe heben.'],
+  'Seitheben Maschine':['machine-lateral-raise','Polster an die Arme, seitlich bis Schulterhöhe heben.'],
+  'Frontheben KH':['front-raise','Hanteln vor dem Körper bis Schulterhöhe heben, langsam senken.'],
+  'Reverse Fly KH':['rear-delt-fly','Vorgebeugt, Arme leicht gebeugt nach außen heben.'],
+  'Reverse Butterfly Maschine':['reverse-pec-deck','Brust ans Polster, Arme nach hinten außen öffnen.'],
+  'Face Pulls':['face-pull','Seil auf Gesichtshöhe zu dir ziehen, Ellbogen hoch.'],
+  'Aufrechtes Rudern':['upright-row','Stange nah am Körper hochziehen, Ellbogen führen, nur bis Brusthöhe.'],
+  'Kniebeuge':['squat','Stange auf dem oberen Rücken. Hüfte nach hinten unten, Knie in Richtung Zehen, Rücken gerade.'],
+  'Frontkniebeuge':['front-squat','Stange vorn auf den Schultern, Ellbogen hoch, aufrecht in die Hocke.'],
+  'Kniebeuge Multipresse':['smith-machine-squat','Füße etwas vor der Stange, kontrolliert in die Hocke und hoch.'],
+  'Goblet Squat':['goblet-squat','Hantel vor der Brust halten, tief in die Hocke, Fersen bleiben unten.'],
+  'Hackenschmidt-Kniebeuge':['hack-squat','Rücken ans Polster, Füße schulterbreit, tief beugen und hochdrücken.'],
+  'Bulgarische Kniebeuge':['bulgarian-split-squat','Hinterer Fuß auf der Bank, vorderes Bein beugen und strecken.'],
+  'Beinpresse':['leg-press','Füße schulterbreit. Kontrolliert beugen, Po bleibt unten, Knie nicht durchdrücken.'],
+  'Beinstrecker':['leg-extension','Knie an der Drehachse, Beine strecken, langsam senken.'],
+  'Beinbeuger liegend':['lying-leg-curl','Polster an den Fersen, zum Po ziehen, Hüfte bleibt unten.'],
+  'Beinbeuger sitzend':['seated-leg-curl','Fersen unter den Sitz ziehen, langsam zurück.'],
+  'Rumänisches Kreuzheben':['romanian-deadlift','Knie leicht gebeugt, Po nach hinten, Rücken gerade, bis hinten die Oberschenkel dehnen.'],
+  'Rumänisches Kreuzheben KH':['dumbbell-romanian-deadlift','Hanteln nah am Bein, Po nach hinten, Rücken gerade.'],
+  'Sumo-Kreuzheben':['sumo-deadlift','Breiter Stand, Griff zwischen den Beinen, Brust hoch, Hüfte strecken.'],
+  'Ausfallschritte KH':['~forward-lunge','Großer Schritt, hinteres Knie bis kurz über den Boden, zurück.'],
+  'Ausfallschritte gehend':['walking-lunge','Schritt für Schritt vorwärts, hinteres Knie bis kurz über den Boden.'],
+  'Step-ups':['step-up','Ganzen Fuß auf die Kiste, aus diesem Bein hochdrücken.'],
+  'Hip Thrust':['hip-thrust','Schulterblätter auf der Bank, Hüfte heben, oben Po anspannen.'],
+  'Glute Bridge':['glute-bridge','Rücklings am Boden, Füße aufgestellt, Hüfte heben.'],
+  'Kickbacks am Kabel (Gesäß)':['cable-kickback','Bein gestreckt nach hinten führen, Oberkörper ruhig.'],
+  'Abduktoren Maschine':['hip-abduction-machine','Knie gegen die Polster nach außen drücken, langsam zurück.'],
+  'Adduktoren Maschine':['hip-adduction-machine','Beine gegen die Polster zusammendrücken, langsam öffnen.'],
+  'Wadenheben stehend':['standing-calf-raise','Fersen tief senken, dann ganz auf die Zehen.'],
+  'Wadenheben sitzend':['seated-calf-raise','Polster auf den Knien, Fersen senken und hochdrücken.'],
+  'Wadenheben Beinpresse':['leg-press-calf-raise','Nur die Fußballen auf der Platte, Fersen senken und wegdrücken.'],
+  'Bizepscurls LH':['~ez-bar-curl','Ellbogen am Körper, Stange hochbeugen, ohne Schwung.'],
+  'Bizepscurls SZ':['ez-bar-curl','Ellbogen am Körper, SZ-Stange hochbeugen, langsam senken.'],
+  'Bizepscurls KH':['bicep-curl','Ellbogen am Körper, Handflächen nach oben drehen und beugen.'],
+  'Bizepscurls am Kabel':['cable-curl','Ellbogen am Körper, Griff nach oben ziehen.'],
+  'Hammercurls':['hammer-curl','Handflächen zeigen zueinander, Hanteln hochbeugen.'],
+  'Schrägbankcurls KH':['incline-dumbbell-curl','Auf der Schrägbank, Arme hängen lassen, beugen ohne die Ellbogen zu heben.'],
+  'Konzentrationscurls':['concentration-curl','Sitzend, Ellbogen innen am Oberschenkel, langsam beugen.'],
+  'Preachercurls SZ':['preacher-curl','Oberarme liegen auf dem Polster, beugen und fast ganz strecken.'],
+  'Bizepsmaschine':['~preacher-curl','Oberarme aufs Polster, Griffe zu dir beugen.'],
+  'Trizepsdrücken Kabel':['tricep-pushdown','Ellbogen am Körper, Stange nach unten drücken, bis die Arme gestreckt sind.'],
+  'Trizepsdrücken Seil':['rope-tricep-pushdown','Ellbogen am Körper, Seil nach unten drücken und unten auseinanderziehen.'],
+  'Trizepsdrücken über Kopf am Kabel':['overhead-tricep-extension','Ellbogen zeigen nach vorn oben, Arme über Kopf strecken.'],
+  'Trizepsdrücken über Kopf KH':['dumbbell-overhead-tricep-extension','Hantel hinter den Kopf senken, nur die Unterarme bewegen.'],
+  'French Press SZ':['~overhead-tricep-extension','SZ-Stange über Kopf, hinter den Kopf senken und strecken.'],
+  'Skull Crusher':['skull-crusher','Liegend, Stange zur Stirn senken, Ellbogen bleiben oben.'],
+  'Enges Bankdrücken':['close-grip-bench-press','Schulterbreit greifen, Ellbogen nah am Körper drücken.'],
+  'Dips':['dip','Auf den Holmen abstützen, Ellbogen bis etwa 90 Grad beugen, hochdrücken.'],
+  'Dips Maschine':['~assisted-dip','Aufrecht, Ellbogen nach hinten, nach unten drücken.'],
+  'Trizeps-Kickbacks KH':['tricep-kickback','Vorgebeugt, Oberarm am Körper, Unterarm nach hinten strecken.'],
+  'Crunches':['crunch','Nur die Schultern vom Boden rollen, unterer Rücken bleibt liegen.'],
+  'Crunches am Kabel':['cable-crunch','Kniend, mit dem Bauch einrollen, nicht aus der Hüfte.'],
+  'Bauchmaschine':['','Langsam einrollen, dabei ausatmen, kontrolliert zurück.'],
+  'Sit-ups':['~decline-sit-up','Oberkörper ganz aufrichten, ohne am Kopf zu ziehen.'],
+  'Beinheben hängend':['hanging-leg-raise','Im Hang die Beine heben, Becken mitrollen, nicht schwingen.'],
+  'Beinheben liegend':['lying-leg-raise','Unterer Rücken am Boden, Beine heben und langsam senken.'],
+  'Plank':['plank','Auf den Unterarmen, Körper gerade, Bauch und Po fest.'],
+  'Seitlicher Plank':['side-plank','Auf einem Unterarm seitlich, Hüfte hoch halten.'],
+  'Russian Twist':['russian-twist','Leicht zurücklehnen, Oberkörper von Seite zu Seite drehen.'],
+  'Ab Wheel':['~ab-wheel','Kniend nach vorn rollen, nur so weit der Rücken nicht durchhängt.'],
+  'Mountain Climbers':['mountain-climber','Liegestützhaltung, Knie abwechselnd zur Brust ziehen.'],
+  'Käfer (Dead Bug)':['dead-bug','Rücken am Boden, Gegenarm und Gegenbein langsam strecken.'],
+  'Holzhacker am Kabel':['cable-woodchop','Arme fast gestreckt, schräg vor dem Körper ziehen, aus dem Rumpf drehen.'],
+};
+const anlBtn = name => ANLEITUNG[name]
+  ? '<button class="hilfe anl" data-anl="'+esc(name)+'" aria-label="Ausführung: '+esc(name)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1"/></svg></button>' : '';
+const anlSheet = baueSheet('anlOv', 'anlTitel', '<div class="foodtitle" id="anlTitel"></div><div class="anl-b"></div><p class="anl-t"></p><p class="hint anl-q"></p><button class="link anl-zu" style="width:100%">Schließen</button>');
+anlSheet.ov.classList.add('ueber');
+anlSheet.ov.querySelector('.anl-zu').onclick = anlSheet.zu;
+async function zeigeAnleitung(name){
+  const [bild, text] = ANLEITUNG[name], q = x => anlSheet.ov.querySelector(x), g = bild.replace('~','');
+  q('#anlTitel').textContent = name; q('.anl-t').textContent = text;
+  q('.anl-b').innerHTML = ''; q('.anl-q').textContent = g ? '' : 'Für diese Übung gibt es noch kein Bild.';
+  anlSheet.auf();
+  if(!g) return;
+  try{
+    const paar = (await loadLib('UEBUNGSBILDER','vendor/uebungen.js'))[g];
+    if(q('#anlTitel').textContent!==name) return;    // inzwischen eine andere geoeffnet
+    q('.anl-b').innerHTML = paar.map((d,i)=>'<figure><svg viewBox="0 0 512 512" role="img" aria-label="Stellung '+(i+1)+'"><path fill="currentColor" fill-rule="evenodd" d="'+d+'"/></svg></figure>').join('');
+    q('.anl-q').textContent = 'Zwischen diesen beiden Stellungen bewegst du dich. ' + (bild[0]==='~' ? 'Die Bilder zeigen eine ähnliche Variante. ' : '') + 'Zeichnungen: Bryl Lim / Everkinetic, CC BY-SA 4.0';
+  }catch(e){ q('.anl-q').textContent = 'Bilder konnten nicht geladen werden. Mit Internet noch einmal versuchen.'; }
+}
+root.addEventListener('click', e=>{ const b=e.composedPath().find(x=>x.dataset && x.dataset.anl); if(b) zeigeAnleitung(b.dataset.anl); });
 
 /* ---------------- Einstieg: Trainingsvorlagen ---------------- */
 // Nur Uebungen aus dem mitgelieferten Katalog. Jede bekommt 2 Saetze als Ziel,

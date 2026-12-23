@@ -1,0 +1,10 @@
+uebungen.js: Zeichnungen der Uebungen (Start- und Endstellung)
+
+Quelle: Workout Guide von Bryl Lim, https://github.com/bryllim/workout-guide
+Aufbauend auf Everkinetic, https://github.com/everkinetic/data
+
+Lizenz: Creative Commons Namensnennung - Weitergabe unter gleichen Bedingungen 4.0
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Aenderungen: nur Bild 1 und 3 je Uebung, nur die Pfaddaten in eine Datei
+zusammengefasst, in der App in der Schriftfarbe gezeichnet.
