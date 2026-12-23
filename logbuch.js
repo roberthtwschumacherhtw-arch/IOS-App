@@ -632,7 +632,7 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
 /* --- Aktiver Trainingsmodus: eigener Vollbildmodus --- */
 .atov{
   position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100%);
-  z-index:70;background:var(--bg);display:flex;flex-direction:column
+  z-index:70;background:var(--bg);display:flex;flex-direction:column;overflow-x:hidden
 }
 .atwrap{
   width:100%;max-width:580px;margin:0 auto;flex:1;min-height:0;
@@ -4377,6 +4377,55 @@ trainOv.addEventListener('click', e=>{ if(!e.target.closest('.atmehr')) atMenue(
 trainOv.querySelector('.atcancel').onclick = ()=>{ atMenue(false); cancelTraining(); };
 trainOv.querySelector('.atprev').onclick = ()=>{ if(atEx>0){ atEx--; renderAT(); } };
 trainOv.querySelector('.atnext').onclick = ()=>{ if(atEx < atBlocks().length-1){ atEx++; renderAT(); } };
+/* Seitlich wischen wechselt die Uebung: der Inhalt folgt dem Finger, gleitet hinaus und
+   die Nachbaruebung von der anderen Seite herein. Kopf und Knoepfe bleiben stehen. */
+{
+  let g=null, lauf=[];
+  const teile=()=>['.atzeile','.atex','.atbody'].map(s=>trainOv.querySelector(s));
+  const schiebe=x=>teile().forEach(el=>el.style.transform=x?'translate3d('+x+'px,0,0)':'');
+  const gleite=(von,bis,dauer)=>teile().map(el=>el.animate([{transform:'translate3d('+von+'px,0,0)'},{transform:'translate3d('+bis+'px,0,0)'}],
+    {duration:matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : dauer, easing:'cubic-bezier(.2,.75,.25,1)', fill:'forwards'}));
+  const raeume=()=>{ lauf.forEach(l=>{ l.onfinish=null; l.cancel(); }); lauf=[]; schiebe(0); };
+  function lasseLos(abbruch){
+    if(!g) return;
+    const {fest, x, spur, breite}=g; g=null;
+    if(!fest) return;
+    const jetzt=performance.now(), p=spur.filter(q=>jetzt-q.t<100), a=p[0], b=p[p.length-1];
+    const tempo = p.length>1 && b.t>a.t ? (b.x-a.x)/(b.t-a.t) : 0;    // Pixel je Millisekunde
+    const dir = x<0 ? 1 : -1, vorwaerts=-tempo*dir, knopf=trainOv.querySelector(dir>0 ? '.atnext' : '.atprev');
+    const wechsel = !abbruch && !knopf.disabled && (vorwaerts>.3 ? Math.abs(x)>12 : vorwaerts>-.3 && Math.abs(x)>Math.min(110, breite*.3));
+    schiebe(0);
+    if(!wechsel){ lauf=gleite(x, 0, 220); lauf[0].onfinish=raeume; return; }
+    lauf=gleite(x, -dir*breite, 160);
+    lauf[0].onfinish=()=>{ raeume(); knopf.click(); lauf=gleite(dir*breite, 0, 240); lauf[0].onfinish=raeume; };
+  }
+  trainOv.addEventListener('touchstart', e=>{
+    if(g){ lasseLos(true); return; }
+    const t=e.composedPath()[0], p=e.touches[0];
+    if(e.touches.length>1 || p.clientX<24 || p.clientX>innerWidth-24) return;
+    if(t===root.activeElement && t.matches('input,textarea,select')) return;
+    if(t.closest('.atmenu,.athead,.atrest')) return;
+    raeume();
+    g={x0:p.clientX, y0:p.clientY, x:0, spur:[], breite:trainOv.querySelector('.atwrap').offsetWidth};
+  }, {passive:true});
+  trainOv.addEventListener('touchmove', e=>{
+    if(!g) return;
+    const p=e.touches[0];
+    if(!g.fest){
+      const dx=p.clientX-g.x0, dy=p.clientY-g.y0;
+      if(Math.hypot(dx,dy)<8) return;
+      if(Math.abs(dx)<1.3*Math.abs(dy)){ g=null; return; }     // senkrecht: normal scrollen
+      g.fest=true; g.x0=p.clientX;
+    }
+    if(e.cancelable) e.preventDefault();
+    const dx=p.clientX-g.x0, frei=!trainOv.querySelector(dx<0 ? '.atnext' : '.atprev').disabled;
+    g.x = frei ? dx : dx*.22;                                  // am Ende nur zaeh nachgeben
+    g.spur.push({t:performance.now(), x:p.clientX});
+    schiebe(g.x);
+  }, {passive:false});
+  trainOv.addEventListener('touchend', ()=>lasseLos(false));
+  trainOv.addEventListener('touchcancel', ()=>lasseLos(true));
+}
 trainOv.querySelector('.atsave').onclick = async ()=>{
   if(saveBlocked()){ toast('Erst die Eingabe abschließen'); return; }
   const gesamt = atAllRows().length, da = unsavedSets(), offen = gesamt-da;
