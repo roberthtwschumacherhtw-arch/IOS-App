@@ -256,6 +256,18 @@ async function run(){
   r = await step(AUSSEHEN+`return stand();`);
   check('24 Bewusst gewähltes Hell bleibt hell', r?.theme==='light' && r.bg==='rgb(207, 211, 215)', r);
 
+  // 25) Schritte aus dem Kurzbefehl einfügen
+  await load({ workouts:[], body:[], ui:{theme:'dark', design:'eisen'} });
+  r = await step(`const h=new Date(), vor=n=>{const d=new Date(h); d.setDate(d.getDate()-n); return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
+    let clip=vor(0)+';4000\\n'+vor(1)+';9000'; Object.defineProperty(navigator,'clipboard',{configurable:true,value:{readText:async()=>{ if(clip===null) throw new Error('nein'); return clip; }}});
+    const los=async()=>{ q('#healthAuf').click(); q('#healthOv .hl-ein').click(); await sl(60); }, st=()=>Object.fromEntries(dbNow().body.map(b=>[b.date,b.steps])), zu=()=>q('#healthOv').style.display==='none', o={};
+    await los(); o.a=[st()[vor(0)],st()[vor(1)],zu(),q('#steps').value];
+    clip=vor(0)+';5000\\n'+vor(1)+';200'; await los(); o.b=[st()[vor(0)],st()[vor(1)]];
+    clip='quatsch'; await los(); o.c=[zu(),q('#toast').textContent]; q('#healthOv').click();
+    clip=null; await los(); const f=q('#healthOv .hl-text'); o.d=f.style.display; f.value=vor(2)+';7000'; f.dispatchEvent(new Event('input')); await sl(60); o.e=[st()[vor(2)],zu()];
+    o.start=q('#healthOv .hl-start').getAttribute('href'); return o;`);
+  check('25 Schritte einfügen: je Tag, nie kleiner, mit Ersatzfeld', r && JSON.stringify([r.a,r.b,r.d,r.e])==='[[4000,9000,true,"4.000"],[5000,9000],"",[7000,true]]' && !r.c[0] && /Keine Schritte/.test(r.c[1]) && r.start.startsWith('shortcuts://'), r);
+
   // 2) Tageswechsel bei offener App
   const NEXT = `const D=Date; window.Date=class extends D{constructor(...a){ if(a.length) super(...a); else super(D.now()+864e5); } static now(){return D.now()+864e5;}};
     document.dispatchEvent(new Event('visibilitychange')); await sl(100);`;
@@ -520,6 +532,19 @@ async function run(){
     gib('100 kcal Fett 50 g Kohlenhydrate 1 g Eiweiß 1 g'); const f2=q('.ff-fund').textContent; gib('nichts'); return {eins, f1, f2, leer:q('.ff-kc').value, f3:q('.ff-fund').textContent, netz, sichtbar:!!t.offsetParent};`);
   check('20 Packungstext füllt die Felder und nennt Fehlendes', r?.eins?.join('|')==='368|13,5|7|58,7|' && /Nicht erkannt: Salz/.test(r.f1) && r.sichtbar && r.netz===0, r);
   check('20 Unstimmige Werte werden gemeldet, alte nicht stehen gelassen', /passen nicht zusammen/.test(r?.f2) && r.leer==='' && /Keine Nährwerte/.test(r.f3), r);
+
+  // 21) Teller zusammenstellen
+  r = await step(`q('.freeback').click(); const f=q('.prodq'); f.value=''; f.dispatchEvent(new Event('input',{bubbles:true})); const o={vorher:q('.tellertext').textContent};
+    f.value='xyz'; f.dispatchEvent(new Event('input',{bubbles:true})); o.gesucht=q('.tellertext').textContent;
+    q('.tellerbtn').click();
+    const tipp=(r,i,m='')=>q('.teller .chip[data-r="'+r+'"][data-i="'+i+'"][data-m="'+m+'"]').click(), kc=()=>parseInt(q('.teller .ff-calc').textContent.replace('.',''),10);
+    q('.freeform .direkt').click(); await sl(30); o.leer=!!q('.teller');
+    tipp(0,3); o.pommes=kc(); tipp(2,6); tipp(2,7); o.beide=kc(); tipp(2,7,2); o.vielMayo=kc(); tipp(2,6); o.ohne=kc(); tipp(2,6);
+    q('.freeform .direkt').click(); await sl(80); o.db=JSON.stringify(dbNow()); return o;`);
+  check('21 Teller: Hinweis passt zur Suche', /Auswärts/.test(r?.vorher) && /Nicht gefunden/.test(r.gesucht), r);
+  check('21 Teller: leer wird nichts eingetragen', r?.leer===true, r);
+  check('21 Teller: mehrere Soßen mit eigener Menge', r?.pommes===540 && r.beide===800 && r.vielMayo===950 && r.ohne===910, r);
+  check('21 Teller: wird wie ein freier Eintrag gespeichert', /Pommes, Mayo, Ketchup \(geschätzt\)/.test(r?.db) && /"kcal":950/.test(r.db), r);
 
   // 17) Online-Suche nur auf Wunsch
   await load({ workouts:[], body:[] });

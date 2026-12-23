@@ -520,6 +520,10 @@ nav .inner{display:flex;max-width:580px;margin:0 auto}
 .ff-calc{font-family:var(--mono);font-size:14px;margin-top:10px;color:var(--ink-60)}
 .ff-calc b{color:var(--ink);font-weight:500}
 .ff-sizes{margin-top:6px}
+.tellerbox{background:var(--field);border-radius:var(--ri);padding:12px;margin:10px 0}
+.tellerbox button,.teller .chip{min-height:var(--tap)}
+.tellerbox button{width:100%;margin-top:8px}
+.tellerbox button.ghost{background:var(--accent);color:var(--on-accent)}
 .ff-unit{margin-bottom:4px}
 .ff-gml>label.f,.ff-piece>label.f{margin-top:8px}
 ul.list li.exgrp-head{display:block;border-top:1px solid var(--grid);padding:0}
@@ -1118,6 +1122,14 @@ main{position:relative}
 .tagwerte .profrow{margin-bottom:12px}
 .tagwerte .proflab{flex:1}
 .profrow #steps{width:112px}
+#healthAuf{width:100%;margin-bottom:16px}
+#healthOv .picksheet{overflow-y:auto}
+#healthOv .picksheet > *{flex-shrink:0}
+#healthOv ol{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:16px}
+#healthOv li p{margin:0 0 8px;line-height:1.45}
+#healthOv a,#healthOv li button{display:flex;align-items:center;justify-content:center;width:100%;min-height:var(--tap);box-sizing:border-box}
+#healthOv a{background:var(--field);color:var(--ink);border-radius:var(--ri);font-weight:600;text-decoration:none}
+#healthOv textarea{width:100%;box-sizing:border-box;margin-top:10px}
 .cal-auf{margin-top:14px}
 .kopie{border-top:1px solid var(--grid);padding-bottom:4px}
 .kopie .pickitem{border-top:0}
@@ -1301,6 +1313,7 @@ const MARKUP = `<header><div class="inner">
   <div class="card tagwerte">
     <h2>Schritte und Notiz</h2>
     <div class="profrow"><label class="proflab" for="steps">Schritte</label><input type="text" id="steps" class="profnum" inputmode="numeric" autocomplete="off" placeholder="—"></div>
+    <button class="ghost" id="healthAuf">Aus Apple Health holen</button>
     <label class="f" for="dayNote">Notiz zum Tag</label>
     <input id="dayNote" type="text" autocomplete="off" placeholder="z. B. schlecht geschlafen">
   </div>
@@ -2759,6 +2772,20 @@ $('#steps').addEventListener('change', async()=>{
   if(roh) dayEntry(d,true).steps=n; else { const e=dayEntry(d); if(!e || e.steps==null) return; delete e.steps; }
   await Store.save(db); renderAll(); toast(roh ? de(n)+' Schritte gespeichert' : 'Schritte gelöscht');
 });
+// Kurzbefehl liefert je Tag eine Zeile "2026-12-22;8500". Eine Web-App darf Health nicht selbst lesen.
+// Mehrere Werte fuer einen Tag heisst: nicht nach Tag gruppiert, iPhone und Uhr zaehlten doppelt.
+function leseSchritte(text){
+  const tage={};
+  for(const z of String(text).split(/\n/)){
+    const m=z.trim().match(/^(\d{4}-\d{2}-\d{2})\s*;\s*(\d[\d.,]*)[^\d;]*$/);
+    if(!m || !isDay(m[1])) continue;
+    const n=Math.round(Number(/^\d{1,3}([.,]\d{3})+$/.test(m[2]) ? m[2].replace(/[.,]/g,'') : m[2].replace(',','.')));
+    if(!(n>=0 && n<=200000) || m[1]>TODAY) continue;
+    if(m[1] in tage) return {doppelt:true, tage:{}};
+    tage[m[1]]=n;
+  }
+  return {doppelt:false, tage};
+}
 $('#steps').addEventListener('keydown', e=>{ if(e.key==='Enter') e.target.blur(); });
 $('#dayNote').addEventListener('keydown', e=>{ if(e.key==='Enter') e.target.blur(); });
 
@@ -3391,8 +3418,9 @@ function showFavs(){
 const foodOv=document.createElement('div'); foodOv.id='foodOv'; foodOv.className='pickov'; foodOv.style.display='none';
 foodOv.innerHTML=`<div class="picksheet">
   <div class="foodtitle" id="foodTitle">Hinzufügen</div>
-  <div class="foodhead"><input class="picksearch prodq" aria-label="Produkt suchen" type="text" enterkeyhint="search" placeholder="Produkt suchen …"></div>
+  <div class="foodhead"><input class="picksearch prodq" aria-label="Produkt suchen" type="text" enterkeyhint="search" placeholder="Suche nach deinem Essen …"></div>
   <div class="foodacts"><button class="ghost tiny scanbtn">${ic('code')}Barcode</button><button class="ghost tiny freebtn">${ic('stift')}Frei eintragen</button></div>
+  <div class="tellerbox"><span class="tellertext">Auswärts gegessen?</span><button class="ghost tellerbtn">Teller zusammenstellen</button></div>
   <div class="picklist prodlist"></div>
   <div class="proddetail" style="display:none"></div>
   <div class="freeform" style="display:none"></div>
@@ -3436,6 +3464,7 @@ function showPane(name){
     if(el) el.style.display = sichtbar ? (wie||'block') : 'none';
   };
   on('.foodhead',   name==='list', 'flex');
+  on('.tellerbox',  name==='list');
   on('.foodacts',   name==='list', 'flex');
   on('.prodlist',   name==='list');
   on('.proddetail', name==='detail');
@@ -3502,6 +3531,49 @@ function merkeProdukt(code, w){
   db.foodFav=(db.foodFav||[]).map(f=>f.code===code ? {...f, ...w} : f);
   invalidateFoodIdx(); lastLocal=null;
   return Store.save(db);
+}
+// Teller-Baukasten: kcal je 100 g aus BLS 4.0, Gramm fuer wenig/normal/viel angenommen
+const TELLER = [
+  ['Beilage', [['Reis',117],['Nudeln',146],['Kartoffeln',76],['Pommes',239],['Brot',272,[50,100,150]]], [150,225,300]],
+  ['Dazu', [['Hähnchen',145],['Rind',180],['Schwein',169],['Fisch',122],['Lachs',208],['Tofu',157],['Ei',151],['Seitan',199],['Halloumi',307],['Falafel',193]], [80,130,180]],
+  ['Soße', [['Tomate',107],['Bolognese',182],['Sahne hell',158],['Bratensoße',76],['Kokos-Curry',191],['Joghurt',128,[30,60,90]],['Ketchup',98,[20,40,60]],['Mayo',750,[15,30,50]]], [60,120,180]],
+  ['Gemüse', [['Gemüse',59]], [80,150,250]],
+  ['Extra Fett (ölig, frittiert)', [['Öl',900]], [5,10,20]]
+];
+function showTeller(){
+  showPane('free');
+  const ff=foodOv.querySelector('.freeform');
+  const wahl=TELLER.map(()=>new Map());   // je Zeile: Zutat -> Menge (0 wenig, 1 normal, 2 viel)
+  const teile=()=>TELLER.flatMap(([,liste,gramm],r)=>[...wahl[r]].map(([i,m])=>{ const [n,kc,eigen]=liste[i]; return {n, kc:kc*(eigen||gramm)[m]/100}; }));
+  const summe=()=>Math.round(teile().reduce((a,t)=>a+t.kc,0)/10)*10;
+  const chip=(r,i,m,text,an)=>`<button class="chip${an?' on':''}" data-r="${r}" data-i="${i}" data-m="${m}" aria-pressed="${an}">${text}</button>`;
+  function zeichne(){
+    ff.innerHTML=`<button class="link freeback">${ic('links')}zurück</button>
+      <div class="teller"><p class="f" style="margin-top:8px"><b>Stell dir deinen Teller zusammen</b></p>${TELLER.map(([titel,liste],r)=>`
+        <label class="f" style="margin-top:10px">${titel}</label>
+        <div class="pickchips" role="group" aria-label="${titel}">${liste.map(([n],i)=>chip(r,i,'',n,wahl[r].has(i))).join('')}</div>${[...wahl[r]].map(([i,m])=>`
+        <div class="pickchips" role="group" aria-label="Menge ${liste[i][0]}" style="align-items:center"><span class="f" style="min-width:86px;margin:0">${liste[i][0]}</span>${['wenig','normal','viel'].map((t,k)=>chip(r,i,k,t,m===k)).join('')}</div>`).join('')}`).join('')}
+        <p class="ff-calc" role="status"><b>${nf(summe(),0)} kcal</b> geschätzt</p>
+        <p class="hint">Grob geschätzt, die Portionsgewichte sind angenommen. Werte: Max Rubner-Institut (2025), Bundeslebensmittelschlüssel 4.0, CC BY 4.0.</p>
+      </div>
+      <div style="margin-top:16px">${eintragKnoepfe('ff-add')}</div>`;
+    ff.querySelector('.freeback').onclick=showList;
+    ff.querySelectorAll('.teller .chip').forEach(c=>c.onclick=()=>{
+      const w=wahl[+c.dataset.r], i=+c.dataset.i;
+      if(c.dataset.m!=='') w.set(i, +c.dataset.m); else if(w.has(i)) w.delete(i); else w.set(i, 1);
+      zeichne();
+    });
+    const nimm=()=>{
+      const t=teile();
+      if(!t.length){ toast('Tippe erst an, was auf dem Teller liegt'); return false; }
+      const name=t.map(x=>x.n).join(', ')+' (geschätzt)';
+      addToCart({pname:name, text:name, kc:summe(), pr:null});
+      return true;
+    };
+    ff.querySelector('.ff-add').onclick=()=>{ if(nimm()){ showList(); toast('In der Auswahl'); } };
+    ff.querySelector('.direkt').onclick=()=>{ if(nimm()) commitCart(); };
+  }
+  zeichne();
 }
 // vor: schon bekannte Angaben zum Barcode, zum Ergaenzen oder Korrigieren
 function showFree(barcode, vor={}){
@@ -3614,11 +3686,14 @@ foodOv.addEventListener('click', e=>{ if(e.target===foodOv) closeFood(); });
 foodOv.querySelector('.cartgo').onclick=commitCart;
 foodOv.querySelector('.freebtn').onclick=()=>showFree();   // nicht direkt: das Klick-Ereignis waere sonst der Barcode
 foodOv.querySelector('.scanbtn').onclick=openScan;
+foodOv.querySelector('.tellerbtn').onclick=showTeller;
+foodOv.querySelector('.prodq').addEventListener('input', e=>{ foodOv.querySelector('.tellertext').textContent = e.target.value.trim() ? 'Nicht gefunden, was du suchst?' : 'Auswärts gegessen?'; });
 { const _amt=$('#addMealType'); if(_amt) _amt.onclick=async()=>{ const nm=await askText('Name der neuen Mahlzeit', '', 'z. B. Pre-Workout'); if(!nm||!nm.trim()) return; const name=nm.trim(); if(!db.mealTypes.includes(name)) db.mealTypes.push(name); await Store.save(db); renderMeals(); }; }
 function openFood(){
   cartId=cartKey(curMeal||'Mahlzeit'); foodCart=foodCarts[cartId]||[];
   invalidateFoodIdx(); lastLocal=null; curQuery='';
   foodOv.querySelector('.prodq').value='';
+  foodOv.querySelector('.tellertext').textContent='Auswärts gegessen?';
   const tt=foodOv.querySelector('#foodTitle'); if(tt) tt.textContent=(curMeal||'Mahlzeit')+' · hinzufügen';
   showList();
   renderCart();
@@ -6075,6 +6150,32 @@ const designSheet = baueSheet('designOv','dsH',
   '<h2 class="term-h" id="dsH">Wähle dein Design</h2><p class="intro-p">Ändern kannst du es jederzeit in den Einstellungen unter Darstellung.</p><div class="designwahl"></div><button class="ds-ok">Übernehmen</button>');
 designSheet.ov.querySelector('.ds-ok').onclick = ()=>designSheet.ov.click();
 designSheet.ov.addEventListener('click', e=>{ if(e.target===designSheet.ov) setAussehen({}); });
+// iCloud-Link zum fertigen Kurzbefehl. Nur ein iPhone, iPad oder Mac kann ihn erzeugen; leer = Schritt ausgeblendet.
+const HEALTH_LINK='';
+const healthSheet = baueSheet('healthOv','hlH',
+  '<h2 class="term-h" id="hlH">Schritte aus Apple Health</h2><p class="intro-p">Der Kurzbefehl „Logbuch Schritte“ kopiert deine letzten 7 Tage. Hier fügst du sie ein.</p><ol>'
+  + (HEALTH_LINK ? '<li><p>Nur beim ersten Mal:</p><a class="hl-neu" target="_blank" rel="noopener" href="'+HEALTH_LINK+'">Kurzbefehl anlegen</a></li>' : '')
+  + '<li><p>Kurzbefehl starten, dann hierher zurückkommen:</p><a class="hl-start" href="shortcuts://run-shortcut?name=Logbuch%20Schritte">Schritte kopieren</a></li>'
+  + '<li><p>Beim gleichen Tag bleibt der höhere Wert.</p><button class="hl-ein">Schritte einfügen</button><textarea class="hl-text" rows="3" aria-label="Kopierte Schritte" placeholder="Lange tippen und einsetzen" style="display:none"></textarea></li></ol>');
+async function uebernimmSchritte(text){
+  const {doppelt, tage}=leseSchritte(text), liste=Object.entries(tage);
+  if(doppelt){ toast('Mehrere Werte pro Tag. Bitte im Kurzbefehl nach Tag gruppieren.', true); return; }
+  if(!liste.length){ toast('Keine Schritte gefunden. Erst den Kurzbefehl starten.', true); return; }
+  // Der aelteste Tag kann angeschnitten sein, darum nie verkleinern
+  const neu=liste.filter(([d,n])=>!(dayEntry(d)?.steps>=n));
+  for(const [d,n] of neu) dayEntry(d,true).steps=n;
+  if(neu.length && await Store.save(db)===false) return;
+  healthSheet.zu(); renderAll();
+  toast(neu.length ? 'Schritte für '+anzahl(neu.length,'Tag','Tage')+' übernommen' : 'Schritte sind schon aktuell');
+}
+$('#healthAuf').onclick = ()=>{ const t=healthSheet.ov.querySelector('.hl-text'); t.value=''; t.style.display='none'; healthSheet.auf(); };
+healthSheet.ov.querySelector('.hl-ein').onclick = async()=>{
+  let text;
+  try{ text=await navigator.clipboard.readText(); }
+  catch(e){ const t=healthSheet.ov.querySelector('.hl-text'); t.style.display=''; t.focus(); return; }   // nicht erlaubt: von Hand einsetzen
+  uebernimmSchritte(text);
+};
+healthSheet.ov.querySelector('.hl-text').addEventListener('input', e=>{ if(e.target.value.trim()) uebernimmSchritte(e.target.value); });
 const abschluss = baueSheet('abschlussOv','abH',
   '<h2 class="term-h" id="abH">Training geschafft</h2><p class="ab-t"></p><div class="stats"></div><p class="ab-v"></p><ul class="ab-l"></ul><p class="ab-e hint">e1RM ist dein geschätztes Höchstgewicht für eine einzige Wiederholung.</p><p class="ab-n"></p><button class="ab-ok" style="width:100%">Fertig</button>');
 abschluss.ov.querySelector('.ab-ok').onclick = abschluss.zu;
