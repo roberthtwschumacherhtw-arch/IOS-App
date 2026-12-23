@@ -502,7 +502,7 @@ async function run(){
     q('#mealList [data-add]').click(); await suche('Testkeks OR special!'); const out={url:urls[0], namen:qa('.prod').map(b=>b.textContent)};
     antwort=u=>u.includes('search.openfoodfacts') ? new Response('',{status:503}) : new Response(JSON.stringify({products:[{code:'9',product_name:'Ersatzfund',brands:'Marke, Zwei',nutriments:n(99)}]}));
     await suche('ersatzfund'); out.ersatz=q('.prodlist').textContent;
-    antwort=()=>new Response('',{status:503}); await suche('ausfall'); out.ausfall=q('.prodlist').textContent; out.frei=!!q('.freebtn').offsetParent;
+    antwort=()=>new Response('',{status:503}); await suche('ausfall'); out.ausfall=q('.prodlist').textContent; out.frei=!!q('.suchmehr [data-zu=freebtn]').offsetParent;
     return out;`);
   check('18 Suche fragt die neue Adresse, Sonderzeichen sind entschärft', /^https:\/\/search\.openfoodfacts\.org\/search\?q=testkeks%20OR%20or%20OR%20special&/.test(r?.url), r);
   check('18 Deutsche Produkte zuerst, Marke lesbar, kJ umgerechnet, Unpassendes weg', r?.namen?.length===3 && /K Classic/.test(r.namen.slice(0,2).join()) && /spécial/.test(r.namen[2]) && /239 kcal/.test(r.namen.join()), r);
@@ -586,6 +586,20 @@ async function run(){
     return o;`);
   check('25 Anleitung im Training zeigt zwei Bilder und schließt wieder', r?.auf==='flex' && r.bilder===2 && r.titel===r.ex && r.zu==='none', r);
   check('25 Im Katalog hat jede mitgelieferte Übung eine Anleitung', r?.zahl>50 && r.ohne.length===0, r);
+
+  // 26) Treffendstes oben, Platz fuer Treffer beim Tippen
+  await load({ workouts:[], body:[] });
+  r = await step(`window.fetch=async()=>new Response(JSON.stringify({hits:[
+      {code:'1',product_name:'Knusprige Kekse mit Herz aus Nutella',lang:'de',brands:['xx:x'],nutriments:{'energy-kcal_100g':500}},
+      {code:'2',product_name:'Nutella',lang:'fr',brands:['xx:ferrero'],nutriments:{'energy-kcal_100g':539}},
+      {code:'3',product_name:'nutella',lang:'de',nutriments:{'energy-kcal_100g':539}}]}));
+    q('#mealList [data-add]').click(); await sl(60); const f=q('.prodq'), tippe=async t=>{ f.value=t; f.dispatchEvent(new Event('input',{bubbles:true})); };
+    await tippe('nutella'); await sl(900); const namen=qa('.prodlist .prod .li-t').map(e=>e.textContent), zu=s=>getComputedStyle(q(s)).display==='none';
+    const o={namen, platz:zu('#foodOv .foodtitle') && zu('#foodOv .foodacts') && zu('#foodOv .tellerbox')};
+    await tippe('nutell'); o.bleibt=qa('.prodlist .prod').length;
+    q('.suchmehr [data-zu=freebtn]').click(); await sl(30); o.frei=!!q('.ff-kc') && !q('#foodOv').classList.contains('sucht'); q('.freeback').click(); await tippe(''); o.zurueck=!zu('#foodOv .foodacts'); return o;`);
+  check('26 Genauer Name steht oben, Doppelte nur einmal', r?.namen?.[0]?.toLowerCase()==='nutella' && r.namen.length===2, r);
+  check('26 Beim Suchen Platz für Treffer, andere Wege bleiben erreichbar', r?.platz && r.bleibt===2 && r.frei && r.zurueck, r);
 
   // 17) Eine Suche: eigene Treffer sofort, Datenbank nach einer Tipp-Pause
   await load({ workouts:[], body:[] });

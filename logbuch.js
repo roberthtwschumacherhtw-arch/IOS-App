@@ -703,6 +703,13 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
 .stat:has(.hilfe){position:relative}
 .atex .hilfe.anl{display:inline-flex;vertical-align:middle;margin-left:10px}
 .exsub .li-d{display:flex;align-items:center;gap:14px}
+#foodOv.sucht .foodtitle,#foodOv.sucht .foodacts,#foodOv.sucht .tellerbox{display:none!important}
+#foodOv.sucht .picksheet{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:4px}
+#foodOv.sucht .prod{min-height:0;padding-top:7px;padding-bottom:7px}
+#foodOv.sucht .prod .li-t,#foodOv.sucht .prod .li-s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#foodOv.sucht .foodclose{min-height:34px;margin:0;padding:4px}
+.suchmehr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 0}
+.suchmehr span{width:100%;color:var(--ink-60);font-size:14px}
 .anl-b{display:flex;gap:10px;margin-top:12px}
 .anl-b figure{flex:1;margin:0;background:var(--field);border-radius:var(--ri);color:var(--ink);text-align:center;font-size:13px;padding:6px}
 .anl-b svg{width:100%;height:auto;display:block}
@@ -3488,6 +3495,7 @@ function showPane(name){
   // Inhalt der verlassenen Ansicht wegwerfen, damit nichts Altes durchblitzt
   if(name!=='free'){ const ff=foodOv.querySelector('.freeform'); if(ff) ff.innerHTML=''; }
   if(name!=='detail'){ const dt=foodOv.querySelector('.proddetail'); if(dt) dt.innerHTML=''; }
+  sucheAnsicht();
 }
 function showList(){
   showPane('list');
@@ -3709,7 +3717,7 @@ foodOv.querySelector('.prodq').addEventListener('input', e=>{ foodOv.querySelect
 function openFood(){
   cartId=cartKey(curMeal||'Mahlzeit'); foodCart=foodCarts[cartId]||[];
   invalidateFoodIdx(); lastLocal=null; curQuery='';
-  foodOv.querySelector('.prodq').value='';
+  foodOv.querySelector('.prodq').value=''; onlineAlt=[]; foodOv.classList.remove('sucht');
   foodOv.querySelector('.tellertext').textContent='Auswärts gegessen?';
   const tt=foodOv.querySelector('#foodTitle'); if(tt) tt.textContent=(curMeal||'Mahlzeit')+' · hinzufügen';
   showList();
@@ -3719,7 +3727,7 @@ function openFood(){
 }
 let searchAbort=null, curQuery='', lastLocal=null;
 function prodRow(p, i){
-  const sub=(p.brand?esc(p.brand)+' · ':'')+nf(p.kc100,0)+' kcal · '+nf(p.pr100||0,1)+' g P / 100 g'+(p.qty?' · '+esc(p.qty):'');
+  const sub=nf(p.kc100,0)+' kcal · '+nf(p.pr100||0,1)+' g P / 100 g'+(p.brand?' · '+esc(p.brand):'')+(p.qty?' · '+esc(p.qty):'');
   return `<button class="pickitem prod" data-i="${i}"><div class="li-t">${esc(p.name)}</div><div class="li-s">${sub}</div></button>`;
 }
 // Rendert mehrere Ergebnisgruppen (eigene Historie, Grundnahrungsmittel, Datenbank)
@@ -3735,6 +3743,8 @@ function renderGroups(groups, list, foot, leer){
   if(!html && (leer || !foot)) html='<div class="emptybox"><div class="eb-t">Nichts gefunden</div><div class="eb-s">'+(leer||'Probier einen anderen Begriff, scann den Barcode oder trag es frei ein.')+'</div></div>';
   // Fussnote unter den Treffern (Suchstatus), bewusst kein Leerzustand
   if(foot) html+='<div class="empty searchfoot">'+foot+'</div>';
+  if(foodOv.querySelector('.prodq').value.trim()) html+='<div class="suchmehr"><span>Nicht dabei?</span>'
+    + [['freebtn','Frei eintragen'],['tellerbtn','Teller zusammenstellen'],['scanbtn','Barcode']].map(([k,t])=>'<button class="ghost tiny" data-zu="'+k+'">'+t+'</button>').join('')+'</div>';
   list.innerHTML=html;
   list.querySelectorAll('.prod').forEach(b=>b.onclick=()=>showProdDetail(flat[+b.dataset.i]));
 }
@@ -3743,43 +3753,64 @@ function localGroups(q){
   return [{items:lastLocal.mine},{items:lastLocal.base}];     // eine Liste, ohne Ueberschriften
 }
 let sucheUhr=null;
+// Alle Quellen in einer Rangfolge: was am besten zum Suchtext passt, steht oben.
+// Eigene Produkte bekommen nur einen kleinen Vorsprung, ein genauer Name gewinnt immer.
+function mische(q, online){
+  const g=localGroups(q), mine=g[0].items, base=g[1].items;
+  const kand=[...mine.map(p=>[p,12]), ...base.map(p=>[p,p._prio?10:0]),
+    ...online.map(p=>[p,(p.brand?0:12)+(p.serving>0?2:0)+(p.lang==='de'?15:0)])];
+  const da=new Set();
+  return kand.map(([p,plus],i)=>{ const s=scoreName(p.name, p.brand, p._alias||'', q); return {p, s:s ? s+plus : -i}; })
+    .sort((a,b)=>b.s-a.s).map(x=>x.p)
+    .filter(p=>{ const k=fold(p.name)+'|'+Math.round(p.kc100); return !da.has(k) && !!da.add(k); });   // gleicher Name, gleiche kcal: einmal reicht
+}
+let onlineAlt=[];     // letzte Datenbank-Treffer: passende davon bleiben beim Weitertippen stehen
+function zeigeTreffer(q, online, foot){ renderGroups([{items:mische(q, online)}], foodOv.querySelector('.prodlist'), foot); }
+function sucheAnsicht(){
+  const an=!!foodOv.querySelector('.prodq').value.trim() && foodOv.querySelector('.foodhead').style.display!=='none';
+  foodOv.classList.toggle('sucht', an);
+}
 async function runSearch(q){
   clearTimeout(sucheUhr);
   const list=foodOv.querySelector('.prodlist');
   if(searchAbort) searchAbort.abort();
   searchAbort=new AbortController();
   curQuery=q;
-  const gs=localGroups(q);
-  renderGroups(gs, list, 'Suche läuft …');
+  const gs=localGroups(q), alt=onlineAlt.filter(p=>scoreName(p.name, p.brand, '', q)>0);
+  zeigeTreffer(q, alt, 'Suche läuft …');
   try{
     const res=await offSearch(q, searchAbort.signal);
     if(curQuery!==q) return; // veraltet
     const known=gs[0].items.concat(gs[1].items);
-    const ranked=rankOff(res, q, known);
-    renderGroups(gs.concat([{items:ranked}]), list, '');
+    onlineAlt=rankOff(res, q, known);
+    zeigeTreffer(q, onlineAlt, '');
   }catch(e){
     if(e.name==='AbortError' || curQuery!==q) return;
-    renderGroups(gs, list, (e.status===429 ? 'Zu viele Anfragen an die Datenbank — bitte kurz warten.'
+    zeigeTreffer(q, alt, (e.status===429 ? 'Zu viele Anfragen an die Datenbank — bitte kurz warten.'
       : e.status ? 'Die Datenbank antwortet gerade nicht richtig ('+e.status+').'
-      : 'Keine Verbindung zur Datenbank.')+' Du kannst das Produkt oben frei eintragen.'+onlineBtn('Nochmal versuchen'));
+      : 'Keine Verbindung zur Datenbank.')+' Du kannst das Produkt unten frei eintragen.'+onlineBtn('Nochmal versuchen'));
   }
 }
 function onlineBtn(text){ return '<button class="ghost tiny onlinego" style="width:100%;margin-top:8px">'+text+'</button>'; }
-foodOv.querySelector('.prodlist').addEventListener('click', e=>{ if(e.target.closest('.onlinego')) searchNow(); });
+foodOv.querySelector('.prodlist').addEventListener('click', e=>{
+  if(e.target.closest('.onlinego')) searchNow();
+  const zu=e.target.closest('[data-zu]'); if(zu) foodOv.querySelector('.'+zu.dataset.zu).click();
+});
 function searchNow(){ const q=foodOv.querySelector('.prodq').value.trim(); if(q.length>=2) runSearch(q); }
 function onQueryInput(){
   const q=foodOv.querySelector('.prodq').value.trim();
   if(searchAbort) searchAbort.abort();
   clearTimeout(sucheUhr);
   const list=foodOv.querySelector('.prodlist');
+  sucheAnsicht();
   if(q.length<2){ curQuery=''; showFavs(); return; }
   // Eigene Treffer sofort. Open Food Facts erst nach einer Tipp-Pause: die Datenbank
   // sperrt Apps, die bei jedem Buchstaben anfragen.
   curQuery=q;
-  const gs=localGroups(q);
-  if(q.length<3){ renderGroups(gs, list, ''); return; }
-  renderGroups(gs, list, 'Suche läuft …');
-  sucheUhr=setTimeout(()=>{ if(foodOv.style.display!=='none' && foodOv.querySelector('.prodq').value.trim()===q) runSearch(q); }, 700);
+  const alt=onlineAlt.filter(p=>scoreName(p.name, p.brand, '', q)>0);
+  if(q.length<3){ zeigeTreffer(q, [], ''); return; }
+  zeigeTreffer(q, alt, 'Suche läuft …');
+  sucheUhr=setTimeout(()=>{ if(foodOv.style.display!=='none' && foodOv.querySelector('.prodq').value.trim()===q) runSearch(q); }, 500);
 }
 foodOv.querySelector('.prodq').addEventListener('input', onQueryInput);
 // iOS meldet die neue Viewport-Hoehe teils erst nach der Tastatur-Animation
