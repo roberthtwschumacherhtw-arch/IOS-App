@@ -1212,6 +1212,7 @@ button.planneu{width:100%;margin:0;background:var(--card)}
 .atmenu .link.warn{color:var(--signal)}
 .atdatum{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 6px 12px;font-weight:600;flex:none}
 .atdatum input{width:auto;min-width:0;min-height:44px;padding:0 14px;border:0;border-radius:99px;background:var(--card)}
+.atmerk{width:100%;box-sizing:border-box;margin-top:10px;min-height:var(--tap);font-size:16px}
 .atnotiz{margin-top:6px;padding:0 6px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 .atfertig{padding:12px 6px 4px;margin:0}
 .atnow-l{display:flex;align-items:center;justify-content:space-between;margin-top:-6px}
@@ -4190,7 +4191,7 @@ function renderAT(){
 
   trainOv.querySelector('.atbody').innerHTML =
       '<div class="atref">'+esc(refText)+'</div>'
-    + (hinweis ? '<div class="atnotiz"><b>Hinweis:</b> '+esc(hinweis)+'</div>' : '')
+    + '<input class="atmerk" type="text" autocomplete="off" aria-label="Notiz zur Übung, bleibt fürs nächste Mal" placeholder="Notiz zur Übung (bleibt fürs nächste Mal)" value="'+esc(hinweis)+'">'
     + (notiz ? '<div class="atnotiz"><b>Notiz:</b> '+esc(notiz)+'</div>' : '')
     + (!edit && l && l.note ? '<div class="atnotiz"><b>Letztes Mal notiert:</b> '+esc(l.note)+'</div>' : '')
     + (!edit && !l && neuling() ? '<div class="anfang">Nimm ein Gewicht, mit dem du 8 bis 12 saubere Wiederholungen schaffst.</div>' : '')
@@ -4227,6 +4228,11 @@ function renderAT(){
     if(!n){ toast('Kein offener Arbeitssatz'); return; }
     markUnsaved(); renderAT();
     toast('Übernommen für '+n+(n===1?' Arbeitssatz':' Arbeitssätze'));
+  };
+  q('.atmerk').oninput = async e=>{
+    const t=e.target.value;
+    if(t.trim()) db.exNotes[ex]=t; else delete db.exNotes[ex];
+    await Store.save(db);
   };
   if(akt){
     q('.at-weg').onclick = ()=>{ akt.remove(); markUnsaved(); renderAT(); };
@@ -6107,19 +6113,33 @@ function baueSheet(id, titelId, html){
 function fensterAusstatten(){
   // Nach unten ziehen schliesst ein Fenster, wie ein Tipp daneben. Sonst bewegt ein Wischen
   // nur, was im Fenster scrollen kann, nie die Seite dahinter.
-  let z=null;
-  const ende = schliessen => {
+  let z=null, fertig=null;     // laufende Geste, noch laufendes Einrasten
+  const ende = loslassen => {
     if(!z) return;
-    const {ov, sheet, dy}=z; z=null;
-    sheet.style.transform='';
-    if(schliessen && dy>110) ov.click();
+    const {ov, sheet, dy, spur}=z; z=null;
+    if(!dy){ sheet.style.transform=''; return; }
+    const jetzt=performance.now(), p=spur.filter(q=>jetzt-q.t<100), a=p[0], b=p[p.length-1];
+    const tempo = p.length>1 && b.t>a.t ? (b.y-a.y)/(b.t-a.t) : 0;    // Pixel je Millisekunde
+    const zu = loslassen && (tempo>.3 ? dy>12 : tempo>-.3 && dy>110);
+    const ziel = zu ? sheet.offsetHeight : 0;
+    const dauer = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : Math.max(200, Math.min(380, Math.abs(ziel-dy)/Math.max(Math.abs(tempo),.8)*1.7));
+    const art = {duration:dauer, easing:'cubic-bezier(.2,.75,.25,1)'};
+    sheet.style.transform='translateY('+ziel+'px)';
+    const lauf=[sheet.animate([{transform:'translateY('+dy+'px)'},{transform:'translateY('+ziel+'px)'}], art)];
+    if(zu) lauf.push(ov.animate([{backgroundColor:'transparent'}], {...art, fill:'forwards'}));
+    fertig = ()=>{
+      fertig=null; lauf[0].onfinish=null;
+      if(zu) ov.click();
+      lauf.forEach(l=>l.cancel()); sheet.style.transform='';
+    };
+    lauf[0].onfinish=fertig;
   };
   root.addEventListener('touchstart', e=>{
-    ende(false);
+    ende(false); if(fertig) fertig();
     const pfad=e.composedPath(), ov=pfad.find(x=>x.classList && x.classList.contains('pickov'));
     if(!ov || e.touches.length>1 || pfad[0].matches('input,textarea,select')) return;
     const scroller=pfad.slice(0, pfad.indexOf(ov)).filter(x=>x.scrollHeight>x.clientHeight+1 && /auto|scroll/.test(getComputedStyle(x).overflowY));
-    z={ov, sheet:ov.firstElementChild, x0:e.touches[0].clientX, y0:e.touches[0].clientY, dy:0, zieht:null, scroller};
+    z={ov, sheet:ov.firstElementChild, x0:e.touches[0].clientX, y0:e.touches[0].clientY, dy:0, zieht:null, scroller, spur:[]};
   }, {passive:true});
   root.addEventListener('touchmove', e=>{
     if(!z) return;
@@ -6130,7 +6150,7 @@ function fensterAusstatten(){
       z.zieht = dy>0 && z.scroller.every(x=>x.scrollTop<=0);
     }
     if((z.zieht || !z.scroller.length) && e.cancelable) e.preventDefault();
-    if(z.zieht){ z.dy=Math.max(0,dy); z.sheet.style.transform='translateY('+z.dy+'px)'; }
+    if(z.zieht){ z.dy=Math.max(0,dy-8); z.spur.push({t:performance.now(), y:e.touches[0].clientY}); z.sheet.style.transform='translateY('+z.dy+'px)'; }
   }, {passive:false});
   root.addEventListener('touchend', ()=>ende(true));
   root.addEventListener('touchcancel', ()=>ende(false));
@@ -6220,7 +6240,7 @@ abschluss.ov.querySelector('.ab-ok').onclick = abschluss.zu;
 const notizSheet = baueSheet('notizOv','nzH',
   '<h2 class="term-h nz-h" id="nzH"></h2>'
   + '<label class="f" for="nzNotiz">Notiz zu dieser Einheit</label><input id="nzNotiz" type="text" autocomplete="off" placeholder="z. B. Schulter zwickt">'
-  + '<label class="f" for="nzHinweis" style="margin-top:14px">Fester Hinweis, jedes Mal sichtbar</label><input id="nzHinweis" type="text" autocomplete="off" placeholder="z. B. Kabelhöhe 4">'
+  + '<label class="f" for="nzHinweis" style="margin-top:14px">Notiz zur Übung, jedes Mal sichtbar</label><input id="nzHinweis" type="text" autocomplete="off" placeholder="z. B. Kabelhöhe 4">'
   + '<div class="row" style="margin-top:16px"><button class="ghost nz-ab">Abbrechen</button><button class="nz-ok">Speichern</button></div>');
 notizSheet.ov.querySelector('.nz-ab').onclick = notizSheet.zu;
 const zielSheet = baueSheet('zielOv','zlH',

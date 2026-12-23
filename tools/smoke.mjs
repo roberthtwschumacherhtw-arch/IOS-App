@@ -553,9 +553,9 @@ async function run(){
     const wisch=(el,von,bis)=>{ const t=y=>[new Touch({identifier:1,target:el,clientX:100,clientY:y})], ev=(n,y,l)=>el.dispatchEvent(new TouchEvent(n,{touches:l?[]:t(y),changedTouches:t(y),bubbles:true,composed:true,cancelable:true}));
       ev('touchstart',von); ev('touchmove',bis); ev('touchend',bis,true); };
     wisch(q('.teller'),100,300); o.gescrollt=ov.style.display;
-    ff.scrollTop=0; wisch(q('.teller'),100,150); o.kurz=ov.style.display; wisch(q('.teller'),100,300); o.zu=ov.style.display; return o;`);
+    ff.scrollTop=0; wisch(q('.teller'),100,150); await sl(500); o.kurz=ov.style.display; wisch(q('.teller'),100,300); o.gleich=ov.style.display; await sl(500); o.zu=ov.style.display; return o;`);
   check('22 Teller scrollt im Fenster und behält die Stelle beim Antippen', r?.scrollt && r.art==='auto' && r.bleibt===200, r);
-  check('22 Nach unten ziehen schließt nur, wenn oben und weit genug', r?.gescrollt==='flex' && r.kurz==='flex' && r.zu==='none', r);
+  check('22 Nach unten ziehen schließt nur, wenn oben und weit genug', r?.gescrollt==='flex' && r.kurz==='flex' && r.gleich==='flex' && r.zu==='none', r);
 
   // 23) Trainingsvorlagen: waehlbar, 2 Saetze, je grosser Gruppe hoechstens 8 am Tag
   r = await step(`const o={namen:[], fehler:[]};
@@ -568,6 +568,14 @@ async function run(){
     return o;`);
   check('23 Vier Vorlagen wählbar mit 2, 3, 5 und 5 Tagen', r?.wahl===4 && r.namen.join()==='2,3,5,5', r);
   check('23 Jede Übung 2 Sätze, große Gruppen höchstens 8 pro Tag', r?.fehler.length===0, r);
+
+  // 24) Notiz zur Uebung bleibt und ist beim naechsten Mal wieder da
+  r = await step(`q('#addVorlage').click(); await sl(30); qa('[data-choice]')[0].click(); await sl(80);
+    q('.js-start').click(); await sl(50); q('#startList [data-day]').click(); await sl(150);
+    const f=q('.atmerk'), o={da:!!f}; f.value='Sitz auf 4'; f.dispatchEvent(new Event('input',{bubbles:true})); await sl(30);
+    o.gespeichert=Object.values(dbNow().exNotes); q('.atclose').click(); q('#trainOv .atcancel').click(); await sl(50); q('#jaOk, .jaok')?.click(); await sl(100);
+    q('.js-start').click(); await sl(50); q('#startList [data-day]').click(); await sl(150); o.wieder=q('.atmerk')?.value; return o;`);
+  check('24 Notiz zur Übung wird gespeichert und wieder angezeigt', r?.da && r.gespeichert.includes('Sitz auf 4') && r.wieder==='Sitz auf 4', r);
 
   // 17) Online-Suche nur auf Wunsch
   await load({ workouts:[], body:[] });
