@@ -28,6 +28,10 @@ Gerät. Nur Suchbegriffe und Barcodes gehen an Open Food Facts.
 Nutzen, Aufwand und Risiko sind Einschätzungen, keine Messwerte. Risiko meint,
 was beim Umsetzen schiefgehen kann oder noch unklar ist.
 
+Am 25.12.2026 gebaut und veröffentlicht: Punkte 5 und 6, Punkt 2 ohne den entfernten CSV-Import
+(Prüfung auf echtem iPhone offen), Ausdauer aus Punkt 15, Kreatin, Schlaf und Tagesform.
+Entfernt: CSV- und Excel-Import, Umfänge, Schritte (damit ist Punkt 12 hinfällig). Alte Werte bleiben gespeichert.
+
 ---
 
 ## Jetzt

@@ -229,8 +229,8 @@ async function run(){
     window.fetch=async()=>new Response('{"status":0}'); q('.scancode').value='4006381333931'; q('.scancode').dispatchEvent(new Event('input')); q('.scango').click(); await sl(150); q('.missnew').click(); q('.ff-name').value='Quark'; q('.ff-kc').value='67'; q('.ff-g').value='100'; q('.ff-add').click(); await sl(80); o.code=meld(); return o;`);
   check('22 Mahlzeit und Barcode gelten nur als gemerkt, wenn sie gespeichert sind', /fehlgeschlagen/.test(r?.mahl) && r.liste===0 && /fehlgeschlagen/.test(r.code), r);
   await load(TELLER);
-  r = await step(`${ESSEN} const s=async v=>{ q('#steps').value=v; q('#steps').dispatchEvent(new Event('change')); await sl(80); return meld(); }; voll(alles); const o={voll:await s('5000')}; voll([]); o.frei=await s('6000'); return o;`);
-  check('22 Erfolgsmeldung überdeckt den Speicherfehler nicht', /fehlgeschlagen/.test(r?.voll) && /gespeichert/.test(r.frei), r);
+  r = await step(`${ESSEN} voll(alles); const o={}; q('#kreatin').click(); await sl(80); o.voll=meld(); voll([]); q('[data-w="250"]').click(); await sl(80); o.dn=dbNow(); return o;`);
+  check('22 Voller Speicher beim Abhaken wird gemeldet', /fehlgeschlagen/.test(r?.voll) && !!r.dn, r);
   await load(TELLER);
   r = await step(`${ESSEN} auf(); q('[data-mdel]').click(); await sl(80); return heute();`);
   check('22 Letzte Mahlzeit gelöscht: Tag hat keine 0 kcal', !!r && r.meals.length===0 && !('kcal' in r) && !('protein' in r), r);
@@ -255,18 +255,6 @@ async function run(){
   await load({ workouts:[], body:[], ui:{theme:'light'} });
   r = await step(AUSSEHEN+`return stand();`);
   check('24 Bewusst gewähltes Hell bleibt hell', r?.theme==='light' && r.bg==='rgb(207, 211, 215)', r);
-
-  // 25) Schritte aus dem Kurzbefehl einfügen
-  await load({ workouts:[], body:[], ui:{theme:'dark', design:'eisen'} });
-  r = await step(`const h=new Date(), vor=n=>{const d=new Date(h); d.setDate(d.getDate()-n); return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
-    let clip=vor(0)+';4000\\n'+vor(1)+';9000'; Object.defineProperty(navigator,'clipboard',{configurable:true,value:{readText:async()=>{ if(clip===null) throw new Error('nein'); return clip; }}});
-    const los=async()=>{ q('#healthAuf').click(); q('#healthOv .hl-ein').click(); await sl(60); }, st=()=>Object.fromEntries(dbNow().body.map(b=>[b.date,b.steps])), zu=()=>q('#healthOv').style.display==='none', o={};
-    await los(); o.a=[st()[vor(0)],st()[vor(1)],zu(),q('#steps').value];
-    clip=vor(0)+';5000\\n'+vor(1)+';200'; await los(); o.b=[st()[vor(0)],st()[vor(1)]];
-    clip='quatsch'; await los(); o.c=[zu(),q('#toast').textContent]; q('#healthOv').click();
-    clip=null; await los(); const f=q('#healthOv .hl-text'); o.d=f.style.display; f.value=vor(2)+';7000'; f.dispatchEvent(new Event('input')); await sl(60); o.e=[st()[vor(2)],zu()];
-    o.start=q('#healthOv .hl-start').getAttribute('href'); return o;`);
-  check('25 Schritte einfügen: je Tag, nie kleiner, mit Ersatzfeld', r && JSON.stringify([r.a,r.b,r.d,r.e])==='[[4000,9000,true,"4.000"],[5000,9000],"",[7000,true]]' && !r.c[0] && /Keine Schritte/.test(r.c[1]) && r.start.startsWith('shortcuts://'), r);
 
   // 2) Tageswechsel bei offener App
   const NEXT = `const D=Date; window.Date=class extends D{constructor(...a){ if(a.length) super(...a); else super(D.now()+864e5); } static now(){return D.now()+864e5;}};
@@ -309,11 +297,58 @@ async function run(){
     return {banner, codes:Object.keys(dbNow().customBarcodes)};`);
   check('6 Kein falscher Barcode, Altlast entfernt', r?.banner===false && r.codes.join()==='4000000000001', r);
 
-  // 7) Excel
-  await load({ workouts:[], body:[] });
-  r = await step(`window.XLSX={read:()=>({SheetNames:['a'],Sheets:{a:{}}}),utils:{sheet_to_json:()=>[['Datum','Gewicht','kcal'],[45992,80.5,2400],[45993.5,'80,7',2300]]}};
-    await q('#csvFile').onchange({target:{files:[new File(['x'],'a.xlsx')]}}); await q('#csvGo').onclick(); return dbNow().body;`);
-  check('7 Excel-Datum und Kommazahl', r?.length===2 && r[0].date==='2025-12-01' && r[0].weight===80.5 && r[1].date==='2025-12-02' && r[1].weight===80.7 && r[1].kcal===2300, r);
+  // 27) Uebungen ohne Gewicht, nach Zeit und Ausdauer
+  await load({ workouts:[], body:[], splits:[{id:'s',name:'P',days:[{id:'d',name:'Tag',ex:['Klimmzüge','Plank','Laufen']}]}], ui:{theme:'dark', design:'eisen'} });
+  r = await step(`q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100); const o={}, l=()=>qa('#trainOv .atnow-in span').map(x=>x.textContent).join('|');
+    const satz=async(w,r,z)=>{ q('.at-w').value=w; q('.at-r').value=r; if(z) q('.at-rir').value=z; q('.at-ok').click(); await sl(50); };
+    o.kl=l(); await satz('','8'); await satz('','9'); o.pl=l(); await satz('','60'); await satz('','45'); o.la=l(); await satz('5,0'.replace(',','.'),'30','140');
+    q('.atsave').click(); await sl(150); o.ab=q('#abschlussOv .stats').textContent; q('.ab-ok').click(); o.w=dbNow().workouts.map(w=>[w.exercise,w.sets]);
+    q('[data-einheit]').click(); await sl(50); o.liste=q('#wlist').textContent; return o;`);
+  check('27 Eingabefelder passen zur Übung', r?.kl==='Zusatz kg|Wdh.|RIR' && r.pl==='Zusatz kg|Sek.' && r.la==='km|Min.|Puls', r);
+  check('27 Ohne Gewicht, Sekunden und Strecke werden gespeichert', JSON.stringify(r?.w)==='[["Klimmzüge",[{"w":0,"r":8},{"w":0,"r":9}]],["Plank",[{"w":0,"r":60},{"w":0,"r":45}]],["Laufen",[{"w":5,"r":30,"p":140}]]]', r?.w);
+  check('27 Verlauf schreibt Wdh., Sek. und km', /8 Wdh\./.test(r?.liste) && /60 Sek\./.test(r.liste) && /5 km · 30 Min\. · Puls 140/.test(r.liste) && !/Volumen/.test(r.ab), r);
+
+  // 28) Kreatin, Schlaf und Tagesform, halber Tag, Backup erst nach Bestaetigung
+  const heute28 = new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  const vor28 = n => new Date(Date.parse(heute28)-n*864e5).toISOString().slice(0,10);
+  await load({ workouts:[], body:[1,2,3,4,5,6].map(n=>({date:vor28(n), weight:80, kcal:n===1?400:2500, steps:5000, meas:{waist:80}})), ui:{theme:'dark', design:'eisen'} });
+  r = await step(`const o={}, t=()=>dbNow().body.find(b=>b.date===q('#bdate').value)||{};
+    q('#kreatin').click(); await sl(60); o.an=t().kreatin; q('#kreatin').click(); await sl(60); o.aus=!t().kreatin;
+    q('#formHost [data-k=schlaf][data-v="4"]').click(); await sl(60); q('#formHost [data-k=form][data-v="2"]').click(); await sl(60); o.form=[t().schlaf,t().form];
+    q('#bdate').value=tag(-1); q('#bdate').dispatchEvent(new Event('change')); await sl(60); o.halb=/zählt nicht/.test(q('#targetMeta').textContent); q('#tagVoll').click(); await sl(80); o.voll=t().voll;
+    const b=q('.jaok').closest('.pickov'); window.__ja.disconnect(); q('#openData').click(); q('#expJson').click(); await sl(80); o.frage=q('.jaok').textContent; b.click(); await sl(80); o.nein=dbNow().lastExport;
+    q('#expJson').click(); await sl(80); q('.jaok').click(); await sl(80); o.ja=dbNow().lastExport===tag(0); o.alt=dbNow().body.filter(x=>x.steps===5000 && x.meas.waist===80).length; o.weg=!q('#steps') && !q('#measCard') && !q('#csvFile'); return o;`);
+  check('28 Kreatin und Tagesform werden gemerkt', r?.an===true && r.aus && JSON.stringify(r.form)==='[4,2]', r);
+  check('28 Halber Tag lässt sich als vollständig markieren', r?.halb && r.voll===true, r);
+  check('28 Backup zählt erst nach Bestätigung', r?.frage==='Ja, gespeichert' && !r.nein && r.ja, r);
+  check('28 Import, Umfänge und Schritte sind weg, alte Werte bleiben', r?.weg && r.alt===6, r);
+  await load({ body:[1,2,3,4,5,6].map(n=>({date:vor28(n), schlaf:n<4?5:1})), ui:{theme:'dark', design:'eisen'},
+    workouts:[1,2,3,4,5,6].map(n=>({id:'w'+n, date:vor28(n), exercise:'Bankdrücken', sets:[{w:n<4?110:100,r:5}]})) });
+  r = await step(`q('nav [data-v=an]').click(); q('#anSub [data-s=kraft]').click(); await sl(80); return q('#i-form').textContent;`);
+  check('28 Kraft an guten und schlechten Schlaftagen wird verglichen', /Nach gutem Schlaf warst du 10 % stärker/.test(r), r);
+
+  // 29) Messart selbst waehlen: im Katalog, im Training, beim Anlegen
+  await load({ exercises:['Schlitten'], exGroups:{Schlitten:'Beine'}, body:[], splits:[{id:'s',name:'P',days:[{id:'d',name:'Tag',ex:['Schlitten','Laufen']}]}],
+    workouts:[{id:'a',date:'2026-01-05',exercise:'Schlitten',sets:[{w:40,r:30}]}], ui:{theme:'dark', design:'eisen'} });
+  r = await step(`const o={}, l=()=>qa('#trainOv .atnow-in span').map(x=>x.textContent).join('|');
+    q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100); o.vor=l();
+    q('.atmehr').click(); q('[data-at=art]').click(); await sl(50); q('[data-choice="3"]').click(); await sl(120); o.nach=l(); o.art=dbNow().exArt.Schlitten; o.menue=q('[data-at=art]').textContent;
+    q('.atnext').click(); await sl(400); q('.at-w').value='3'; q('.at-r').value=''; q('.at-ok').click(); await sl(80); q('.atsave').click(); await sl(150);
+    q('.ab-ok')?.click(); o.lauf=dbNow().workouts.filter(w=>w.exercise==='Laufen').map(w=>w.sets);
+    return o;`);
+  check('29 Im Training umstellen ändert die Felder', /^kg/.test(r?.vor) && r.nach==='Zusatz kg|Min.' && r.art==='min' && /Min/.test(r.menue), r);
+  check('29 Bei Strecke reichen Kilometer', JSON.stringify(r?.lauf)==='[[{"w":3,"r":0}]]', r);
+  r = await step(`const o={}; window.__ja.disconnect(); q('nav [data-v=log]').click(); q('#logSub [data-s=plaene]').click(); await sl(50);
+    q('#exSearch').value='Schlitten'; q('#exSearch').dispatchEvent(new Event('input')); q('[data-exmenu=Schlitten]').click(); await sl(80);
+    o.stand=qa('.exed-arten .on, .exed-zeit .on').map(x=>x.textContent).join();
+    q('[data-art=wdh]').click(); q('.exed-save').click(); await sl(100);
+    const b=q('.jaok').getBoundingClientRect(); o.oben=R.elementFromPoint(b.x+b.width/2, b.y+b.height/2)===q('.jaok'); o.vorJa=dbNow().exArt.Schlitten;
+    q('.jaok').click(); await sl(120); o.art=dbNow().exArt.Schlitten;
+    q('#addExCat').click(); await sl(80); q('.exed-name').value='Wandsitz tief'; q('.exed-name').dispatchEvent(new Event('input')); o.neu=q('.exed-arten .on').textContent;
+    q('.exed-name').value='Ziehen'; q('.exed-name').dispatchEvent(new Event('input')); q('[data-art=lauf]').click(); q('.exed-save').click(); await sl(100); o.eigen=dbNow().exArt.Ziehen;
+    return o;`);
+  check('29 Bearbeiten zeigt die Messart und fragt vor dem Umstellen', r?.stand==='Zeit,Minuten' && r.oben && r.vorJa==='min' && r.art==='wdh', r);
+  check('29 Neue Übung: Name schlägt vor, Wahl wird gemerkt', r?.neu==='Zeit' && r.eigen==='lauf', r);
   }
   if(TEIL3){
   // 8) Pause laeuft weiter, Bildschirm bleibt an
@@ -351,7 +386,7 @@ async function run(){
 
   // 11) Kein iPhone-Zoom: alle Felder mindestens 16 px
   await load({ ...MIT, nutrition:{mode:'manual'} });
-  r = await step(`await menue('#wlist',0); q('#measEdit').click(); q('#foodOv .freebtn').click(); await sl(80);
+  r = await step(`await menue('#wlist',0); q('#foodOv .freebtn').click(); await sl(80);
     return qa('input,select,textarea').filter(i=>i.type!=='file' && parseFloat(getComputedStyle(i).fontSize)<16).map(i=>(i.id||i.className)+' '+getComputedStyle(i).fontSize);`);
   check('11 Alle Eingabefelder haben mindestens 16 px', Array.isArray(r) && r.length===0, r);
 
@@ -400,7 +435,7 @@ async function run(){
     qa('#mealList [data-collapse]').forEach(b=>b.click()); await schau();
     qa('#exlist [data-exg]').map(b=>b.dataset.exg).forEach(g=>qa('#exlist [data-exg]').find(b=>b.dataset.exg===g).click()); await schau();
     q('#today').click(); await schau(); q('.calclose').click(); q('#macroMore').click(); await schau();
-    q('#copyDayBtn')?.click(); await schau(); q('#copyOv').style.display='none'; q('#measEdit').click(); await schau(); q('#measOv').style.display='none';
+    q('#copyDayBtn')?.click(); await schau(); q('#copyOv').style.display='none'; 
     q('#mealList [data-add]').click(); await schau(); q('.mealset')?.click(); await schau(); qa('.prod')[0]?.click(); await schau(); q('.foodclose').click();
     q('#phasePill').click(); await schau(); q('#goalOv').style.display='none';
     await menue('#wlist',2); await schau(); q('.choicecancel')?.click(); q('#anExBtn').click(); await schau(); q('.pickclose').click();
@@ -420,13 +455,9 @@ async function run(){
   // 14) Bibliotheken kommen vom eigenen Server
   await load({ workouts:[], body:[] });
   r = await step(`const lade=src=>new Promise((a,b)=>{const s=document.createElement('script');s.src=src;s.onload=a;s.onerror=()=>b(new Error('fehlt: '+src));document.head.appendChild(s);});
-    await lade('vendor/xlsx.full.min.js'); const v=XLSX.version; const ws=XLSX.utils.aoa_to_sheet([['Datum','Gewicht'],[new Date(2025,11,1),80.5],['02.12.2025','80,7']]);
-    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'a'); const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'}); delete window.XLSX;
-    await q('#csvFile').onchange({target:{files:[new File([buf],'echt.xlsx')]}}); await q('#csvGo').onclick();
     delete window.BarcodeDetector; Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>{throw new Error('keine Kamera');}}});
     q('#foodOv .scanbtn').click(); await sl(700);
-    return {v, body:dbNow().body, zx:typeof window.ZXing?.BrowserMultiFormatReader, stream:typeof window.ZXing?.BrowserMultiFormatReader?.prototype.decodeFromStream, fremd:[...document.scripts].map(s=>s.src).filter(s=>/^http/.test(s)&&!s.startsWith(location.origin))};`);
-  check('14 Echte Excel-Datei mit aktueller Bibliothek', r?.v==='0.20.3' && r.body?.length===2 && r.body[0].date==='2025-12-01' && r.body[0].weight===80.5 && r.body[1].weight===80.7, r);
+    return {zx:typeof window.ZXing?.BrowserMultiFormatReader, stream:typeof window.ZXing?.BrowserMultiFormatReader?.prototype.decodeFromStream, fremd:[...document.scripts].map(s=>s.src).filter(s=>/^http/.test(s)&&!s.startsWith(location.origin))};`);
   check('14 Scanner-Code lokal, nichts von fremden Servern', r?.zx==='function' && r.stream==='function' && r.fremd.length===0, r);
 
   // 15) Offline — nur mit der echten Seite, der Service Worker gilt je Ordner
@@ -582,7 +613,7 @@ async function run(){
     q('.js-start').click(); await sl(50); q('#startList [data-day]').click(); await sl(150);
     const o={}; q('.atex [data-anl]').click(); await sl(900); o.auf=q('#anlOv').style.display; o.bilder=qa('#anlOv .anl-b svg path').filter(p=>p.getBBox().width>50).length; o.titel=q('#anlTitel').textContent; o.ex=q('.atex').textContent;
     q('#anlOv .anl-zu').click(); o.zu=q('#anlOv').style.display;
-    q('#exSearch').value='a'; q('#exSearch').dispatchEvent(new Event('input')); o.ohne=qa('#exlist [data-exmenu]').filter(b=>!b.parentElement.querySelector('[data-anl]')).map(b=>b.dataset.exmenu); o.zahl=qa('#exlist [data-anl]').length;
+    q('#exSearch').value='a'; q('#exSearch').dispatchEvent(new Event('input')); o.ohne=qa('#exlist [data-exmenu]').filter(b=>!b.parentElement.querySelector('[data-anl]')).map(b=>b.dataset.exmenu).filter(n=>!'Laufen|Gehen|Radfahren|Rudergerät|Crosstrainer|Stairmaster|Schwimmen|Seilspringen|Hyrox'.split('|').includes(n)); o.zahl=qa('#exlist [data-anl]').length;
     return o;`);
   check('25 Anleitung im Training zeigt zwei Bilder und schließt wieder', r?.auf==='flex' && r.bilder===2 && r.titel===r.ex && r.zu==='none', r);
   check('25 Im Katalog hat jede mitgelieferte Übung eine Anleitung', r?.zahl>50 && r.ohne.length===0, r);

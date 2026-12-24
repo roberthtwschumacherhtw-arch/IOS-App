@@ -50,7 +50,7 @@ nur getestet, nichts veröffentlicht.
 | `logbuch.js` | Die ganze App: Aussehen, Oberfläche, Logik |
 | `index.html` | Fertige App, erzeugt aus `logbuch.js` |
 | `sw.js` | Offline-Betrieb |
-| `vendor/` | Barcode-Scanner, Excel-Import, Übungsbilder, siehe `vendor/README.md` |
+| `vendor/` | Barcode-Scanner, Übungsbilder, siehe `vendor/README.md` |
 | `tools/rebuild.py` | Baut `index.html` |
 | `tools/makeicon.py` | Zeichnet das App-Icon und baut es in `logbuch.js` ein |
 | `tools/test.mjs` | Startet alle Tests |
