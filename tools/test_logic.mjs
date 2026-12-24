@@ -24,12 +24,12 @@ function grab(startRe){
 }
 
 const line = re => { const m = src.match(re); if(!m) throw new Error('nicht gefunden: ' + re); return m[0]; };
-const fns = ['mittag','tagesSumme','linSlope','empWindow','empiricalCoverage','estimateMaintenance','latestWeight','bmrMifflin','activityFactor',
+const fns = ['mittag','tagesSumme','linSlope','empWindow','empiricalCoverage','estimateMaintenance','latestWeight','bmrMifflin','halbeTage',
   'estimateFormula','missingProfileFields','phaseDelta','kcalFloor','flooredTarget','calorieTarget','bodySorted',
-  'leseNaehrwerte','pruefziffer','freshDb','ohneLeereSummen','normalizeDb','parseDate','parseDateRaw','xlsxCell','parseCSV','leseSchritte'];
+  'leseNaehrwerte','pruefziffer','freshDb','ohneLeereSummen','normalizeDb','artVon','artVorschlag','muscleOf','muscleGuess','sessionStats','workSets','satzText'];
 const pieces = [
-  ...['DEFAULT_EX','DEFAULT_MEALS','DEFAULT_GOALS','CUT_LEVELS','BULK_LEVELS','DEFAULT_NUTRITION','GROUP_ORDER'].map(n=>grab(new RegExp('const '+n+'\\s*='))),
-  ...[/^const EMP_MIN_WEIGHTS.*$/m, /^const EMP_WINDOW_D.*$/m, /^const iso = .*$/m, /^const num = .*$/m, /^const uid = .*$/m, /^const NUM_SET[\s\S]*?^const NUM_GOAL.*$/m, /^const isDay = .*$/m, /^const excelDay = .*$/m].map(line),
+  ...['DEFAULT_EX','DEFAULT_MEALS','DEFAULT_GOALS','CUT_LEVELS','BULK_LEVELS','DEFAULT_NUTRITION','GROUP_ORDER','MUSCLE_RULES','KATALOG','ARTEN'].map(n=>grab(new RegExp('const '+n+'\\s*='))),
+  ...[/^const EMP_MIN_WEIGHTS.*$/m, /^const EMP_WINDOW_D.*$/m, /^const ALLTAG_FAKTOR.*$/m, /^const istZeit.*$/m, /^const satzDa.*$/m, /^const iso = .*$/m, /^const num = .*$/m, /^const uid = .*$/m, /^const NUM_SET[\s\S]*?^const NUM_GOAL.*$/m, /^const isDay = .*$/m, /^const excelDay = .*$/m].map(line),
   ...fns.map(n=>grab(new RegExp('function '+n+'\\s*\\('))),
 ].join(';\n');
 
@@ -48,7 +48,9 @@ const api = new Function(`
   let TODAY = '${TODAY}';
   ${pieces};
   let db = freshDb();
-  return { db, setBody:b=>db.body=b, setNut:n=>db.nutrition=n, estimateMaintenance, calorieTarget, leseNaehrwerte, pruefziffer, tagesSumme, normalizeDb, parseDate, xlsxCell, parseCSV, leseSchritte };
+  const KAT_GRUPPE = Object.fromEntries(Object.entries(KATALOG).flatMap(([g,l])=>l.map(e=>[e,g])));
+  const isWork = x => !x.warm, komma = v => String(v).replace('.',','), e1rm = (w,r) => w*(1+r/30);
+  return { db, setBody:b=>db.body=b, setNut:n=>db.nutrition=n, estimateMaintenance, calorieTarget, leseNaehrwerte, pruefziffer, tagesSumme, normalizeDb, artVon, sessionStats, satzText };
 `)();
 
 let pass = 0, fail = 0;
@@ -110,14 +112,6 @@ api.db.sex = 'm'; const fm = api.calorieTarget();
 check('Untergrenze 1200 (w) / 1500 (m)', fw.kcal===1200 && fm.kcal===1500 && fw.floored && fm.floored, [fw, fm]);
 check('Über der Grenze keine Markierung', tCut.floored === false, tCut);
 
-// 11) Datumserkennung
-for(const [ein, soll] of [['45992','2025-12-01'],['45992,75','2025-12-01'],['2026-02-03 08:00','2026-02-03'],['3.2.2026','2026-02-03'],['03.02.26','2026-02-03'],['12/31/2025',null],['2026-13-45',null],['quatsch',null]])
-  check('Datum "'+ein+'" → '+soll, api.parseDate(ein) === soll, api.parseDate(ein));
-
-// 12) Excel-Zellen bleiben in ihrer Spalte
-const z = api.parseCSV('a,b\n' + ['80,5','sagt "hi"'].map(api.xlsxCell).join(','));
-check('Zelle mit Komma/Anführungszeichen', z.body[0][0]==='80,5' && z.body[0][1]==='sagt "hi"', z.body);
-
 // 13) Datenpruefung laesst gueltige Daten unveraendert
 const gut = { ...JSON.parse(JSON.stringify(api.db)), workouts:[{id:'1',sessionId:'s',date:'2026-01-01',exercise:'A',sets:[{w:1,r:2,warm:true}],note:null,day:null,swapped:null}],
   body:[{date:'2026-01-01',weight:80,meals:[{id:'m',name:'Snack',kcal:1}],meas:{waist:80},water:500,note:'x'}], splits:[{id:'s',name:'P',days:[{id:'d',name:'T',ex:['A']}]}],
@@ -153,11 +147,20 @@ nw('zweisprachig', 'Energie / Energy 1046 kJ / 250 kcal\nFett / Fat 10 g\ndavon 
 nw('kein Nährwerttext', 'Mindestens haltbar bis 12.03.2027', [null,null,null,null,null]);
 check('Prüfziffer erkennt Tippfehler', api.pruefziffer('4006381333931') && !api.pruefziffer('4006381333932') && api.pruefziffer('96385074'), '');
 
-// 14c) Schritte aus dem Kurzbefehl
-const sr = t => JSON.stringify(api.leseSchritte(t));
-check('Schritte: Tausenderpunkt, Kommazahl, Windows-Zeilen', sr('2026-06-21;8500\r\n2026-06-20; 12.345 Schritte\n2026-06-19;9000,6')==='{"doppelt":false,"tage":{"2026-06-21":8500,"2026-06-20":12345,"2026-06-19":9001}}', sr('2026-06-21;8500\r\n2026-06-20; 12.345 Schritte\n2026-06-19;9000,6'));
-check('Schritte: Unsinn, Zukunft und zu große Werte fallen weg', sr('hallo\n2026-06-22;500\n2026-13-01;5\n2026-06-18;999999\n8500')==='{"doppelt":false,"tage":{}}', sr('2026-06-22;500'));
-check('Schritte: zwei Werte für einen Tag werden abgelehnt', api.leseSchritte('2026-06-21;100\n2026-06-21;200').doppelt, '');
+// 14c) Halb eingetragene Tage: jeder dritte Tag nur ein Fruehstueck
+const gleich = makeBody(21).map(x=>({ ...x, weight:80, kcal:2500 }));
+api.setBody(gleich.map((x,i)=>i%3 ? x : { ...x, kcal:600 }));
+check('Halbe Tage drücken den Bedarf nicht', Math.abs(api.estimateMaintenance()-2500)<=100, api.estimateMaintenance());
+api.setBody(gleich.map((x,i)=>i%3 ? x : { ...x, kcal:600, voll:true }));
+check('Als vollständig markierte Tage zählen', api.estimateMaintenance() < 2000, api.estimateMaintenance());
+
+// 14d) Uebungsarten
+const arten = ['Bankdrücken','Klimmzüge','Latzug','Plank','Dips Maschine','Laufen','Rudergerät','Rudern Maschine','Crunches am Kabel'].map(api.artVon).join();
+check('Übungsarten werden erkannt', arten==='kg,wdh,kg,zeit,kg,lauf,lauf,kg,kg', arten);
+const st = (exercise, sets) => api.sessionStats({ exercise, sets });
+const k = st('Klimmzüge', [{w:0,r:8},{w:0,r:11}]), p = st('Plank', [{w:0,r:60}]), l = st('Laufen', [{w:5,r:30},{w:0,r:10}]);
+check('Ohne Gewicht zählen Wiederholungen, Plank Sekunden, Laufen Kilometer', k.best===11 && p.best===60 && p.vol===0 && l.best===5 && l.min===40 && l.vol===0, [k,p,l]);
+check('Satztext ohne Gewicht', api.satzText('Klimmzüge',{w:0,r:8})==='8 Wdh.' && api.satzText('Plank',{w:0,r:60})==='60 Sek.' && api.satzText('Laufen',{w:5.5,r:30,p:140})==='5,5 km · 30 Min. · Puls 140', api.satzText('Laufen',{w:5.5,r:30,p:140}));
 
 // 15) Ausgelieferte Datei passt zum Quellcode
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');

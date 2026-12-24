@@ -1,7 +1,7 @@
 // Logbuch Service Worker – App offline verfügbar machen
-const CACHE = 'logbuch-v3';
+const CACHE = 'logbuch-v4';
 const APP = './';                       // eine Kopie der App, egal mit welcher Adresse geoeffnet
-const EXTRA = ['vendor/zxing.min.js', 'vendor/uebungen.js'];  // Scanner, Uebungsbilder; die grosse Excel-Bibliothek erst bei Benutzung
+const EXTRA = ['vendor/zxing.min.js', 'vendor/uebungen.js'];  // Scanner, Uebungsbilder
 const WARTEN_MS = 3000;                 // danach startet bei schwachem Netz die gespeicherte Kopie
 
 self.addEventListener('install', (e) => {

@@ -52,12 +52,12 @@ Auswertung stützt sich auf die eigenen Messwerte.
 Vorhandene Funktionen, nach Tabs:
 
 - **Training:** Einheiten loggen (aktives Training oder klassisch),
-  Pausentimer, Wochenziele, letzte Einheiten
+  Pausentimer, Wochenziele, letzte Einheiten, Übungen ohne Gewicht, nach Zeit und Ausdauer
 - **Plan:** Splits, Trainingstage, Übungskatalog
 - **Körper:** Mahlzeiten, Makros, Lebensmittelsuche, Barcode-Scan,
-  Ernährungsziel, Körperwerte
+  Ernährungsziel, Wasser und Kreatin, Gewicht, Schlaf und Tagesform
 - **Analyse:** Körper, Kraft, Ernährung
-- **Einstellungen:** Darstellung, Profil, Backup, CSV-Import und -Export
+- **Einstellungen:** Darstellung, Profil, Backup, CSV-Export
 
 Fest gesetzt:
 

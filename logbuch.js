@@ -751,6 +751,7 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
 /* Begriffe liegen auch ueber dem Vollbild-Training (z-index 70) */
 #termOv{z-index:90}
 .pickov.ueber,#notizOv{z-index:80}
+.pickov.frage{z-index:90}
 #termOv .picksheet,#startwertOv .picksheet{overflow-y:auto}
 #termOv .picksheet > *,#startwertOv .picksheet > *{flex-shrink:0}
 .term-h{margin:0 0 8px}
@@ -1048,7 +1049,7 @@ ul.list li{border-top:1px solid var(--grid);display:flex;justify-content:space-b
 .aninsight{font-size:15px;line-height:1.45}
 .aninsight b{font-weight:800}
 .leit{background:var(--card);color:var(--ink);border-radius:16px;padding:14px 16px;font-size:17px;line-height:1.35}
-.aninsight:empty,#csvInfo:empty{display:none}
+.aninsight:empty{display:none}
 .mbar{margin-bottom:14px}
 .macrolegend .ml{font-size:15px}
 .macrolegend .ml i{flex:none;width:16px;height:16px;border-radius:50%}
@@ -1145,11 +1146,10 @@ main{position:relative}
 .tagwahl span{color:var(--ink-60)}
 .daybar .tagheute{flex:none;padding:0 6px;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 #v-body.anfang > :not(#introHost,#backupHost,.meals){display:none!important}
-#waterCard .drow-h h2,#measCard h2{margin:0}
+#waterCard .drow-h h2{margin:0}
 #waterCard .goal-bar{margin-bottom:14px}
 .tagwerte .profrow{margin-bottom:12px}
 .tagwerte .proflab{flex:1}
-.profrow #steps{width:112px}
 #healthAuf{width:100%;margin-bottom:16px}
 #healthOv .picksheet{overflow-y:auto}
 #healthOv .picksheet > *{flex-shrink:0}
@@ -1338,12 +1338,9 @@ const MARKUP = `<header><div class="inner">
   <div class="daybar"><button class="rund" data-tag="-1" aria-label="Einen Tag zurück"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="tagwahl"><b></b><span></span></button><button class="link tagheute" data-tag="0">Heute</button><button class="rund" data-tag="1" aria-label="Einen Tag vor"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
   <div class="card wcard held" id="weightCard"></div>
 
-  <div class="card" id="measCard"></div>
-
   <div class="card tagwerte">
-    <h2>Schritte und Notiz</h2>
-    <div class="profrow"><label class="proflab" for="steps">Schritte</label><input type="text" id="steps" class="profnum" inputmode="numeric" autocomplete="off" placeholder="—"></div>
-    <button class="ghost" id="healthAuf">Aus Apple Health holen</button>
+    <h2>Tagesform und Notiz</h2>
+    <div id="formHost"></div>
     <label class="f" for="dayNote">Notiz zum Tag</label>
     <input id="dayNote" type="text" autocomplete="off" placeholder="z. B. schlecht geschlafen">
   </div>
@@ -1362,18 +1359,6 @@ const MARKUP = `<header><div class="inner">
       <div id="c-weight"></div>
       <p class="legende" id="weightLegende"></p>
       <div class="stats" id="bodyStats"></div>
-    </div>
-    <div class="card">
-      <h2>Umfänge</h2>
-      <div id="c-meas"></div>
-      <div class="legend" id="measLegend"></div>
-      <div class="stats" id="measStats"></div>
-    </div>
-    <div class="card">
-      <h2>Schritte</h2>
-      <div class="aninsight" id="i-steps"></div>
-      <div id="c-steps"></div>
-      <p class="legende" id="stepsLegende"></p>
     </div>
   </div>
 
@@ -1395,6 +1380,10 @@ const MARKUP = `<header><div class="inner">
         <h2>Muskelgruppen</h2>
         <p class="hint" id="muscleHint" style="margin:0 0 12px"></p>
         <div id="muscleBal"></div>
+      </div>
+      <div class="card">
+        <h2>Schlaf und Tagesform</h2>
+        <div class="aninsight" id="i-form"></div>
       </div>
       <div class="card">
         <h2>Rekorde im Zeitraum</h2>
@@ -1512,28 +1501,6 @@ const MARKUP = `<header><div class="inner">
   </div>
 
   <div class="card">
-    <h2>Import</h2>
-    <div class="improw">
-      <span class="impic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10M8 9l4 4 4-4M5 17v3h14v-3"></path></svg></span>
-      <div class="impmain"><div class="impt">Gewicht / CSV</div><div class="imps">Renpho- oder eigener CSV-Export</div></div>
-      <button class="ghost tiny" data-pick="csvFile">Datei</button>
-    </div>
-    <input type="file" id="csvFile" accept=".csv,.xlsx,.xls,text/csv,text/plain" style="display:none">
-    <div id="csvMap" style="display:none;margin-top:12px">
-      <div class="row" style="margin-bottom:8px">
-        <div><label class="f">Datum</label><select aria-label="Datum" id="mapDate"></select></div>
-        <div><label class="f">Gewicht</label><select aria-label="Gewicht" id="mapW"></select></div>
-      </div>
-      <div class="row">
-        <div><label class="f">Kalorien</label><select aria-label="Kalorien" id="mapK"></select></div>
-        <div><label class="f">Protein</label><select aria-label="Protein" id="mapP"></select></div>
-      </div>
-      <button id="csvGo" style="width:100%;margin-top:12px">Importieren</button>
-    </div>
-    <div id="csvInfo" class="hint"></div>
-  </div>
-
-  <div class="card">
     <h2>Als App installieren</h2>
     <p class="hint" style="margin:0">Safari öffnen → Teilen-Symbol → „Zum Home-Bildschirm". Danach startet das Logbuch im Vollbild mit eigenem Icon und funktioniert offline.</p>
   </div>
@@ -1572,16 +1539,6 @@ const MARKUP = `<header><div class="inner">
       <div class="profrow"><label class="proflab" for="gSets">Sätze pro Muskelgruppe</label><input type="number" id="gSets" class="profnum" inputmode="numeric" min="1" max="99" step="1"></div>
     </div>
     <button class="ghost pickclose" id="goalClose">Schließen</button>
-  </div>
-</div>
-
-<div class="pickov" id="measOv" style="display:none">
-  <div class="picksheet">
-    <div class="foodtitle" id="measTitle">Umfänge</div>
-    <p class="hint" style="margin:0 0 12px">In Zentimetern, leer lassen was du nicht misst. Immer zur gleichen Tageszeit und ohne anzuspannen messen.</p>
-    <div id="measForm"></div>
-    <button id="measSave" style="width:100%;margin-top:12px">Speichern</button>
-    <button class="link measClose" style="margin-top:6px;text-align:center;width:100%">Abbrechen</button>
   </div>
 </div>
 
@@ -1694,7 +1651,8 @@ const KATALOG = {
   'Beine': 'Kniebeuge|Frontkniebeuge|Kniebeuge Multipresse|Goblet Squat|Hackenschmidt-Kniebeuge|Bulgarische Kniebeuge|Beinpresse|Beinstrecker|Beinbeuger liegend|Beinbeuger sitzend|Rumänisches Kreuzheben|Rumänisches Kreuzheben KH|Sumo-Kreuzheben|Ausfallschritte KH|Ausfallschritte gehend|Step-ups|Hip Thrust|Glute Bridge|Kickbacks am Kabel (Gesäß)|Abduktoren Maschine|Adduktoren Maschine|Wadenheben stehend|Wadenheben sitzend|Wadenheben Beinpresse'.split('|'),
   'Bizeps': 'Bizepscurls LH|Bizepscurls SZ|Bizepscurls KH|Bizepscurls am Kabel|Hammercurls|Schrägbankcurls KH|Konzentrationscurls|Preachercurls SZ|Bizepsmaschine'.split('|'),
   'Trizeps': 'Trizepsdrücken Kabel|Trizepsdrücken Seil|Trizepsdrücken über Kopf am Kabel|Trizepsdrücken über Kopf KH|French Press SZ|Skull Crusher|Enges Bankdrücken|Dips|Dips Maschine|Trizeps-Kickbacks KH'.split('|'),
-  'Bauch': 'Crunches|Crunches am Kabel|Bauchmaschine|Sit-ups|Beinheben hängend|Beinheben liegend|Plank|Seitlicher Plank|Russian Twist|Ab Wheel|Mountain Climbers|Käfer (Dead Bug)|Holzhacker am Kabel'.split('|')
+  'Bauch': 'Crunches|Crunches am Kabel|Bauchmaschine|Sit-ups|Beinheben hängend|Beinheben liegend|Plank|Seitlicher Plank|Russian Twist|Ab Wheel|Mountain Climbers|Käfer (Dead Bug)|Holzhacker am Kabel'.split('|'),
+  'Ausdauer': 'Laufen|Gehen|Radfahren|Rudergerät|Crosstrainer|Stairmaster|Schwimmen|Seilspringen|Hyrox'.split('|')
 };
 const KAT_GRUPPE = Object.fromEntries(Object.entries(KATALOG).flatMap(([g,l])=>l.map(e=>[e,g])));
 const DEFAULT_MEALS = ['Frühstück','Mittagessen','Abendessen','Snack'];
@@ -1702,6 +1660,8 @@ const DEFAULT_GOALS = {sessions:3, setsPerMuscle:10, kcalTarget:2200, proteinTar
 // RIR = Wiederholungen in Reserve. Bewusst RIR statt RPE: leichter zu schaetzen
 // und ohne Umrechnung im Kopf. 0 = nichts mehr gegangen.
 const RIR_MAX = 5;
+// Messarten: kg x Wdh., nur Wdh., Sekunden, Minuten, Strecke
+const ARTEN = {kg:'Gewicht', wdh:'Wiederholungen', zeit:'Zeit (Sek.)', min:'Zeit (Min.)', lauf:'Strecke'};
 // Zielpause pro Uebung, sonst der globale Wert aus den Zielen.
 function restTargetFor(ex){
   const per = (db.exRest||{})[ex];
@@ -1737,7 +1697,7 @@ const DEFAULT_NUTRITION = { phase:'maintain', cutLevel:'moderat', bulkLevel:'sta
 // Vollstaendiger Startzustand. Eine Quelle fuer Init UND Zuruecksetzen — vorher
 // setzte "Alle Daten loeschen" nur vier Felder und die App stuerzte danach ab.
 function freshDb(){
-  return {exercises:[...DEFAULT_EX], workouts:[], body:[], splits:[], exGroups:{}, exNotes:{},
+  return {exercises:[...DEFAULT_EX], workouts:[], body:[], splits:[], exGroups:{}, exArt:{}, exNotes:{},
           customBarcodes:{}, heat:{}, exRest:{}, savedMeals:[], sex:'m', age:null, height:null,
           mealTypes:[...DEFAULT_MEALS], goals:{...DEFAULT_GOALS}, foodFav:[],
           nutrition:{...DEFAULT_NUTRITION}, ui:{theme:'dark'}, lastExport:null};
@@ -1750,8 +1710,8 @@ let db = freshDb();
 // Sicherheit: Zahlen und IDs landen an vielen Stellen ungefiltert im HTML. Hier
 // ist die Grenze, an der sie wirklich zu Zahlen und harmlosen IDs werden.
 // Freitexte (Namen, Notizen) bleiben unveraendert, die laufen ueber esc().
-const NUM_SET  = ['w','r','rir'];
-const NUM_DAY  = ['weight','steps','kcal','protein','fat','carbs','water'];
+const NUM_SET  = ['w','r','rir','p'];
+const NUM_DAY  = ['weight','steps','kcal','protein','fat','carbs','water','schlaf','form'];
 const NUM_MEAL = ['kcal','protein','fat','carbs','salt','fiber','g','k100','p100','f100','c100','s100','fib100'];
 const NUM_CART = ['kc','pr','ft','cb','salt','fib','g','k100','p100','f100','c100','s100','fib100'];
 const NUM_PROD = ['kc100','pr100','ft100','cb100','s100','fib100','serving'];
@@ -1807,7 +1767,7 @@ function normalizeDb(d){
   }
   // Zielsaetze und -wiederholungen je Uebung: {Name:{s,r}}
   const ziele = o => { const e={}; for(const [k,v] of Object.entries(obj(o))){ const s=toNum(obj(v).s), r=toNum(obj(v).r);
-    if(s>=1 && s<=12) e[k]={s:Math.round(s), r:r>=1 && r<=100 ? Math.round(r) : null}; } return e; };
+    if(s>=1 && s<=12) e[k]={s:Math.round(s), r:r>=1 && r<=600 ? Math.round(r) : null}; } return e; };
   const splits = list(d.splits, s=>isObj(s) && Array.isArray(s.days)).map(s=>({...withId(s),
     days: list(s.days, isObj).map(t=>({...withId(t), ex:list(t.ex||t.exercises, isStr), ...(t.ziel ? {ziel:ziele(t.ziel)} : {})}))}));
   const customBarcodes = {...obj(d.customBarcodes)};
@@ -1816,6 +1776,7 @@ function normalizeDb(d){
     else customBarcodes[k] = nums(customBarcodes[k], NUM_PROD);
   const exGroups = {...obj(d.exGroups)};
   for(const k in exGroups) if(!GROUP_ORDER.includes(exGroups[k])) delete exGroups[k];
+  const exArt = Object.fromEntries(Object.entries(obj(d.exArt)).filter(([,v])=>Object.hasOwn(ARTEN,v)));
   const nutrition = nums({...DEFAULT_NUTRITION, ...obj(d.nutrition)}, ['manualKcal']);
   if(!['maintain','cut','bulk'].includes(nutrition.phase)) nutrition.phase = DEFAULT_NUTRITION.phase;
   if(nutrition.mode!=='manual') nutrition.mode = 'auto';
@@ -1827,7 +1788,7 @@ function normalizeDb(d){
   if(!(ui.theme==='light' || ui.theme==='dark' || (ui.theme==='auto' && ui.design!=null))) ui.theme = 'dark';
   return {skipped, db:{...freshDb(),
     exercises: strs(d.exercises, DEFAULT_EX), workouts, body, splits,
-    exGroups, exNotes:obj(d.exNotes), customBarcodes, heat:numMap(obj(d.heat)), exRest:numMap(obj(d.exRest)),
+    exGroups, exArt, exNotes:obj(d.exNotes), customBarcodes, heat:numMap(obj(d.heat)), exRest:numMap(obj(d.exRest)),
     savedMeals:list(d.savedMeals, m=>isObj(m) && isStr(m.name)).map(m=>({...withId(m), items:list(m.items, isObj).map(x=>nums(x, NUM_CART))})),
     sex:d.sex==='w'?'w':'m', age:toNum(d.age)||null, height:toNum(d.height)||null,
     mealTypes:strs(d.mealTypes, DEFAULT_MEALS), goals,
@@ -1887,11 +1848,37 @@ function toast(msg, fehler){
 // das Feld gilt als Arbeitssatz.
 const isWork = s => !s.warm;
 function workSets(w){ return (w && w.sets ? w.sets : []).filter(isWork); }
+// Wie eine Uebung gezaehlt wird: kg x Wdh. (Normalfall), ohne Gewicht (wdh), nach Zeit (zeit/min,
+// r = Sekunden bzw. Minuten) oder Strecke (lauf: w = km, r = Minuten, p = Puls).
+// Der Name liefert nur den Vorschlag; in db.exArt steht, was davon abweicht.
+const istZeit = a => a==='zeit' || a==='min';
+const satzDa = (art, w, r) => r>0 || (art==='lauf' && w>0);   // bei Strecke reicht km oder Minuten
+function artVon(ex){ return (db.exArt||{})[ex] || artVorschlag(ex, muscleOf(ex)); }
+function setzeArt(ex, art){ if(art===artVorschlag(ex, muscleOf(ex))) delete db.exArt[ex]; else db.exArt[ex]=art; }
+function artVorschlag(ex, gruppe){
+  if(gruppe==='Ausdauer') return 'lauf';
+  const n=String(ex).toLowerCase();
+  if(/maschine|kabel|latzug/.test(n)) return 'kg';
+  if(/plank|wandsitz|wall ?sit|dead ?hang|hollow|l-sit/.test(n)) return 'zeit';
+  return /klimmz|chin-?up|pull-?up|liegestütz|push-?up|^dips$|sit-?ups?|^crunches$|beinheben|ab wheel|mountain climber|dead bug|hyperextension|burpee/.test(n) ? 'wdh' : 'kg';
+}
+// best ist je nach Art e1RM, Wiederholungen, Sekunden oder Kilometer
 function sessionStats(w){
-  const sets = workSets(w).filter(s=>s.w!=null && s.r!=null);
-  const vol = sets.reduce((a,s)=>a+s.w*s.r,0);
-  const best = sets.reduce((a,s)=>Math.max(a,e1rm(s.w,s.r)),0);
-  return {vol, best, n:sets.length};
+  const art = artVon(w.exercise), sets = workSets(w).filter(s=>s.w!=null && s.r!=null);
+  const vol = art==='kg' || art==='wdh' ? sets.reduce((a,s)=>a+s.w*s.r,0) : 0;
+  const best = sets.reduce((a,s)=>Math.max(a, art==='kg' ? e1rm(s.w,s.r) : art==='lauf' ? s.w : s.r), 0);
+  const min = art==='lauf' ? sets.reduce((a,s)=>a+s.r,0) : 0;
+  return {vol, best, min, n:sets.length};
+}
+function bestText(ex, v){
+  const a=artVon(ex);
+  return a==='kg' ? 'e1RM '+nf(v,1)+' kg' : a==='wdh' ? nf(v,0)+' Wdh.' : a==='zeit' ? nf(v,0)+' Sek.' : a==='min' ? nf(v,1)+' Min.' : nf(v,2)+' km';
+}
+// Satz bei Uebungen ohne Gewicht, nach Zeit und Ausdauer. Bei kg schreibt jede Stelle selbst.
+function satzText(ex, x){
+  const a=artVon(ex), w=num(x.w)||0, r=x.r===''||x.r==null ? '—' : komma(x.r);
+  if(a==='lauf') return [w ? komma(x.w)+' km' : '', num(x.r)>0 ? r+' Min.' : '', x.p ? 'Puls '+x.p : ''].filter(Boolean).join(' · ') || '— Min.';
+  return (w ? '+'+komma(x.w)+' kg · ' : '')+r+({zeit:' Sek.', min:' Min.'}[a] || ' Wdh.');
 }
 function linSlope(pts){
   const n = pts.length; if(n<2) return null;
@@ -1932,19 +1919,28 @@ const EMP_MIN_WEIGHTS = 10, EMP_MIN_SPAN_D = 14, EMP_MIN_KCAL_DAYS = 7;
 // hundert kcal daneben. 28 Tage sind der Kompromiss aus Rauschunterdrueckung
 // (Wasser, Darminhalt) und Aktualitaet.
 const EMP_WINDOW_D = 28;
+const ALLTAG_FAKTOR = 1.5;
+// Halb eingetragene Tage (nur ein Fruehstueck) druecken sonst den Bedarf. Als halb gilt ein Tag
+// unter der Haelfte des ueblichen Werts, ausser er ist als vollstaendig markiert (voll).
+// shortcut: ist die Mehrheit der Tage halb, faellt das nicht auf; dann waere eine feste Untergrenze noetig.
+function halbeTage(kd){
+  const v=kd.map(x=>x.kcal).sort((a,b)=>a-b), mitte=v.length>=5 ? v[Math.floor(v.length/2)] : 0;
+  return new Set(kd.filter(x=>!x.voll && x.kcal<mitte/2));
+}
 function empWindow(){
   const T = mittag;
   const from = T(TODAY) - (EMP_WINDOW_D-1)*864e5;
   const rows = bodySorted().filter(x=>T(x.date)>=from && T(x.date)<=T(TODAY));
   const ws = rows.filter(x=>x.weight!=null);
   // Der heutige Tag ist noch nicht fertig gegessen und wuerde den Schnitt druecken.
-  const kd = rows.filter(x=>x.kcal!=null && x.date<TODAY);
+  const alle = rows.filter(x=>x.kcal!=null && x.date<TODAY), halb = halbeTage(alle);
+  const kd = alle.filter(x=>!halb.has(x));
   const span = ws.length>1 ? Math.round((T(ws[ws.length-1].date)-T(ws[0].date))/864e5) : 0;
-  return { ws, kd, weights:ws.length, kcalDays:kd.length, spanDays:span };
+  return { ws, kd, halb:[...halb], weights:ws.length, kcalDays:kd.length, spanDays:span };
 }
 function empiricalCoverage(){
   const w = empWindow();
-  return { weights:w.weights, spanDays:w.spanDays, kcalDays:w.kcalDays, windowDays:EMP_WINDOW_D,
+  return { weights:w.weights, spanDays:w.spanDays, kcalDays:w.kcalDays, halb:w.halb.length, windowDays:EMP_WINDOW_D,
            enough: w.weights>=EMP_MIN_WEIGHTS && w.spanDays>=EMP_MIN_SPAN_D && w.kcalDays>=EMP_MIN_KCAL_DAYS };
 }
 function estimateMaintenance(){
@@ -1957,7 +1953,7 @@ function estimateMaintenance(){
   return kcAvg - bal;
 }
 // Fallback, solange die Messdaten nicht reichen: Mifflin-St-Jeor (BMR) mal
-// einem Aktivitätsfaktor aus den Schritten. Reine Schätzung — sobald genug
+// einem festen Aktivitätsfaktor. Reine Schätzung — sobald genug
 // gemessen ist, gewinnt immer estimateMaintenance().
 function latestWeight(){
   const ws = bodySorted().filter(x=>x.weight!=null);
@@ -1968,19 +1964,9 @@ function bmrMifflin(){
   if(!w || !h || !a) return null;
   return 10*w + 6.25*h - 5*a + (db.sex==='w' ? -161 : 5);
 }
-function activityFactor(){
-  const st = bodySorted().map(x=>x.steps).filter(v=>v!=null).slice(-30);
-  if(!st.length) return 1.5;
-  const avg = st.reduce((a,c)=>a+c,0)/st.length;
-  if(avg<5000) return 1.4;
-  if(avg<7500) return 1.5;
-  if(avg<10000) return 1.6;
-  if(avg<12500) return 1.7;
-  return 1.8;
-}
 function estimateFormula(){
   const bmr = bmrMifflin();
-  return bmr==null ? null : bmr*activityFactor();
+  return bmr==null ? null : bmr*ALLTAG_FAKTOR;
 }
 function missingProfileFields(){
   const m = [];
@@ -2019,6 +2005,7 @@ function calorieTarget(){
     : 'zu wenig Daten (Gewicht + kcal über ~2 Wochen loggen)' };
 }
 const MUSCLE_RULES = [
+  ['Ausdauer', ['laufen','laufband','joggen','radfahren','fahrrad','crosstrainer','schwimm','seilspring','hyrox','stepper','stairmaster','ergometer','cardio']],
   ['Bauch', ['bauch','crunch','plank','situp','sit-up','abs','core','rumpf','beinheben','russian twist','klappmesser']],
   ['Beine', ['kniebeuge','squat','beinpresse','bein','leg','ausfall','lunge','wade','calf','glute','hip','rdl','adduktor','abduktor']],
   ['Trizeps', ['trizep','tricep','pushdown','dip','french','skull','überkopfstreck']],
@@ -2173,7 +2160,7 @@ function chart(series, opts={}){
 }
 
 /* ---------------- Übungs-Picker (Suche + Muskelgruppen-Filter) ---------------- */
-const GROUP_ORDER = ['Brust','Rücken','Schultern','Beine','Bizeps','Trizeps','Bauch','Sonstige'];
+const GROUP_ORDER = ['Brust','Rücken','Schultern','Beine','Bizeps','Trizeps','Bauch','Ausdauer','Sonstige'];
 const pickOv = document.createElement('div');
 pickOv.className = 'pickov ueber';
 pickOv.style.display = 'none';
@@ -2248,7 +2235,7 @@ function fillBlock(b){
   const ex = atName(b), sets = b.querySelector('.sets'), l = lastSession(ex), z = zielVon(ex);
   sets.innerHTML='';
   if(l) for(const s of l.sets) addSetRow(b, s.w, '', '', !!s.warm);
-  else { addSetRow(b); addSetRow(b); }
+  else { addSetRow(b); if(artVon(ex)!=='lauf') addSetRow(b); }
   if(!z) return;
   const arbeit = ()=>atRows(b).filter(x=>x.dataset.warm!=='1');
   while(arbeit().length<z.s){ const v=arbeit().pop(); addSetRow(b, v?v.querySelector('input').value:''); }
@@ -2264,7 +2251,7 @@ function addBlock(ex, data){
   b.dataset.planned = ex;
   b.innerHTML = '<div class="sets"></div><input class="note">';
   if(data){
-    for(const s of (data.sets&&data.sets.length?data.sets:[{}])) addSetRow(b, s.w??'', s.r??'', s.rir??'', !!s.warm);
+    for(const s of (data.sets&&data.sets.length?data.sets:[{}])) addSetRow(b, s.w??'', s.r??'', s.rir??s.p??'', !!s.warm);
     b.querySelector('.note').value = data.note||'';
   } else fillBlock(b);
   b.querySelector('.note').addEventListener('input', markUnsaved);
@@ -2371,7 +2358,8 @@ function unsavedSets(){
   let n=0;
   for(const r of $$('#blocks .setrow')){
     const ins=r.querySelectorAll('input');
-    if(num(ins[0].value)!=null && num(ins[1].value)!=null && num(ins[1].value)>0) n++;
+    const art=artVon(atName(r.closest('.block')));
+    if((num(ins[0].value)!=null || art!=='kg') && satzDa(art, num(ins[0].value), num(ins[1].value))) n++;
   }
   return n;
 }
@@ -2452,12 +2440,15 @@ $('#saveW').onclick = async ()=>{
     const ex = atName(b);
     const sets = [...b.querySelectorAll('.setrow')].map(r=>{
       const ins = r.querySelectorAll('input');
-      const o = {w:num(ins[0].value), r:num(ins[1].value)};
+      const art = artVon(ex), o = {w:num(ins[0].value), r:num(ins[1].value)};
+      if(o.w==null && art!=='kg') o.w = 0;
+      if(o.r==null && art==='lauf') o.r = 0;
       const ri = num(ins[2] ? ins[2].value : '');
-      if(ri!=null && ri>=0 && ri<=RIR_MAX) o.rir = Math.round(ri);
+      if(art==='lauf'){ if(ri>=30 && ri<=250) o.p = Math.round(ri); }
+      else if(!istZeit(art) && ri!=null && ri>=0 && ri<=RIR_MAX) o.rir = Math.round(ri);
       if(r.dataset.warm==='1') o.warm = true;
       return o;
-    }).filter(s=>s.w!=null && s.r!=null && s.r>0);
+    }).filter(s=>s.w!=null && s.r!=null && satzDa(artVon(ex), s.w, s.r));
     if(!sets.length) continue;
     const note = b.querySelector('.note').value.trim()||null;
     entries.push({id:uid(), sessionId:sid, date, exercise:ex, sets, note,
@@ -2509,11 +2500,11 @@ function zeigeAbschluss(g, prs, dauer){
   const kachel=(k,v)=>'<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>';
   const q=x=>abschluss.ov.querySelector(x);
   q('.ab-t').textContent = name+' · '+tagKurz(g[0].date);
-  q('.stats').innerHTML = (dauer ? kachel('Dauer', dauerText(dauer)) : '') + kachel('Sätze', z.saetze) + kachel('Volumen', nf(z.vol,0)+' kg') + kachel('Rekorde', prs.length);
+  q('.stats').innerHTML = (dauer ? kachel('Dauer', dauerText(dauer)) : '') + kachel('Sätze', z.saetze) + (z.vol ? kachel('Volumen', nf(z.vol,0)+' kg') : '') + kachel('Rekorde', prs.length);
   q('.ab-v').textContent = d==null ? '' : Math.abs(d)<1 ? 'Gleich viel Volumen wie '+vorTagen(letzte[0].date)+'.'
     : nf(Math.abs(d),0)+' % '+(d>0?'mehr':'weniger')+' Volumen als beim letzten Mal ('+vorTagen(letzte[0].date)+').';
-  q('.ab-l').innerHTML = prs.map(p=>'<li><span>'+esc(p.ex)+'</span><span class="pr">e1RM '+nf(p.neu,1)+' kg</span><span class="ab-alt">vorher '+nf(p.alt,1)+'</span></li>').join('');
-  q('.ab-e').style.display = prs.length ? '' : 'none';
+  q('.ab-l').innerHTML = prs.map(p=>'<li><span>'+esc(p.ex)+'</span><span class="pr">'+bestText(p.ex,p.neu)+'</span><span class="ab-alt">vorher '+nf(p.alt,1)+'</span></li>').join('');
+  q('.ab-e').style.display = prs.some(p=>artVon(p.ex)==='kg') ? '' : 'none';
   q('.ab-n').textContent = n && g[0].day ? 'Als Nächstes: '+n.d.name : '';
   abschluss.auf();
 }
@@ -2608,10 +2599,10 @@ function rekorde(g){
   }
   return out;
 }
-const saetzeText = l => l.map(x=>(x.warm?'W ':'')+komma(x.w)+' × '+x.r).join(', ');
+const saetzeText = (l, ex) => l.map(x=>(x.warm?'W ':'')+(artVon(ex)==='kg' ? komma(x.w)+' × '+x.r : satzText(ex,x))).join(', ');
 const uebungZeile = (w, pr) => '<div class="uebung"><b>'+esc(w.exercise)+'</b>'+(pr.some(p=>p.ex===w.exercise)?' <span class="pr">Rekord</span>':'')
   + (w.swapped?'<span class="uebung-s">statt '+esc(w.swapped)+'</span>':'')
-  + '<span class="uebung-s">'+saetzeText(w.sets)+'</span>'+(w.note?'<span class="uebung-s">„'+esc(w.note)+'“</span>':'')+'</div>';
+  + '<span class="uebung-s">'+saetzeText(w.sets, w.exercise)+'</span>'+(w.note?'<span class="uebung-s">„'+esc(w.note)+'“</span>':'')+'</div>';
 function renderWList(){
   const groups = {};
   for(const w of db.workouts){
@@ -2624,7 +2615,7 @@ function renderWList(){
     return `<li class="einheit">
       <button class="zeile" data-einheit="${esc(key)}" aria-expanded="${auf}">
         <span class="zeile-m"><span class="li-t">${esc(g[0].day||'Freies Training')} <span class="einheit-d">${tagKurz(g[0].date)}</span></span>
-        <span class="li-s">${anzahl(g.length,'Übung','Übungen')} · ${anzahl(z.saetze,'Satz','Sätze')} · ${nf(z.vol,0)} kg</span>
+        <span class="li-s">${anzahl(g.length,'Übung','Übungen')} · ${anzahl(z.saetze,'Satz','Sätze')}${z.vol ? ' · '+nf(z.vol,0)+'\xa0kg' : ''}</span>
         ${pr.length?`<span class="pr">${anzahl(pr.length,'Rekord','Rekorde')}</span>`:''}</span>${ic(auf?'oben':'unten')}</button>${menuBtn(key)}
       ${auf?`<div class="einheit-m">${g.map(w=>uebungZeile(w, pr)).join('')}</div>`:''}
     </li>`;
@@ -2794,31 +2785,6 @@ function sparkSVG(p){
     +'<path d="'+smoothPath(co)+'" fill="none" stroke="var(--blue)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'
     +'<circle cx="'+z[0].toFixed(1)+'" cy="'+z[1].toFixed(1)+'" r="9" fill="var(--ink)"/></svg>';
 }
-function renderSteps(){
-  const e=dayEntry($('#bdate').value||TODAY)||{};
-  $('#steps').value = e.steps!=null ? de(e.steps) : '';
-}
-$('#steps').addEventListener('change', async()=>{
-  const d=$('#bdate').value||TODAY, roh=$('#steps').value.trim(), n=Number(roh.replace(/[.\s\u00a0]/g,''));
-  if(roh && !(Number.isInteger(n) && n>=0 && n<=200000)){ toast('Bitte eine ganze Zahl eingeben, z. B. 8500'); renderSteps(); return; }
-  if(roh) dayEntry(d,true).steps=n; else { const e=dayEntry(d); if(!e || e.steps==null) return; delete e.steps; }
-  await Store.save(db); renderAll(); toast(roh ? de(n)+' Schritte gespeichert' : 'Schritte gelöscht');
-});
-// Kurzbefehl liefert je Tag eine Zeile "2026-12-22;8500". Eine Web-App darf Health nicht selbst lesen.
-// Mehrere Werte fuer einen Tag heisst: nicht nach Tag gruppiert, iPhone und Uhr zaehlten doppelt.
-function leseSchritte(text){
-  const tage={};
-  for(const z of String(text).split(/\n/)){
-    const m=z.trim().match(/^(\d{4}-\d{2}-\d{2})\s*;\s*(\d[\d.,]*)[^\d;]*$/);
-    if(!m || !isDay(m[1])) continue;
-    const n=Math.round(Number(/^\d{1,3}([.,]\d{3})+$/.test(m[2]) ? m[2].replace(/[.,]/g,'') : m[2].replace(',','.')));
-    if(!(n>=0 && n<=200000) || m[1]>TODAY) continue;
-    if(m[1] in tage) return {doppelt:true, tage:{}};
-    tage[m[1]]=n;
-  }
-  return {doppelt:false, tage};
-}
-$('#steps').addEventListener('keydown', e=>{ if(e.key==='Enter') e.target.blur(); });
 $('#dayNote').addEventListener('keydown', e=>{ if(e.key==='Enter') e.target.blur(); });
 
 let curMeal = null;
@@ -2942,7 +2908,7 @@ function renderMeals(){
     if(await sichern()) toast('Menge geändert');
   });
 }
-$('#bdate').addEventListener('change', ()=>{ renderMeals(); renderNutri(); renderWater(); renderMeas(); renderDayNote(); renderSteps(); });
+$('#bdate').addEventListener('change', ()=>{ renderMeals(); renderNutri(); renderWater(); renderForm(); renderDayNote(); });
 
 
 /* ---------------- Suche: Normalisierung, Fuzzy-Scoring, lokale Quellen ---------------- */
@@ -3873,7 +3839,6 @@ function loadLib(name, src){
   });
 }
 const loadZX = ()=>loadLib('ZXing','vendor/zxing.min.js');
-const loadXLSX = ()=>loadLib('XLSX','vendor/xlsx.full.min.js');
 const scanOv=document.createElement('div'); scanOv.id='scanOv'; scanOv.className='pickov'; scanOv.style.display='none';
 scanOv.innerHTML=`<div class="picksheet">
   <div class="li-t" style="margin-bottom:8px">Barcode scannen</div>
@@ -4102,6 +4067,12 @@ function progressHint(ex){
   if(!l) return null;
   const ws = workSets(l).filter(s=>s.w!=null && s.r!=null && s.r>0);
   if(!ws.length) return null;
+  const art = artVon(ex);
+  if(art==='lauf') return null;
+  if(art!=='kg'){
+    const top = ws.reduce((a,s)=>s.r>a.r?s:a), r = top.r + (art==='zeit'?5:1);
+    return { von: top.w, w: top.w, r, text: 'Vorschlag: '+komma(r)+({zeit:' Sek.', min:' Min.'}[art]||' Wdh.') };
+  }
   const topW = Math.max(...ws.map(s=>s.w));
   const minR = Math.min(...ws.filter(s=>s.w===topW).map(s=>s.r));
   const rirs = ws.filter(s=>s.rir!=null).map(s=>s.rir);
@@ -4124,7 +4095,7 @@ function atVorgabe(rows, i, l){
   const r = rows[i], warm = r.dataset.warm==='1';
   const art = x=>(x.dataset.warm==='1')===warm;
   const k = rows.slice(0,i).filter(art).length;
-  const alt = l ? l.sets.filter(x=>!!x.warm===warm && x.r>0) : [];
+  const alt = l ? l.sets.filter(x=>!!x.warm===warm && x.r!=null) : [];
   const heute = rows.slice(0,i).filter(x=>art(x) && x.dataset.done==='1').map(x=>{
     const v=x.querySelectorAll('input'); return {w:v[0].value, r:v[1].value}; }).pop();
   const q = alt[k] || heute || alt[alt.length-1] || {};
@@ -4145,6 +4116,7 @@ trainOv.innerHTML = `
       <div class="atmenu" style="display:none">
         <button class="link" data-at="tausch"></button>
         <button class="link" data-at="notiz">Notiz und Hinweis</button>
+        <button class="link" data-at="art"></button>
         <button class="link" data-at="weg">Übung entfernen</button>
         <button class="link" data-at="neu">Übung hinzufügen</button>
         <button class="link" data-at="datum">Datum ändern</button>
@@ -4196,6 +4168,7 @@ function renderAT(){
   const b = bs[atEx];
   const ex = atName(b);
   const rows = atRows(b);
+  const art = artVon(ex);
   const gesamt = atAllRows().length, fertig = atDoneCount();
 
   trainOv.querySelector('.atex').innerHTML = esc(ex)+anlBtn(ex);
@@ -4211,6 +4184,7 @@ function renderAT(){
   trainOv.querySelector('.atsave').textContent = edit ? 'Änderungen speichern' : 'Einheit speichern';
   trainOv.querySelector('.atcancel').textContent = edit ? 'Änderungen verwerfen' : 'Training verwerfen';
   trainOv.querySelector('[data-at=tausch]').textContent = edit ? 'Übung ändern' : 'Übung tauschen';
+  trainOv.querySelector('[data-at=art]').textContent = 'Gemessen in: '+ARTEN[art];
   $('#atDatum').value = $('#wdate').value;
   $('.atdatum').style.display = edit || atDatumOffen || $('#wdate').value!==TODAY ? '' : 'none';
 
@@ -4219,7 +4193,7 @@ function renderAT(){
   const ph = edit ? null : progressHint(ex);
   const ziel = edit ? null : zielVon(ex), notiz = b.querySelector('.note').value.trim(), hinweis = (db.exNotes[ex]||'').trim();
   const refText = (ziel ? 'Ziel: '+(ziel.r ? ziel.s+' × '+ziel.r : anzahl(ziel.s,'Satz','Sätze'))+'. ' : '') + (edit && !l ? '' : l
-    ? 'Letztes Mal ('+fmtDate(l.date)+'): ' + l.sets.map(x=>(x.warm?'W ':'')+komma(x.w)+'×'+x.r).join(' · ')
+    ? 'Letztes Mal ('+fmtDate(l.date)+'): ' + l.sets.map(x=>(x.warm?'W ':'')+(art==='kg' ? komma(x.w)+'×'+x.r : satzText(ex,x))).join(' · ')
     : 'Erste Einheit für diese Übung.');
 
   // Erledigte und offene Sätze der aktuellen Übung
@@ -4230,11 +4204,12 @@ function renderAT(){
     // Nur erledigte Saetze reagieren auf Antippen, nur sie sind ein Knopf
     const tag = done ? 'button' : 'div';
     const vor = done ? {} : atVorgabe(rows, i, l);
+    const werte = {w:v[0].value||vor.w, r:v[1].value||vor.r, p:art==='lauf' && v[2] ? v[2].value : ''};
     return '<'+tag+' class="atset'+(done?' done':'')+(warm?' warm':'')+'" data-i="'+i+'"'
-      + (done ? ' aria-label="'+(warm?'Aufwärmsatz':'Satz '+(i+1))+': '+esc(komma(v[0].value))+' kg, '+esc(v[1].value)+' Wiederholungen, erledigt. Antippen, um ihn wieder zu öffnen"' : '')+'>'
+      + (done ? ' aria-label="'+(warm?'Aufwärmsatz':'Satz '+(i+1))+': '+esc(art==='kg' ? komma(v[0].value)+' kg, '+v[1].value+' Wiederholungen' : satzText(ex,werte))+', erledigt. Antippen, um ihn wieder zu öffnen"' : '')+'>'
       + '<span class="ats-n">'+(warm?'W':(i+1))+'</span>'
-      + '<span class="ats-v">'+(komma(v[0].value||vor.w)||'—')+' kg × '+(v[1].value||vor.r||'—')
-      + (v[2] && v[2].value!=='' ? ' · RIR '+v[2].value : '')+'</span>'
+      + '<span class="ats-v">'+(art==='kg' ? (komma(werte.w)||'—')+' kg × '+(werte.r||'—')
+        + (v[2] && v[2].value!=='' ? ' · RIR '+v[2].value : '') : esc(satzText(ex,werte)))+'</span>'
       + '<span class="ats-c">'+(done?ic('ok'):'')+'</span></'+tag+'>';
   }).join('');
 
@@ -4242,22 +4217,26 @@ function renderAT(){
   const akt = offen >= 0 ? rows[offen] : null;
   const av = akt ? akt.querySelectorAll('input') : null;
   const vor = akt ? atVorgabe(rows, offen, l) : null;
+  const [f1, f2] = {kg:['kg','Wdh.'], wdh:['Zusatz kg','Wdh.'], zeit:['Zusatz kg','Sek.'], min:['Zusatz kg','Min.'], lauf:['km','Min.']}[art];
+  const kgWert = akt ? av[0].value||vor.w : '', drittes = akt && av[2] ? av[2].value : '';
 
   trainOv.querySelector('.atbody').innerHTML =
       '<div class="atref">'+esc(refText)+'</div>'
     + '<input class="atmerk" type="text" autocomplete="off" aria-label="Notiz zur Übung, bleibt fürs nächste Mal" placeholder="Notiz zur Übung (bleibt fürs nächste Mal)" value="'+esc(hinweis)+'">'
     + (notiz ? '<div class="atnotiz"><b>Notiz:</b> '+esc(notiz)+'</div>' : '')
     + (!edit && l && l.note ? '<div class="atnotiz"><b>Letztes Mal notiert:</b> '+esc(l.note)+'</div>' : '')
-    + (!edit && !l && neuling() ? '<div class="anfang">Nimm ein Gewicht, mit dem du 8 bis 12 saubere Wiederholungen schaffst.</div>' : '')
+    + (!edit && !l && art==='kg' && neuling() ? '<div class="anfang">Nimm ein Gewicht, mit dem du 8 bis 12 saubere Wiederholungen schaffst.</div>' : '')
     + (ph ? '<div class="atsug">'+esc(ph.text)+'<button class="link atsug-use">übernehmen</button></div>' : '')
     + '<div class="atsets">'+liste+'</div>'
     + (akt
         ? '<div class="atnow">'
           + '<div class="atnow-l">Satz '+(offen+1)+(akt.dataset.warm==='1'?' · Aufwärmen':'')+'<button class="rund at-weg" aria-label="Diesen Satz entfernen">'+ic('weg')+'</button></div>'
           + '<div class="atnow-in">'
-          +   '<label><span>kg</span><input class="at-w" type="number" step="0.5" inputmode="decimal" value="'+(av[0].value||vor.w)+'"></label>'
-          +   '<label><span>Wdh.</span><input class="at-r" type="number" step="1" inputmode="numeric" value="'+(av[1].value||vor.r)+'"></label>'
-          +   '<div class="atf"><div class="atf-l"><span aria-hidden="true">RIR</span>'+hilfeBtn('rir')+'</div><input class="at-rir" aria-label="RIR, Wiederholungen in Reserve" type="number" step="1" min="0" max="'+RIR_MAX+'" inputmode="numeric" value="'+((av[2]&&av[2].value)||'')+'"></div>'
+          +   '<label><span>'+f1+'</span><input class="at-w" type="number" step="'+(art==='lauf'?'0.01':'0.5')+'" inputmode="decimal" value="'+(art!=='kg' && !+kgWert ? '' : kgWert)+'"></label>'
+          +   '<label><span>'+f2+'</span><input class="at-r" type="number" step="1" inputmode="numeric" value="'+(art==='lauf' && !+(av[1].value||vor.r) ? '' : av[1].value||vor.r)+'"></label>'
+          +   (istZeit(art) ? '<input class="at-rir" type="hidden">'
+              : art==='lauf' ? '<label><span>Puls</span><input class="at-rir" type="number" step="1" inputmode="numeric" value="'+drittes+'"></label>'
+              : '<div class="atf"><div class="atf-l"><span aria-hidden="true">RIR</span>'+hilfeBtn('rir')+'</div><input class="at-rir" aria-label="RIR, Wiederholungen in Reserve" type="number" step="1" min="0" max="'+RIR_MAX+'" inputmode="numeric" value="'+((av[2]&&av[2].value)||'')+'"></div>')
           + '</div>'
           + '<div class="atnow-a">'
           +   '<button class="ghost at-warm" aria-pressed="'+(akt.dataset.warm==='1')+'">'+(akt.dataset.warm==='1'?ic('ok'):'')+'Aufwärmsatz</button>'
@@ -4296,14 +4275,16 @@ function renderAT(){
     };
     q('.at-ok').onclick = ()=>{
       const w=num(q('.at-w').value), r=num(q('.at-r').value), ri=num(q('.at-rir').value);
-      if(w==null || r==null || !(r>0)){ toast('Gewicht und Wiederholungen eintragen'); return; }
-      av[0].value = q('.at-w').value;
-      av[1].value = q('.at-r').value;
-      if(av[2]) av[2].value = (ri!=null && ri>=0 && ri<=RIR_MAX) ? String(Math.round(ri)) : '';
+      if((w==null && art==='kg') || !satzDa(art, w, r)){
+        toast({kg:'Gewicht und Wiederholungen', wdh:'Wiederholungen', zeit:'Sekunden', min:'Minuten', lauf:'Kilometer oder Minuten'}[art]+' eintragen'); return; }
+      av[0].value = q('.at-w').value || (art==='kg' ? '' : '0');
+      av[1].value = q('.at-r').value || (art==='lauf' ? '0' : '');
+      const [min3, max3] = art==='lauf' ? [30,250] : [0,RIR_MAX];
+      if(av[2]) av[2].value = (ri!=null && ri>=min3 && ri<=max3) ? String(Math.round(ri)) : '';
       akt.dataset.done = '1';
       if(edit){ markUnsaved(); renderAT(); return; }
       markSet(); markUnsaved();
-      if(akt.dataset.warm !== '1') startRest(ex);   // nach Aufwärmsätzen keine volle Pause
+      if(akt.dataset.warm !== '1' && art!=='lauf') startRest(ex);   // nach Aufwärmsätzen keine volle Pause
       // Ist die Übung fertig, automatisch zur nächsten offenen springen
       const restOffen = atRows(atBlocks()[atEx]).some(x=>x.dataset.done!=='1');
       if(!restOffen){
@@ -4359,6 +4340,13 @@ const atAktion = {
     b.remove();
   },
   datum(){ atDatumOffen=true; },
+  async art(b){
+    const ex=atName(b), wahl=Object.keys(ARTEN);
+    const i=await askChoice('„'+ex+'“ messen in', ['Gewicht (kg × Wdh.)','Wiederholungen','Zeit in Sekunden','Zeit in Minuten','Strecke (km, Minuten)']);
+    if(i===null || wahl[i]===artVon(ex)) return;
+    if(!await darfUmstellen(ex, atRows(b).some(x=>x.dataset.done==='1'))) return;
+    setzeArt(ex, wahl[i]); await Store.save(db); renderAll();
+  },
   notiz(b){
     const q=x=>notizSheet.ov.querySelector(x);
     q('.nz-h').textContent=atName(b); q('#nzNotiz').value=b.querySelector('.note').value; q('#nzHinweis').value=db.exNotes[atName(b)]||'';
@@ -4651,7 +4639,7 @@ function renderGoals(){
   const byG = {};
   for(const w of db.workouts){ if(inWeek(w.date)){ const grp = muscleOf(w.exercise); byG[grp] = (byG[grp]||0) + workSets(w).length; } }
   let html = goalBar('Einheiten', sessions, g.sessions);
-  const da = GROUP_ORDER.filter(x=>byG[x]), voll = da.filter(x=>byG[x]>=g.setsPerMuscle).length;
+  const da = GROUP_ORDER.filter(x=>byG[x] && x!=='Ausdauer'), voll = da.filter(x=>byG[x]>=g.setsPerMuscle).length;
   if(da.length){
     html += '<button class="more" id="goalMehr" aria-expanded="'+goalsAuf+'">'+(goalsAuf ? 'Sätze pro Muskelgruppe (Ziel '+g.setsPerMuscle+')' : anzahl(da.length,'Muskelgruppe','Muskelgruppen')+' trainiert, '+voll+' am Ziel')+ic(goalsAuf?'oben':'unten')+'</button>';
     if(goalsAuf) html += da.map(x=>goalBar(x, byG[x], g.setsPerMuscle)).join('');
@@ -4796,7 +4784,8 @@ function anKoerper(b){
   const frisch=x=>!lang || T(x.date)>T(letzt.date)-60*864e5;
   const slope=spanne>=13 ? linSlope(wiegungen.filter(frisch).map(x=>({x:T(x.date)/864e5, y:x.weight}))) : null;
   const perWk=slope!=null ? slope*7 : null;
-  const kcAvg=mittel(b.filter(x=>x.date<TODAY && x.kcal!=null && frisch(x)).map(x=>x.kcal));   // ohne den unfertigen heutigen Tag
+  const gegessen=b.filter(x=>x.date<TODAY && x.kcal!=null && frisch(x)), halb=halbeTage(gegessen);
+  const kcAvg=mittel(gegessen.filter(x=>!halb.has(x)).map(x=>x.kcal));   // ohne den unfertigen heutigen Tag und halbe Tage
   const maint=(slope!=null && kcAvg!=null) ? kcAvg-slope*7700 : null;
   let satz='Nach zwei Wochen mit Wiegungen siehst du hier deinen Trend. Kürzere Schwankungen sind meist nur Wasser.';
   if(perWk!=null){
@@ -4811,27 +4800,10 @@ function anKoerper(b){
       kachel('Erhaltungs&shy;bedarf'+hilfeBtn('erhalt'), nf(maint,0), 'kcal am Tag, geschätzt')
     + kachel('ø Kalorien', nf(kcAvg,0), lang?'kcal am Tag, letzte 60 Tage':'kcal am Tag gegessen');
 
-  // Umfaenge
-  const rows=b.filter(x=>x.meas && MEAS_SITES.some(m=>x.meas[m.k]!=null));
-  const aktiv=MEAS_SITES.filter(m=>rows.some(r=>r.meas[m.k]!=null)), km=korn(rows.map(r=>r.date));
-  const reihe=m=>rows.filter(r=>r.meas[m.k]!=null).map(r=>({date:r.date, y:r.meas[m.k]}));
-  $('#c-meas').innerHTML = rows.length ? chart(aktiv.map(m=>{ const p=buendel(reihe(m),km); return {pts:p, color:m.color, w:3.5, smooth:true, dots:p.length<=14?4.5:0}; }), {h:190, name:'Umfänge in cm'}) : '';
-  $('#measLegend').innerHTML = aktiv.map(m=>'<span><i style="background:'+m.color+'"></i>'+m.label+'</span>').join('');
-  $('#measStats').innerHTML = aktiv.map(m=>{ const v=reihe(m), z=v[v.length-1].y; return kachel(m.label, dec1(z), v.length>1 ? nfs(z-v[0].y,1)+' cm im Zeitraum' : 'cm, erste Messung'); }).join('');
-
-  // Schritte
-  const st=b.filter(x=>x.steps!=null).map(x=>({date:x.date, y:x.steps})), ks=korn(st.map(x=>x.date));
-  $('#i-steps').innerHTML = st.length ? 'Im Schnitt <b>'+nf(mittel(st.map(x=>x.y)),0)+' Schritte</b> am Tag, eingetragen an '+anzahl(st.length,'Tag','Tagen')+'.' : '';
-  $('#c-steps').innerHTML = st.length ? chart([{pts:buendel(st,ks), color:'var(--vol)', type:'bar'}], {zero:true, h:170, name:'Schritte, '+kornWort(ks)}) : '';
-  $('#stepsLegende').textContent = ks==='tag' ? '' : kornWort(ks)+' der Schritte am Tag';
-
-  const hatM=x=>x.meas&&Object.keys(x.meas).length;
   anLeer('koerper', [
     {id:'#c-weight', name:'Gewicht', wo:'koerper', da:wiegungen.length>0},
-    {id:'#c-meas', name:'Umfänge', wo:'koerper', da:rows.length>0},
-    {id:'#c-steps', name:'Schritte', wo:'koerper', da:st.length>0},
-  ], db.body.some(x=>x.weight!=null||x.steps!=null||hatM(x)),
-  'Wiege dich ein paar Mal, dann siehst du hier deinen Verlauf. Umfänge und Schritte kommen dazu, sobald du sie einträgst.', 'Gewicht eintragen',
+  ], db.body.some(x=>x.weight!=null),
+  'Wiege dich ein paar Mal, dann siehst du hier deinen Verlauf.', 'Gewicht eintragen',
   ()=>{ showView('koerper'); const wb=$('.wadd'); if(wb) wb.click(); });
 }
 
@@ -4848,7 +4820,7 @@ function anKraft(b, inWin, win){
     : 'Ab drei Einheiten einer Übung siehst du hier, ob du stärker wirst.';
   $('#exUebersicht').innerHTML = (anExAlle?liste:liste.slice(0,6)).map(({ex,p,plus})=>{
     const k=korn(p.map(x=>x.date)), z=p[p.length-1];
-    return '<li><button class="zeile" data-uebung="'+esc(ex)+'"><span class="zeile-m"><span class="li-t">'+esc(ex)+'</span><span class="li-s">'+(z.best>0?'e1RM '+nf(z.best,1)+' kg':'ohne Gewicht')+'</span></span>'
+    return '<li><button class="zeile" data-uebung="'+esc(ex)+'"><span class="zeile-m"><span class="li-t">'+esc(ex)+'</span><span class="li-s">'+(z.best>0 ? bestText(ex,z.best) : z.min ? nf(z.min,0)+' Min.' : 'ohne Gewicht')+'</span></span>'
       + miniKurve(buendel(p.map(x=>({date:x.date,y:x.best})),k,'max'))+'<span class="ue-g'+(plus==null?' wenig':'')+'">'+(plus!=null?nfs(plus,1)+' %':anzahl(p.length,'Einheit','Einheiten'))+'</span>'+ic('rechts')+'</button></li>';
   }).join('') + (liste.length>6 ? '<li class="li-mehr"><button class="more" aria-expanded="'+anExAlle+'">'+(anExAlle?'Weniger anzeigen':'Alle '+liste.length+' anzeigen')+'</button></li>' : '');
   $$('#exUebersicht [data-uebung]').forEach(x=>x.onclick=()=>oeffneUebung(x.dataset.uebung));
@@ -4880,6 +4852,7 @@ function anKraft(b, inWin, win){
   // ---- Saetze pro Muskelgruppe und Woche ----
   const je={}; for(const w of wo){ const g=muscleOf(w.exercise); je[g]=(je[g]||0)+sessionStats(w).n; }
   const ziel=db.goals.setsPerMuscle||10;
+  delete je.Ausdauer;
   if(nSess){
     const von=Math.max(win.from||0, T(tage[0])), wochen=Math.max(1,(Date.now()-von)/6048e5), max=Math.max(ziel,...Object.values(je).map(v=>v/wochen));
     $('#muscleHint').textContent='Arbeitssätze pro Woche im Schnitt. Dein Ziel sind '+ziel+' je Muskelgruppe.';
@@ -4887,39 +4860,49 @@ function anKraft(b, inWin, win){
       return '<div class="mbar"><div class="mbar-top"><span>'+g+'</span><span class="mbar-v">'+nf(v,1)+(nf(v,1)==='1'?' Satz':' Sätze')+'</span></div><div class="mbar-track"><i style="width:'+Math.round(v/max*100)+'%"></i></div></div>'; }).join('');
   }
 
+  // ---- Schlaf und Tagesform neben der Kraft ----
+  const fv=formVergleich(wo);
+  $('#i-form').innerHTML = fv.length
+    ? fv.map(x=>(x.k==='schlaf'?'Nach gutem Schlaf':'Bei guter Tagesform')+' warst du <b>'+(Math.abs(x.diff)<1 ? 'gleich stark' : nf(Math.abs(x.diff),1)+' % '+(x.diff>0?'stärker':'schwächer'))+'</b> als an schlechten Tagen.').join('<br>')
+    : 'Tippe unter „Körper“ Schlaf und Tagesform an. Ab je drei Trainingstagen mit guten (4–5) und schlechten (1–2) Werten siehst du hier den Unterschied.';
+
   // ---- Rekorde ----
   const bestBy={}, prLog=[];
   for(const w of [...db.workouts].sort((a,c)=>a.date<c.date?-1:1)){ const e=sessionStats(w).best; if(e>(bestBy[w.exercise]||0)+1e-9){ if(inWin(w.date)) prLog.push({date:w.date,ex:w.exercise,e}); bestBy[w.exercise]=e; } }
   prLog.reverse();
-  $('#prlog').innerHTML = prLog.length ? (prAlle?prLog:prLog.slice(0,5)).map(p=>`<li><div class="li-main"><div class="li-t">${esc(p.ex)}</div><div class="li-s">e1RM ${nf(p.e,1)} kg</div></div><div class="li-d">${fmtDate(p.date)}</div></li>`).join('')
+  $('#prlog').innerHTML = prLog.length ? (prAlle?prLog:prLog.slice(0,5)).map(p=>`<li><div class="li-main"><div class="li-t">${esc(p.ex)}</div><div class="li-s">${bestText(p.ex,p.e)}</div></div><div class="li-d">${fmtDate(p.date)}</div></li>`).join('')
     + (prLog.length>5 ? '<li class="li-mehr"><button class="more" aria-expanded="'+prAlle+'">'+(prAlle?'Weniger anzeigen':'Alle '+prLog.length+' anzeigen')+'</button></li>' : '')
-    : '<div class="emptybox"><div class="eb-t">Keine neuen Rekorde</div><div class="eb-s">Ein Rekord entsteht, wenn der e1RM einer Übung den bisherigen Bestwert übertrifft.</div></div>';
+    : '<div class="emptybox"><div class="eb-t">Keine neuen Rekorde</div><div class="eb-s">Ein Rekord entsteht, wenn du bei einer Übung deinen bisherigen Bestwert übertriffst.</div></div>';
   { const mb=$('#prlog .more'); if(mb) mb.onclick=()=>{ prAlle=!prAlle; renderAnalysis(); }; }
 
-  anLeer('kraft', ['#exUebersicht','#c-vol','#muscleBal','#prlog'].map(id=>({id, da:nSess>0})), db.workouts.length>0,
+  anLeer('kraft', ['#exUebersicht','#c-vol','#muscleBal','#i-form','#prlog'].map(id=>({id, da:nSess>0})), db.workouts.length>0,
   'Nach deinem ersten Training siehst du hier Kraft, Volumen und Rekorde.', 'Training starten', startTraining);
 }
 
 function anUebung(ex, p, b){
-  const T=mittag, plus=kraftPlus(p), mitKg=p.some(x=>x.best>0), k=korn(p.map(x=>x.date));
+  const T=mittag, art=artVon(ex), plus=kraftPlus(p), mitKg=p.some(x=>x.best>0), k=korn(p.map(x=>x.date));
+  const was={kg:'Geschätztes Höchstgewicht (e1RM) in kg', wdh:'Meiste Wiederholungen in einem Satz', zeit:'Längste Zeit in Sekunden', min:'Längste Zeit in Minuten', lauf:'Längste Strecke in km'}[art];
   $('#exTitel').textContent=ex||'Keine Übung';
   $('#i-str').innerHTML = !p.length ? 'Im gewählten Zeitraum gibt es keine Einheit mit dieser Übung.'
-    : !mitKg ? 'Für diese Übung ist kein Gewicht eingetragen. Deshalb lässt sich keine Maximalkraft schätzen.'
+    : !mitKg ? 'Für diese Übung ist noch kein vergleichbarer Wert eingetragen.'
     : plus==null ? (p.length===1?'Erst eine Einheit':'Erst zwei Einheiten')+' im Zeitraum. Ab drei siehst du hier, ob du stärker wirst.'
-    : (plus>1?'Du wirst stärker: ':plus<-1?'Deine Kraft geht zurück: ':'Deine Kraft ist gehalten: ')+'<b>'+nfs(plus,1)+' %</b> über '+p.length+' Einheiten.'+(plus<-1?' Achte auf Erholung und Volumen.':'');
+    : (plus>1?(art==='lauf'?'Du schaffst mehr: ':'Du wirst stärker: '):plus<-1?'Dein Bestwert geht zurück: ':'Dein Bestwert ist gehalten: ')+'<b>'+nfs(plus,1)+' %</b> über '+p.length+' Einheiten.'+(plus<-1?' Achte auf Erholung und Volumen.':'');
   let best=0;
   const e1=buendel(p.map(x=>({date:x.date,y:x.best})),k,'max').map(x=>{ const pr=x.y>best+1e-9; best=Math.max(best,x.y); return {...x,pr}; });
   // Bei vielen Punkten nur den Bestwert markieren, sonst verdecken die Markierungen die Kurve
   const viele=e1.length>14, top=e1.findIndex(x=>x.y===best);
   if(viele) e1.forEach((x,i)=>{ x.pr=i===top; });
-  $('#strLegende').textContent='Geschätztes Höchstgewicht (e1RM) in kg'+(k==='tag'?'':k==='woche'?', bester Wert je Woche':', bester Wert je Monat')+'. '+(viele?'Der große Punkt ist dein Bestwert.':'Ein großer Punkt ist ein neuer Bestwert.');
-  $('#c-str').innerHTML = mitKg ? chart([{pts:e1, color:'var(--accent)', w:3.5, dots:e1.length<=14?3:0, prs:true}], {name:'e1RM in kg'}) : '';
+  $('#strLegende').textContent=was+(k==='tag'?'':k==='woche'?', bester Wert je Woche':', bester Wert je Monat')+'. '+(viele?'Der große Punkt ist dein Bestwert.':'Ein großer Punkt ist ein neuer Bestwert.');
+  $('#c-str').innerHTML = mitKg ? chart([{pts:e1, color:'var(--accent)', w:3.5, dots:e1.length<=14?3:0, prs:true}], {name:was}) : '';
   $('#strLegende').style.display=mitKg?'':'none';
-  $('#exStats').innerHTML = mitKg ? kachel('Bestes e1RM', nf(best,1), 'kg im Zeitraum')+kachel('Einheiten', p.length, 'zuletzt '+vorTagen(p[p.length-1].date)) : '';
-  // Volumen: eigenes Diagramm statt zweiter Achse
-  $('#exVolCard').style.display=mitKg?'':'none';
-  $('#c-exvol').innerHTML = mitKg ? chart([{pts:buendel(p.map(x=>({date:x.date,y:x.vol})),k), color:'var(--vol)', type:'bar'}],{zero:true,h:150,name:'Volumen pro Einheit in kg'}) : '';
-  $('#exVolLegende').textContent='Volumen pro Einheit in kg'+(k==='tag'?'':', '+kornWort(k));
+  $('#exStats').innerHTML = mitKg ? (art==='kg' ? kachel('Bestes e1RM', nf(best,1), 'kg im Zeitraum') : kachel('Bestwert', bestText(ex,best), 'im Zeitraum'))+kachel('Einheiten', p.length, 'zuletzt '+vorTagen(p[p.length-1].date)) : '';
+  // Volumen: eigenes Diagramm statt zweiter Achse. Ausdauer zeigt dort die Dauer.
+  const mass = art==='lauf' ? 'min' : 'vol', einheit = art==='lauf' ? 'Dauer pro Einheit in Minuten' : 'Volumen pro Einheit in kg';
+  const mitVol = p.some(x=>x[mass]>0);
+  $('#exVolCard').style.display=mitVol?'':'none';
+  $('#exVolCard h2').textContent = art==='lauf' ? 'Dauer' : 'Volumen';
+  $('#c-exvol').innerHTML = mitVol ? chart([{pts:buendel(p.map(x=>({date:x.date,y:x[mass]})),k), color:'var(--vol)', type:'bar'}],{zero:true,h:150,name:einheit}) : '';
+  $('#exVolLegende').textContent=einheit+(k==='tag'?'':', '+kornWort(k));
 
   // Kraft und Koerpergewicht
   const gewogen=b.filter(x=>x.weight!=null).map(x=>({t:T(x.date), w:x.weight}));
@@ -4928,7 +4911,7 @@ function anUebung(ex, p, b){
     for(const g of gewogen){ const a=Math.abs(g.t-t); if(a<bd){ bd=a; g0=g; } }
     return g0 && bd<=5*864e5 ? g0.w : null;
   };
-  const rel=mitKg ? p.map(x=>({date:x.date, e:x.best, w:bwAt(x.date)})).filter(x=>x.w!=null && x.e>0) : [];
+  const rel=mitKg && art==='kg' ? p.map(x=>({date:x.date, e:x.best, w:bwAt(x.date)})).filter(x=>x.w!=null && x.e>0) : [];
   $('#relCard').style.display=rel.length>=2?'':'none';
   if(rel.length<2) return;
   const A=rel[0], L=rel[rel.length-1], dW=(L.w/A.w-1)*100, dE=(L.e/A.e-1)*100, dR=((L.e/L.w)/(A.e/A.w)-1)*100;
@@ -4941,7 +4924,8 @@ function anUebung(ex, p, b){
 
 function anErnaehrung(b, win){
   const T=mittag, kt=calorieTarget().kcal || db.goals.kcalTarget || null;
-  const alle=b.filter(x=>x.kcal!=null).map(x=>({date:x.date,y:x.kcal})), fertig=alle.filter(x=>x.date<TODAY), k=korn(alle.map(x=>x.date));
+  const roh=b.filter(x=>x.kcal!=null), halb=halbeTage(roh.filter(x=>x.date<TODAY));
+  const alle=roh.map(x=>({date:x.date,y:x.kcal})), fertig=roh.filter(x=>x.date<TODAY && !halb.has(x)).map(x=>({date:x.date,y:x.kcal})), k=korn(alle.map(x=>x.date));
   // Der heutige Tag ist noch nicht zu Ende und zaehlt deshalb nicht als verfehlt
   let drin=0, drueber=0, drunter=0;
   if(kt) for(const x of fertig){ const d=x.y-kt; if(Math.abs(d)<=kt*0.07) drin++; else if(d>0) drueber++; else drunter++; }
@@ -4951,7 +4935,8 @@ function anErnaehrung(b, win){
   const bk=buendel(alle,k);
   $('#c-kcaltarget').innerHTML = alle.length ? chart([{pts:bk, color:'var(--vol)', type:'bar'}].concat(kt&&bk.length>1?[{pts:[bk[0],bk[bk.length-1]].map(p=>({x:p.x,y:kt})), color:'var(--ink)', w:3, dash:true}]:[]), {zero:true, name:'Kalorien, '+kornWort(k)}) : '';
   const seit=win.from!=null ? win.from : alle.length ? T(alle[0].date) : 0, moeglich=Math.max(alle.length, Math.round((T(TODAY)-seit)/864e5)+(win.from!=null?0:1));
-  $('#kcalCoverage').textContent=(kornWort(k)+(kt&&bk.length>1?', gepunktet dein Ziel':''))+'. Eingetragen an '+alle.length+' von '+anzahl(moeglich,'Tag','Tagen')+'.';
+  $('#kcalCoverage').textContent=(kornWort(k)+(kt&&bk.length>1?', gepunktet dein Ziel':''))+'. Eingetragen an '+alle.length+' von '+anzahl(moeglich,'Tag','Tagen')+'.'
+    + (halb.size ? ' '+anzahl(halb.size,'halb eingetragener Tag zählt','halb eingetragene Tage zählen')+' beim Ziel nicht mit.' : '');
   const av=mittel(fertig.map(x=>x.y));
   $('#kcalStats').innerHTML = av==null ? '' : kachel('ø pro Tag', nf(av,0), 'kcal'+(kt ? Math.round(Math.abs(av-kt))===0?', genau im Ziel' : ', '+nf(Math.abs(av-kt),0)+(av>kt?' über':' unter')+' dem Ziel' : ''))
     + (kt ? kachel('Über dem Ziel', drueber, (drueber===1?'Tag':'Tage')+'. Unter dem Ziel: '+drunter) : '');
@@ -5056,103 +5041,27 @@ function renderBackupHinweis(){
   $('#backupJetzt').onclick=()=>$('#expJson').click();
   $('#backupSpaeter').onclick=()=>{ try{ localStorage.setItem(BACKUP_KEY, TODAY); }catch(e){} host.innerHTML=''; };
 }
-{ $$('#v-data [data-pick]').forEach(b=>b.onclick=()=>{ const f=$('#'+b.dataset.pick); if(f) f.click(); }); }
 
-/* ---------------- CSV / Sicherung ---------------- */
-let csv = null;
-function parseCSV(text){
-  const sep = (text.split('\n')[0].match(/;/g)||[]).length > (text.split('\n')[0].match(/,/g)||[]).length ? ';' : ',';
-  const rows = text.trim().split(/\r?\n/).map(line=>{
-    const out=[]; let cur='', q=false;
-    for(let i=0;i<line.length;i++){
-      const c=line[i];
-      if(c==='"'){ if(q && line[i+1]==='"'){cur+='"';i++;} else q=!q; }
-      else if(c===sep && !q){ out.push(cur); cur=''; }
-      else cur+=c;
-    }
-    out.push(cur);
-    return out.map(s=>s.trim());
-  }).filter(r=>r.some(c=>c!==''));
-  return {head:rows[0], body:rows.slice(1)};
-}
-function guess(head, words, exclude=[]){
-  return head.findIndex(h=>{
-    const l = h.toLowerCase();
-    return words.some(w=>l.includes(w)) && !exclude.some(w=>l.includes(w));
-  });
-}
-function parseDate(s){ const d = parseDateRaw(s.trim()); return isDay(d) ? d : null; }
-function parseDateRaw(s){
-  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return `${m[1]}-${m[2]}-${m[3]}`;
-  m = s.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/); if(m) return `${m[3]}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
-  m = s.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{2})(?!\d)/); if(m) return `20${m[3]}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
-  if(/^\d{5}([.,]\d+)?$/.test(s)) return excelDay(num(s));   // Excel-Tageszahl
-  const d = new Date(s); return isNaN(d) ? null : iso(d);
-}
-// Zellen mit Komma ("80,5") quoten, sonst zerfallen sie in zwei Spalten.
-function xlsxCell(c){
-  const t = c==null ? '' : String(c).replace(/[\r\n]+/g,' ');
-  return /[",;]/.test(t) ? '"'+t.replace(/"/g,'""')+'"' : t;
-}
-async function fileLines(f){
-  if(/\.xlsx?$/i.test(f.name)){
-    const XLSX = await loadXLSX();
-    const wb = XLSX.read(await f.arrayBuffer(), {type:'array'});
-    const ws = wb.Sheets[wb.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json(ws, {header:1, blankrows:true});
-    return rows.map(r=> (r && r.length) ? Array.from(r, xlsxCell).join(',') : '');
-  }
-  const buf = await f.arrayBuffer();
-  let text = new TextDecoder('utf-8').decode(buf);
-  if(text.indexOf('�')>=0){ try{ text = new TextDecoder('windows-1252').decode(buf); }catch(e){} }
-  if(text.charCodeAt(0)===0xFEFF) text = text.slice(1);
-  return text.split(/\r?\n/);
-}
-$('#csvFile').onchange = async e=>{
-  const f = e.target.files[0]; if(!f) return;
-  $('#csvInfo').textContent='Lese Datei…';
-  let lines;
-  try{ lines = await fileLines(f); }
-  catch(err){ $('#csvInfo').textContent='Datei nicht lesbar: '+err.message; return; }
-  csv = parseCSV(lines.join('\n'));
-  const opts = ['<option value="-1">— keine —</option>', ...csv.head.map((h,i)=>`<option value="${i}">${esc(h)||'Spalte '+(i+1)}</option>`)].join('');
-  ['#mapDate','#mapW','#mapK','#mapP'].forEach(s=>$(s).innerHTML=opts);
-  $('#mapDate').value = guess(csv.head,['time','date','datum','zeit','messung'],['zeitraum']);
-  $('#mapW').value    = guess(csv.head,['weight','gewicht','kg','masse'],['fettfrei','optimal','knochen','muskel','ziel','bmi']);
-  $('#mapK').value    = guess(csv.head,['calorie','kcal','kalorien','energy'],['grundumsatz','umsatz','bmr']);
-  $('#mapP').value    = guess(csv.head,['protein','eiweiß','eiweiss'],['%']);
-  $('#csvMap').style.display='block';
-  const isRenpho = csv.head.join(' ').toLowerCase().includes('grundumsatz');
-  $('#csvInfo').textContent = `${csv.body.length} Zeilen gelesen.` + (isRenpho ? ' Renpho-Export erkannt — Datum und Gewicht sind vorausgewählt (Grundumsatz/Eiweiß % werden bewusst nicht als kcal/Protein importiert).' : ' Spalten prüfen und importieren.');
-};
-$('#csvGo').onclick = async ()=>{
-  const di=+$('#mapDate').value, wi=+$('#mapW').value, ki=+$('#mapK').value, pi=+$('#mapP').value;
-  if(di<0) return toast('Datumsspalte wählen');
-  let n=0;
-  for(const r of csv.body){
-    const d = parseDate(r[di]||''); if(!d) continue;
-    const patch = {};
-    if(wi>=0 && num(r[wi])!=null) patch.weight = num(r[wi]);
-    if(ki>=0 && num(r[ki])!=null) patch.kcal = num(r[ki]);
-    if(pi>=0 && num(r[pi])!=null) patch.protein = num(r[pi]);
-    if(!Object.keys(patch).length) continue;
-    let e = db.body.find(x=>x.date===d);
-    if(!e){ e={date:d}; db.body.push(e); }
-    Object.assign(e, patch); n++;
-  }
-  const ok = await Store.save(db); renderAll();
-  $('#csvInfo').textContent = ok ? `${n} Tage importiert.` : 'Import nicht gespeichert, vermutlich ist der Speicher voll.';
-  toast(n+' Tage importiert');
-};
-
+/* ---------------- Sicherung ---------------- */
 function dl(name, text, type='application/json'){
   const b = new Blob([text],{type}); const u = URL.createObjectURL(b);
   const a = document.createElement('a'); a.href=u; a.download=name; a.click(); URL.revokeObjectURL(u);
 }
+// Das Teilen-Menue meldet einen Abbruch, ein Download nicht. Deshalb wird dort nachgefragt.
+async function sichere(name, text){
+  const f = new File([text], name, {type:'application/json'});
+  if(navigator.canShare && navigator.canShare({files:[f]})){
+    try{ await navigator.share({files:[f]}); return true; }
+    catch(e){ if(e && e.name==='AbortError') return false; }
+  }
+  dl(name, text);
+  return askJa('Backup gespeichert?', 'Schau nach, ob „'+name+'“ in deinen Dateien liegt. Nur damit bekommst du deine Daten zurück.', 'Ja, gespeichert');
+}
 $('#expJson').onclick = async ()=>{
-  dl(`logbuch-${TODAY}.json`, JSON.stringify(db,null,1));
+  const text = JSON.stringify({...db, lastExport:TODAY},null,1);
+  if(!await sichere(`logbuch-${TODAY}.json`, text)){ toast('Backup nicht gesichert'); return; }
   db.lastExport = TODAY;                 // fuer die Erinnerung auf der Daten-Seite
-  await Store.save(db); renderDataStats();
+  await Store.save(db); renderDataStats(); toast('Backup gesichert');
 };
 $('#impJsonBtn').onclick = ()=>$('#impJson').click();
 $('#impJson').onchange = async e=>{
@@ -5194,7 +5103,7 @@ $('#expCsv').onclick = ()=>{
   const c = v => v==null ? '' : String(v).replace(/;/g,',').replace(/[\r\n]+/g,' ');
   const MS = MEAS_SITES.map(m=>m.k);
   const a = ['datum;typ;tag;bezeichnung;saetze;volumen_kg;e1rm_kg;gewicht_kg;schritte;kcal;protein_g;fett_g;kh_g;salz_g;ballast_g;menge_g;wasser_ml;rir;aufwaermsaetze;'
-           + MS.map(k=>'umfang_'+k+'_cm').join(';') + ';notiz'];
+           + MS.map(k=>'umfang_'+k+'_cm').join(';') + ';notiz;schlaf;tagesform;kreatin'];
   for(const w of [...db.workouts].sort((x,y)=>x.date<y.date?-1:1)){
     const st = sessionStats(w);
     const rirs = w.sets.filter(x=>x.rir!=null).map(x=>x.rir);
@@ -5203,16 +5112,16 @@ $('#expCsv').onclick = ()=>{
             round(st.vol,0),round(st.best,1),'','','','','','','','','','',
             rirs.length?round(rirs.reduce((p,q)=>p+q,0)/rirs.length,1):'',
             w.sets.filter(x=>x.warm).length,
-            ...MS.map(()=>''), c(w.note)].join(';'));
+            ...MS.map(()=>''), c(w.note),'','',''].join(';'));
   }
   for(const b of bodySorted()){
     a.push([b.date,'koerper','','','','','',b.weight??'',b.steps??'',b.kcal??'',b.protein??'',
             b.fat??'',b.carbs??'','','','',b.water??'','','',
-            ...MS.map(k=>(b.meas&&b.meas[k]!=null)?b.meas[k]:''), c(b.note)].join(';'));
+            ...MS.map(k=>(b.meas&&b.meas[k]!=null)?b.meas[k]:''), c(b.note), b.schlaf??'', b.form??'', b.kreatin?'ja':''].join(';'));
     for(const m of (b.meals||[])){
       a.push([b.date,'mahlzeit',c(m.name),c(m.pname||m.text),'','','','','',m.kcal??'',m.protein??'',
               m.fat??'',m.carbs??'',m.salt??'',m.fiber??'',m.g??'','','','',
-              ...MS.map(()=>''), ''].join(';'));
+              ...MS.map(()=>''), '','','',''].join(';'));
     }
   }
   dl(`logbuch-${TODAY}.csv`, a.join('\n'), 'text/csv');
@@ -5317,12 +5226,6 @@ if(_nutriEdit) _nutriEdit.onclick=async()=>{
     co.addEventListener('click', e=>{ if(e.target===co) co.style.display='none'; });
   }
 }
-{ const _mo=$('#measOv');
-  if(_mo){
-    _mo.querySelector('.measClose').onclick=()=>{ _mo.style.display='none'; };
-    _mo.addEventListener('click', e=>{ if(e.target===_mo) _mo.style.display='none'; });
-  }
-}
 
 function calData(){
   const map = {};
@@ -5372,7 +5275,7 @@ function renderCalDay(map){
         + `<div class="li-s" style="color:var(--ink-60)">${grpStr} Sätze</div>`
         + g.map(w=>{
             const st = sessionStats(w);
-            return `<div class="li-s">${esc(w.exercise)}${w.swapped?` <span style="color:var(--ochre)">(statt ${esc(w.swapped)})</span>`:''}: ${w.sets.map(x=>`${komma(x.w)}×${x.r}`).join(' ')} — e1RM ${nf(st.best,1)}${w.note?` — „${esc(w.note)}“`:''}</div>`;
+            return `<div class="li-s">${esc(w.exercise)}${w.swapped?` <span style="color:var(--ochre)">(statt ${esc(w.swapped)})</span>`:''}: ${artVon(w.exercise)==='kg' ? w.sets.map(x=>`${komma(x.w)}×${x.r}`).join(' ')+' — e1RM '+nf(st.best,1) : saetzeText(w.sets, w.exercise)}${w.note?` — „${esc(w.note)}“`:''}</div>`;
           }).join('')
         + `</div>`;
     }
@@ -5386,7 +5289,9 @@ function renderCalDay(map){
       b.weight!=null ? dec1(b.weight)+' kg' : null,
       b.kcal!=null ? nf(b.kcal,0)+' kcal' : null,
       b.protein!=null ? b.protein+' g Protein' : null,
-      b.steps!=null ? nf(b.steps,0)+' Schritte' : null
+      b.kreatin ? 'Kreatin' : null,
+      b.schlaf ? 'Schlaf '+b.schlaf+'/5' : null,
+      b.form ? 'Form '+b.form+'/5' : null
     ].filter(Boolean).join(' · ')}</div>`;
     if(b.meals && b.meals.length){
       html += b.meals.map(m=>`<div class="li-s">${esc(m.name||'Mahlzeit')}: ${m.text?esc(m.text)+' — ':''}${nf(m.kcal||0,0)} kcal · ${Math.round(m.protein||0)} g P</div>`).join('');
@@ -5588,7 +5493,7 @@ function askText(title, value, placeholder, opt={}){
   });
 }
 // Rueckfrage im eigenen Fenster statt confirm(). Liefert true oder false.
-const jaOv=document.createElement('div'); jaOv.className='pickov ueber'; jaOv.style.display='none';
+const jaOv=document.createElement('div'); jaOv.className='pickov ueber frage'; jaOv.style.display='none';
 jaOv.innerHTML=`<div class="picksheet">
   <div class="foodtitle ja-t" id="jaTitel"></div>
   <p class="ja-x"></p>
@@ -5611,7 +5516,7 @@ jaOv.querySelector('.janein').onclick=()=>_jaClose(false);
 jaOv.querySelector('.jaok').onclick=()=>_jaClose(true);
 jaOv.addEventListener('click',e=>{ if(e.target===jaOv) _jaClose(false); });
 // Auswahl aus einer Liste. Liefert den Index oder null bei Abbruch.
-const choiceOv=document.createElement('div'); choiceOv.className='pickov'; choiceOv.style.display='none';
+const choiceOv=document.createElement('div'); choiceOv.className='pickov ueber'; choiceOv.style.display='none';
 choiceOv.innerHTML=`<div class="picksheet">
   <div class="foodtitle choicetitle"></div>
   <div class="picklist choicelist"></div>
@@ -5637,8 +5542,14 @@ askOv.addEventListener('click',e=>{ if(e.target===askOv) _askClose(null); });
 askOv.querySelector('.askinput').addEventListener('keydown',e=>{ if(e.key==='Enter') _askClose(_askWert()); });
 
 /* ---- Übung umbenennen (überall konsistent) ---- */
+// Alte Zahlen werden nach dem Umstellen anders gelesen, deshalb vorher fragen
+async function darfUmstellen(ex, begonnen){
+  if(!begonnen && !db.workouts.some(w=>w.exercise===ex)) return true;
+  return askJa('Messart ändern?', 'Bisherige Einträge zu „'+ex+'“ werden danach anders gelesen, zum Beispiel Wiederholungen als Sekunden. Gelöscht wird nichts.', 'Ändern');
+}
 function applyExerciseRename(oldName, name){
   if(!name || name===oldName) return false;
+  const art = artVon(oldName);   // vor dem Umzug merken, der neue Name koennte etwas anderes vorschlagen
   const merged = db.exercises.some(e=>e!==oldName && e.toLowerCase()===name.toLowerCase());
   db.exercises = db.exercises.filter(e=>e!==oldName);
   if(!db.exercises.includes(name)) db.exercises.push(name);
@@ -5650,6 +5561,7 @@ function applyExerciseRename(oldName, name){
   }
   if(db.exGroups && db.exGroups[oldName]!=null){ if(db.exGroups[name]==null) db.exGroups[name]=db.exGroups[oldName]; delete db.exGroups[oldName]; }
   if(db.exNotes && db.exNotes[oldName]!=null){ if(db.exNotes[name]==null) db.exNotes[name]=db.exNotes[oldName]; delete db.exNotes[oldName]; }
+  delete db.exArt[oldName]; if(!merged) setzeArt(name, art);
   if(typeof anExSel!=='undefined' && anExSel===oldName) anExSel=name;
   return merged;
 }
@@ -5662,6 +5574,9 @@ exEdOv.innerHTML=`<div class="picksheet">
   <input class="exed-name" aria-label="Name der Übung" type="text">
   <label class="f" style="margin-top:12px">Muskelgruppe</label>
   <div class="pickchips exed-groups"></div>
+  <label class="f" style="margin-top:12px">Gemessen in</label>
+  <div class="pickchips exed-arten"></div>
+  <div class="pickchips exed-zeit" style="margin-top:8px"></div>
   <p class="hint exed-info"></p>
   <button class="exed-save" style="width:100%;margin-top:14px">Speichern</button>
   <button class="link warn exed-del" style="width:100%;margin-top:10px;text-align:center">Übung löschen</button>
@@ -5669,9 +5584,18 @@ exEdOv.innerHTML=`<div class="picksheet">
 </div>`;
 root.appendChild(exEdOv);
 let _exEdName=null,_exEdGrp=null,_exEdRes=null,_exEdFest=false;   // _exEdFest: Gruppe selbst gewaehlt, nicht mehr raten
+let _exEdArt='kg', _exEdArtFest=false;   // selbst gewaehlt, nicht mehr vorschlagen
+function _exEdRaten(){ if(!_exEdArtFest) _exEdArt=artVorschlag(exEdOv.querySelector('.exed-name').value, _exEdGrp); _exEdRenderArten(); }
+function _exEdRenderArten(){
+  const chip=(a,text,an)=>'<button class="chip'+(an?' on':'')+'" aria-pressed="'+an+'" data-art="'+a+'">'+text+'</button>';
+  exEdOv.querySelector('.exed-arten').innerHTML=chip('kg','Gewicht',_exEdArt==='kg')+chip('wdh','Wiederholungen',_exEdArt==='wdh')
+    +chip(_exEdArt==='min'?'min':'zeit','Zeit',istZeit(_exEdArt))+chip('lauf','Strecke',_exEdArt==='lauf');
+  exEdOv.querySelector('.exed-zeit').innerHTML=istZeit(_exEdArt) ? chip('zeit','Sekunden',_exEdArt==='zeit')+chip('min','Minuten',_exEdArt==='min') : '';
+  exEdOv.querySelectorAll('[data-art]').forEach(c=>c.onclick=()=>{ _exEdArt=c.dataset.art; _exEdArtFest=true; _exEdRenderArten(); });
+}
 function _exEdRenderGroups(){
   exEdOv.querySelector('.exed-groups').innerHTML=GROUP_ORDER.map(g=>'<button class="chip'+(g===_exEdGrp?' on':'')+'" data-g="'+esc(g)+'">'+esc(g)+'</button>').join('');
-  exEdOv.querySelectorAll('.exed-groups .chip').forEach(c=>c.onclick=()=>{ _exEdGrp=c.dataset.g; _exEdFest=true; _exEdRenderGroups(); });
+  exEdOv.querySelectorAll('.exed-groups .chip').forEach(c=>c.onclick=()=>{ _exEdGrp=c.dataset.g; _exEdFest=true; _exEdRenderGroups(); _exEdRaten(); });
 }
 function _exEdClose(name){ exEdOv.style.display='none'; _exEdName=null; const r=_exEdRes; _exEdRes=null; if(r) r(typeof name==='string' ? name : null); }
 // Neue Uebung im selben Fenster wie das Bearbeiten. Liefert den Namen oder null.
@@ -5687,6 +5611,7 @@ function openExEdit(name, vorschlag=''){
   exEdOv.querySelector('.exed-t').textContent=neu?'Neue Übung':'Übung bearbeiten';
   exEdOv.querySelector('.exed-name').value=neu?vorschlag:name;
   _exEdRenderGroups();
+  _exEdArtFest=!neu && db.exArt[name]!=null; _exEdArt=neu ? artVorschlag(vorschlag, _exEdGrp) : artVon(name); _exEdRenderArten();
   const used=db.workouts.filter(w=>w.exercise===name).length;
   exEdOv.querySelector('.exed-info').textContent = neu ? 'Die Muskelgruppe schlägt die App nach dem Namen vor. Du kannst sie ändern.' : used ? 'Umbenennen gilt auch für alle bisherigen Einheiten.' : KAT_GRUPPE[name] ? 'Diese Übung gehört zum mitgelieferten Katalog.' : 'Diese Übung wurde noch nicht benutzt.';
   exEdOv.querySelector('.exed-del').style.display = neu || used || KAT_GRUPPE[name] ? 'none':'block';
@@ -5694,7 +5619,7 @@ function openExEdit(name, vorschlag=''){
   setTimeout(()=>{ try{ exEdOv.querySelector('.exed-name').focus(); }catch(e){} },60);
 }
 exEdOv.querySelector('.exed-close').onclick=()=>_exEdClose();
-exEdOv.querySelector('.exed-name').addEventListener('input', e=>{ if(!_exEdFest){ _exEdGrp=muscleGuess(e.target.value); _exEdRenderGroups(); } });
+exEdOv.querySelector('.exed-name').addEventListener('input', e=>{ if(!_exEdFest){ _exEdGrp=muscleGuess(e.target.value); _exEdRenderGroups(); } if(_exEdName==null) _exEdRaten(); });
 exEdOv.addEventListener('click',e=>{ if(e.target===exEdOv) _exEdClose(); });
 exEdOv.querySelector('.exed-save').onclick=async()=>{
   const old=_exEdName, nm=(exEdOv.querySelector('.exed-name').value||'').trim();
@@ -5702,22 +5627,24 @@ exEdOv.querySelector('.exed-save').onclick=async()=>{
     if(!nm){ toast('Bitte einen Namen eingeben'); return; }
     const da=alleUebungen().find(e=>e.toLowerCase()===nm.toLowerCase());
     ensureEx(da||nm);
-    if(!da) db.exGroups[nm]=_exEdGrp||'Sonstige';
+    if(!da){ db.exGroups[nm]=_exEdGrp||'Sonstige'; setzeArt(nm, _exEdArt); }
     await Store.save(db); renderExList();
     _exEdClose(da||nm);
     toast(da ? da+' gibt es schon' : 'Übung angelegt');
     return;
   }
+  if(_exEdArt!==artVon(old) && !await darfUmstellen(old)) return;
   let merged=false, final=old;
   if(nm && nm!==old){ merged=applyExerciseRename(old,nm); final=nm; }
   if(_exEdGrp) db.exGroups[final]=_exEdGrp;
+  if(!merged) setzeArt(final, _exEdArt);
   await Store.save(db); renderAll(); _exEdClose();
   toast(merged? ('Zusammengeführt mit '+final) : 'Gespeichert');
 };
 exEdOv.querySelector('.exed-del').onclick=async()=>{
   const name=_exEdName; if(!name) return;
   db.exercises=db.exercises.filter(e=>e!==name);
-  delete db.exGroups[name]; if(db.exNotes) delete db.exNotes[name];
+  delete db.exGroups[name]; delete db.exArt[name]; if(db.exNotes) delete db.exNotes[name];
   for(const s of db.splits) for(const d of s.days) d.ex=d.ex.filter(x=>x!==name);
   await Store.save(db); renderAll(); _exEdClose(); toast('Übung gelöscht');
 };
@@ -5729,7 +5656,7 @@ function renderAll(){
   fillAnEx();
   renderWList(); renderPlan(); renderBody(); renderAnalysisIfOpen(); renderExList(); renderCal();
   renderMeals(); renderNutri(); renderGoals(); renderDataStats();
-  renderWater(); renderMeas(); renderDayNote(); renderSteps(); renderIntro();
+  renderWater(); renderForm(); renderDayNote(); renderIntro();
   renderTrainProgress();
 }
 
@@ -5817,62 +5744,37 @@ function renderWater(){
     + '<div class="dchips">'
     +   [250,500,750].map(v=>'<button class="dchip" data-w="'+v+'">+'+v+'</button>').join('')
     +   '<button class="dchip" data-w="-250"'+(ml?'':' disabled')+'>−250</button>'
-    + '</div>';
+    + '</div>'
+    + '<button class="ghost tiny" id="kreatin" aria-pressed="'+!!e.kreatin+'" style="width:100%;margin-top:10px">'+(e.kreatin ? ic('ok')+'Kreatin genommen' : 'Kreatin abhaken')+'</button>';
   host.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>addWater(+b.dataset.w));
+  host.querySelector('#kreatin').onclick=async()=>{ const t=dayEntry(d,true); if(t.kreatin) delete t.kreatin; else t.kreatin=true; await Store.save(db); renderWater(); renderDataStats(); };
 }
 
-/* ---------------- Umfänge ---------------- */
-function measSorted(){
-  return bodySorted().filter(x=>x.meas && MEAS_SITES.some(m=>x.meas[m.k]!=null));
+/* ---------------- Schlaf und Tagesform ---------------- */
+const FORM_FELDER = [['schlaf','Schlaf'],['form','Tagesform']];
+function renderForm(){
+  const host=$('#formHost'); if(!host) return;
+  const d=$('#bdate').value||TODAY, e=dayEntry(d)||{};
+  host.innerHTML = FORM_FELDER.map(([k,l])=>'<div class="profrow"><span class="proflab" style="flex:1">'+l+'</span><div class="phaseseg" role="group" aria-label="'+l+', 1 schlecht bis 5 sehr gut">'
+    + [1,2,3,4,5].map(v=>'<button data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(e[k]===v)+'">'+v+'</button>').join('')+'</div></div>').join('')
+    + '<p class="hint" style="margin:0 0 12px">1 schlecht, 5 sehr gut</p>';
+  host.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
+    const t=dayEntry(d,true), k=b.dataset.k, v=+b.dataset.v;
+    if(t[k]===v) delete t[k]; else t[k]=v;
+    await Store.save(db); renderForm(); renderDataStats();
+  });
 }
-function renderMeas(){
-  const host=$('#measCard'); if(!host) return;
-  const rows=measSorted();
-  const last=rows[rows.length-1];
-  const prev=rows.length>1?rows[rows.length-2]:null;
-  // Kompakt: eine Zeile mit den zuletzt gemessenen Werten, Details im Sheet.
-  const werte = last
-    ? MEAS_SITES.filter(m=>last.meas[m.k]!=null).map(m=>{
-        const v=last.meas[m.k];
-        const p=prev && prev.meas && prev.meas[m.k]!=null ? prev.meas[m.k] : null;
-        const d=p!=null ? (v-p) : null;
-        return m.label+' '+dec1(v)+(d!=null&&Math.abs(d)>=0.05 ? ' ('+nfs(d,1)+')' : '');
-      }).join(' · ')
-    : '';
-  host.innerHTML='<div class="cardhead"><h2>Umfänge</h2>'
-    + '<button class="link" id="measEdit">'+(last?'eintragen':'jetzt messen')+'</button></div>'
-    + '<div class="dh-s">'+(werte ? esc(werte)+' · '+fmtDate(last.date)
-        : 'Noch nichts gemessen — Bauchumfang allein reicht schon.')+'</div>';
-  const b=host.querySelector('#measEdit'); if(b) b.onclick=openMeas;
-}
-function openMeas(){
-  const ov=$('#measOv'); if(!ov) return;
-  const d=$('#bdate').value||TODAY;
-  const e=dayEntry(d)||{};
-  const cur=e.meas||{};
-  // Als Vorbelegung die zuletzt gemessenen Werte anbieten — man misst selten alles neu.
-  const rows=measSorted(); const lastM=(rows[rows.length-1]||{}).meas||{};
-  $('#measTitle').textContent='Umfänge · '+fmtDate(d);
-  $('#measForm').innerHTML=MEAS_SITES.map(m=>
-    '<div class="profrow"><span class="proflab" style="flex:1">'+m.label+'</span>'
-    + '<input type="text" inputmode="decimal" class="profnum meas-in" data-k="'+m.k+'" '
-    + 'value="'+(cur[m.k]!=null?komma(round(cur[m.k],1)):'')+'" '
-    + 'placeholder="'+(lastM[m.k]!=null?komma(round(lastM[m.k],1)):'—')+'">'
-    + '<span class="profunit">cm</span></div>').join('');
-  ov.style.display='flex';
-  $('#measSave').onclick=async()=>{
-    const en=dayEntry(d,true);
-    const meas={};
-    ov.querySelectorAll('.meas-in').forEach(i=>{
-      const v=num(i.value);
-      if(v!=null && v>0 && v<300) meas[i.dataset.k]=Math.round(v*10)/10;
-    });
-    if(Object.keys(meas).length) en.meas=meas; else delete en.meas;
-    await Store.save(db);
-    ov.style.display='none';
-    renderMeas(); renderAnalysisIfOpen(); renderDataStats();
-    toast(Object.keys(meas).length?'Umfänge gespeichert':'Umfänge gelöscht');
-  };
+// Bestwert jeder Einheit im Verhaeltnis zum eigenen Schnitt der Uebung, getrennt nach guten und schlechten Tagen
+function formVergleich(wo){
+  const jeUeb=new Map(), tage=new Map(db.body.map(x=>[x.date,x]));
+  for(const w of wo){ const v=sessionStats(w).best; if(v>0){ if(!jeUeb.has(w.exercise)) jeUeb.set(w.exercise,[]); jeUeb.get(w.exercise).push({date:w.date, v}); } }
+  const rel=[];
+  for(const p of jeUeb.values()) if(p.length>1){ const m=mittel(p.map(x=>x.v)); for(const x of p) rel.push({date:x.date, r:x.v/m}); }
+  return FORM_FELDER.map(([k,l])=>{
+    const je=(ok)=>{ const m=new Map(); for(const x of rel){ const v=(tage.get(x.date)||{})[k]; if(v!=null && ok(v)){ if(!m.has(x.date)) m.set(x.date,[]); m.get(x.date).push(x.r); } } return [...m.values()].map(mittel); };
+    const gut=je(v=>v>=4), schlecht=je(v=>v<=2);
+    return gut.length>=3 && schlecht.length>=3 ? {k, l, diff:(mittel(gut)/mittel(schlecht)-1)*100} : null;
+  }).filter(Boolean);
 }
 
 /* ---------------- Tagesnotiz ---------------- */
@@ -5983,7 +5885,7 @@ function renderProfile(){
     const miss = missingProfileFields();
     hint.textContent = miss.length
       ? 'Noch zu wenig Messdaten fürs Kalorienziel. Trag '+miss.join(' & ')+' ein, dann schätzt die App vorläufig per Formel.'
-      : 'Kalorienziel ist aktuell eine Formel-Schätzung (Mifflin-St-Jeor + Schritte). Ab '+EMP_MIN_WEIGHTS+' Wiegungen über '+EMP_MIN_SPAN_D+' Tage und '+EMP_MIN_KCAL_DAYS+' kcal-Tagen rechnet die App mit deinen echten Daten.';
+      : 'Kalorienziel ist aktuell eine Formel-Schätzung (Mifflin-St-Jeor). Ab '+EMP_MIN_WEIGHTS+' Wiegungen über '+EMP_MIN_SPAN_D+' Tage und '+EMP_MIN_KCAL_DAYS+' kcal-Tagen rechnet die App mit deinen echten Daten.';
   }
 }
 // Proteinziel: entweder feste Gramm (db.goals.proteinTarget) oder g pro kg
@@ -6042,7 +5944,7 @@ function renderNutri(){
     // Woraus die Zahl stammt — macht aus einem Wert, dem man glauben muss, einen,
     // den man einordnen kann.
     const cv=tg.info.cov;
-    if(cv) metaStr += '<br><span class="tbasis">Basis: '+anzahl(cv.weights,'Wiegung','Wiegungen')+' · '+anzahl(cv.kcalDays,'kcal-Tag','kcal-Tage')+' aus '+cv.windowDays+' Tagen</span>';
+    if(cv) metaStr += '<br><span class="tbasis">Basis: '+anzahl(cv.weights,'Wiegung','Wiegungen')+' · '+anzahl(cv.kcalDays,'kcal-Tag','kcal-Tage')+' aus '+cv.windowDays+' Tagen'+(cv.halb ? ' · '+anzahl(cv.halb,'halber Tag','halbe Tage')+' ausgelassen' : '')+'</span>';
     else if(est) metaStr += '<br><span class="tbasis">Aus Profil gerechnet — für die gemessene Schätzung fehlen noch Wiegungen oder kcal-Tage</span>';
   }
 
@@ -6126,7 +6028,12 @@ function renderNutri(){
       else if(n.mode==='manual' && kt!=null && kt<kcalFloor()) metaStr += '<br><span class="tbasis" style="color:var(--signal)">Unter '+_min+' kcal pro Tag — nur mit ärztlicher Begleitung</span>';
       if(_mt.conflict==='protein') metaStr += '<br><span class="tbasis" style="color:var(--signal)">Protein-Ziel passt nicht in das Kalorienziel — Ziel oder Phase anpassen</span>';
       else if(_mt.conflict==='fett') metaStr += '<br><span class="tbasis">Fett wurde reduziert, damit Protein und Kalorienziel zusammenpassen</span>';
+      const halb = empWindow().halb.some(x=>x.date===d);
+      if(halb) metaStr += '<br><span class="tbasis">Wenig eingetragen, zählt nicht fürs Kalorienziel.</span> <button class="link" id="tagVoll">Tag war vollständig</button>';
+      else if(e.voll) metaStr += '<br><button class="link" id="tagVoll">Tag doch nicht vollständig</button>';
       meta.innerHTML=metaStr;
+      const tv=meta.querySelector('#tagVoll');
+      if(tv) tv.onclick=async()=>{ const t=dayEntry(d,true); if(t.voll) delete t.voll; else t.voll=true; await Store.save(db); renderAll(); };
       const _tp=meta.querySelector('#toProfile'); if(_tp) _tp.onclick=()=>{
         const card=$('#profileCard'); if(!card) return;
         showView('data');
@@ -6311,32 +6218,6 @@ const designSheet = baueSheet('designOv','dsH',
   '<h2 class="term-h" id="dsH">Wähle dein Design</h2><p class="intro-p">Ändern kannst du es jederzeit in den Einstellungen unter Darstellung.</p><div class="designwahl"></div><button class="ds-ok">Übernehmen</button>');
 designSheet.ov.querySelector('.ds-ok').onclick = ()=>designSheet.ov.click();
 designSheet.ov.addEventListener('click', e=>{ if(e.target===designSheet.ov) setAussehen({}); });
-// iCloud-Link zum fertigen Kurzbefehl. Nur ein iPhone, iPad oder Mac kann ihn erzeugen; leer = Schritt ausgeblendet.
-const HEALTH_LINK='';
-const healthSheet = baueSheet('healthOv','hlH',
-  '<h2 class="term-h" id="hlH">Schritte aus Apple Health</h2><p class="intro-p">Der Kurzbefehl „Logbuch Schritte“ kopiert deine letzten 7 Tage. Hier fügst du sie ein.</p><ol>'
-  + (HEALTH_LINK ? '<li><p>Nur beim ersten Mal:</p><a class="hl-neu" target="_blank" rel="noopener" href="'+HEALTH_LINK+'">Kurzbefehl anlegen</a></li>' : '')
-  + '<li><p>Kurzbefehl starten, dann hierher zurückkommen:</p><a class="hl-start" href="shortcuts://run-shortcut?name=Logbuch%20Schritte">Schritte kopieren</a></li>'
-  + '<li><p>Beim gleichen Tag bleibt der höhere Wert.</p><button class="hl-ein">Schritte einfügen</button><textarea class="hl-text" rows="3" aria-label="Kopierte Schritte" placeholder="Lange tippen und einsetzen" style="display:none"></textarea></li></ol>');
-async function uebernimmSchritte(text){
-  const {doppelt, tage}=leseSchritte(text), liste=Object.entries(tage);
-  if(doppelt){ toast('Mehrere Werte pro Tag. Bitte im Kurzbefehl nach Tag gruppieren.', true); return; }
-  if(!liste.length){ toast('Keine Schritte gefunden. Erst den Kurzbefehl starten.', true); return; }
-  // Der aelteste Tag kann angeschnitten sein, darum nie verkleinern
-  const neu=liste.filter(([d,n])=>!(dayEntry(d)?.steps>=n));
-  for(const [d,n] of neu) dayEntry(d,true).steps=n;
-  if(neu.length && await Store.save(db)===false) return;
-  healthSheet.zu(); renderAll();
-  toast(neu.length ? 'Schritte für '+anzahl(neu.length,'Tag','Tage')+' übernommen' : 'Schritte sind schon aktuell');
-}
-$('#healthAuf').onclick = ()=>{ const t=healthSheet.ov.querySelector('.hl-text'); t.value=''; t.style.display='none'; healthSheet.auf(); };
-healthSheet.ov.querySelector('.hl-ein').onclick = async()=>{
-  let text;
-  try{ text=await navigator.clipboard.readText(); }
-  catch(e){ const t=healthSheet.ov.querySelector('.hl-text'); t.style.display=''; t.focus(); return; }   // nicht erlaubt: von Hand einsetzen
-  uebernimmSchritte(text);
-};
-healthSheet.ov.querySelector('.hl-text').addEventListener('input', e=>{ if(e.target.value.trim()) uebernimmSchritte(e.target.value); });
 const abschluss = baueSheet('abschlussOv','abH',
   '<h2 class="term-h" id="abH">Training geschafft</h2><p class="ab-t"></p><div class="stats"></div><p class="ab-v"></p><ul class="ab-l"></ul><p class="ab-e hint">e1RM ist dein geschätztes Höchstgewicht für eine einzige Wiederholung.</p><p class="ab-n"></p><button class="ab-ok" style="width:100%">Fertig</button>');
 abschluss.ov.querySelector('.ab-ok').onclick = abschluss.zu;
@@ -6353,13 +6234,15 @@ const zielSheet = baueSheet('zielOv','zlH',
   + '<div class="row" style="margin-top:16px"><button class="ghost zl-weg"></button><button class="zl-ok">Speichern</button></div>');
 function openZiel(d, ex){
   const q=x=>zielSheet.ov.querySelector(x), z=d.ziel[ex];
-  q('#zlH').textContent=ex; q('#zlS').value=z?z.s:3; q('#zlR').value=z?(z.r||''):10;
+  const art=artVon(ex), zeit=istZeit(art), max=zeit?600:100, einheit={zeit:'Sekunden', min:'Minuten'}[art]||'Wiederholungen';
+  q('#zlH').textContent=ex; q('#zlS').value=z?z.s:3; q('#zlR').value=z?(z.r||''):(art==='zeit'?30:10);
+  q('#zlR').max=max; q('[for=zlR]').textContent = einheit;
   q('.zl-weg').textContent = z ? 'Entfernen' : 'Abbrechen';
   q('.zl-weg').onclick=async()=>{ zielSheet.zu(); if(z){ delete d.ziel[ex]; await Store.save(db); renderAll(); } };
   q('.zl-ok').onclick=async()=>{
     const a=num(q('#zlS').value), w=num(q('#zlR').value);
     if(!(a>=1 && a<=12)){ toast('1 bis 12 Sätze angeben'); return; }
-    if(w!=null && !(w>=1 && w<=100)){ toast('1 bis 100 Wiederholungen angeben'); return; }
+    if(w!=null && !(w>=1 && w<=max)){ toast('1 bis '+max+' '+einheit+' angeben'); return; }
     d.ziel[ex]={s:Math.round(a), r:w==null?null:Math.round(w)};
     zielSheet.zu(); await Store.save(db); renderAll();
   };
@@ -6539,7 +6422,9 @@ const teilPlan = s => ({name:String(s.name||'Plan').slice(0,80), days:s.days.map
 async function teile({produkte=[], mahlzeiten=[], plaene=[]}){
   const gruppen={};
   for(const s of plaene) for(const d of s.days) for(const e of d.ex) if(!KAT_GRUPPE[e]) gruppen[e]=muscleOf(e);
-  const inhalt={logbuchTeil:1, produkte:produkte.map(c=>teilProdukt(c, db.customBarcodes[c])), mahlzeiten:mahlzeiten.map(teilMahlzeit), plaene:plaene.map(teilPlan), gruppen};
+  const messen={};
+  for(const s of plaene) for(const d of s.days) for(const e of d.ex) if(db.exArt[e]) messen[e]=db.exArt[e];
+  const inhalt={logbuchTeil:1, produkte:produkte.map(c=>teilProdukt(c, db.customBarcodes[c])), mahlzeiten:mahlzeiten.map(teilMahlzeit), plaene:plaene.map(teilPlan), gruppen, messen};
   const einzeln = produkte.length+mahlzeiten.length+plaene.length===1 ? (plaene[0]||mahlzeiten[0]||db.customBarcodes[produkte[0]]).name : '';
   const name='logbuch-teilen'+(einzeln ? '-'+fold(einzeln).replace(/ /g,'-').slice(0,40) : '')+'.json', text=JSON.stringify(inhalt,null,1);
   try{
@@ -6555,7 +6440,9 @@ function teilPruefen(d){
   // Unsinnige Zahlen (negativ, riesig) wuerden Tagessummen verderben
   const heil=(o,max)=>{ const e={...o}; for(const k in e) if(typeof e[k]==='number' && !(e[k]>=0 && e[k]<=max)) delete e[k]; return e; };
   const text=x=>typeof x==='string' && !!x.trim(), g=d.gruppen && typeof d.gruppen==='object' ? d.gruppen : {};
+  const mm=d.messen && typeof d.messen==='object' ? d.messen : {};
   return {
+    art:e=>Object.hasOwn(mm,e) && Object.hasOwn(ARTEN,mm[e]) ? mm[e] : null,
     produkte:Object.entries(n.customBarcodes).map(([c,x])=>({...heil({...teilProdukt(c,x), kc100:null},100), kc100:x.kc100})).filter(x=>x.name && x.kc100>=0 && x.kc100<=950),
     mahlzeiten:n.savedMeals.filter(m=>text(m.name) && m.items.length && m.items.length<=100).map(m=>teilMahlzeit({...m, items:m.items.map(i=>heil(i,20000))})),
     plaene:n.splits.filter(s=>text(s.name) && s.days.length && s.days.length<=30).map(s=>teilPlan({...s, days:s.days.map(t=>({...t, ex:[...new Set(t.ex.filter(text).map(e=>e.trim().slice(0,80)))].slice(0,60)}))})),
@@ -6599,13 +6486,16 @@ async function teilVorschau(d){
   const ok=q('.te-ok'); ok.disabled=false; ok.textContent='Hinzufügen ('+neu+')';
   ok.onclick=async()=>{
     const alt=db; ok.disabled=true;
-    db={...db, customBarcodes:{...(db.customBarcodes||{})}, savedMeals:[...(db.savedMeals||[])], splits:[...db.splits], exercises:[...db.exercises], exGroups:{...db.exGroups}};
+    db={...db, customBarcodes:{...(db.customBarcodes||{})}, savedMeals:[...(db.savedMeals||[])], splits:[...db.splits], exercises:[...db.exercises], exGroups:{...db.exGroups}, exArt:{...db.exArt}};
     for(const {code,...x} of p) db.customBarcodes[code]=x;
     for(const x of m) db.savedMeals.push({id:uid(), name:freierName(x.name, db.savedMeals.map(y=>y.name)), items:x.items});
     // Welcher Plan aktiv ist, darf sich durch den Import nicht aendern
     const aktiv=aktiverPlan(); if(aktiv) db.ui={...(db.ui||{}), plan:aktiv.id};
     for(const x of s){
-      for(const y of x.days) for(const e of y.ex){ ensureEx(e); const g=t.gruppe(e); if(g && !KAT_GRUPPE[e] && !Object.hasOwn(db.exGroups,e)) db.exGroups[e]=g; }
+      for(const y of x.days) for(const e of y.ex){
+        const a=t.art(e), neueUeb=!db.exercises.includes(e) && !db.workouts.some(w=>w.exercise===e);   // eigene Wahl bleibt
+        ensureEx(e); const g=t.gruppe(e); if(g && !KAT_GRUPPE[e] && !Object.hasOwn(db.exGroups,e)) db.exGroups[e]=g;
+        if(a && neueUeb) db.exArt[e]=a; }
       db.splits.push({id:uid(), name:freierName(x.name, db.splits.map(y=>y.name)), days:x.days.map(y=>({id:uid(), ...y}))});
     }
     if(!await Store.save(db)){ db=alt; ok.disabled=false; return; }
@@ -6779,7 +6669,7 @@ function refreshToday(zurueck){
   const ae = root.activeElement;
   // Um Mitternacht nicht mitten in eine Eingabe platzen — erst danach nachziehen
   if(zurueck!==true && (foodOv.style.display!=='none' || (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))) return;
-  if(ae && (ae.id==='dayNote' || ae.id==='steps')) ae.blur();        // Notiz noch unter dem alten Tag sichern
+  if(ae && ae.id==='dayNote') ae.blur();        // Notiz noch unter dem alten Tag sichern
   TODAY = neu;
   if($('#bdate').value===alt) $('#bdate').value = neu;
   if($('#wdate').value===alt && !editingSession && !sessionBegonnen()) $('#wdate').value = neu;
