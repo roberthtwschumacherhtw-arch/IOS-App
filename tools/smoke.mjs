@@ -375,6 +375,21 @@ async function run(){
     q('[data-a=addSt]').click(); await sl(50); q('[data-choice="1"]').click(); await sl(80); o.n=dbNow().splits[0].days[0].stationen.length;
     q('[data-typ=kraft]').click(); await sl(80); o.art=dbNow().splits[0].days[0].art; return o;`);
   check('30 Hyrox-Tag im Plan zeigt Stationen und lässt die Art ändern', r?.an==='Hyrox' && r.stationen==='1 km|1000 m · 20 kg' && r.n===3 && r.art==='kraft', r);
+
+  // 31) Kreatin oben bis abgehakt, Analyse nach Art getrennt
+  await load({ exercises:['Latzug','Laufen'], body:[], workouts:[{id:'a',date:HEUTE,exercise:'Latzug',sets:[{w:50,r:10}]},{id:'b',date:HEUTE,exercise:'Laufen',sets:[{w:5,r:30}]},
+    {id:'c',date:HEUTE,exercise:'Hyrox',typ:'hyrox',day:'Halle',sets:[{w:0,r:1}],stationen:[{n:'Rudern',z:'1000 m',ms:60000}]}], ui:{theme:'dark', design:'eisen'} });
+  r = await step(`const o={}, oben=()=>q('#kreatinCard').style.display!=='none', unten=()=>!!q('#waterCard #kreatin');
+    q('nav [data-v=body]').click(); await sl(50); o.vor=[oben(),unten()].join();
+    q('#kreatin').click(); await sl(80); o.ab=[oben(),unten()].join();
+    q('#kreatin').click(); await sl(80); o.zurueck=[oben(),unten()].join();
+    q('nav [data-v=an]').click(); q('#anSub [data-s=kraft]').click(); await sl(80);
+    const liste=()=>qa('#exUebersicht [data-uebung]').map(x=>x.dataset.uebung).join();
+    o.kraft=liste(); q('#krArt [data-k=ausdauer]').click(); await sl(80); o.ausdauer=liste(); o.muskel=q('#muscleBal').closest('.card').style.display;
+    q('#krArt [data-k=hyrox]').click(); await sl(80); o.hyrox=q('#anHyrox').textContent; o.listeWeg=q('#krListe').style.display;
+    q('#krArt [data-k=kraft]').click(); await sl(80); o.wieder=[liste(), q('#anHyrox').style.display, q('#muscleBal').closest('.card').style.display].join('/'); return o;`);
+  check('31 Kreatin steht oben, abgehakt unten, abwählbar', r?.vor==='true,false' && r.ab==='false,true' && r.zurueck==='true,false', r);
+  check('31 Analyse trennt Kraft, Ausdauer und Hyrox', r?.kraft==='Latzug' && r.ausdauer==='Laufen' && r.muskel==='none' && /Rudern/.test(r.hyrox) && /1:00/.test(r.hyrox) && r.listeWeg==='none' && r.wieder==='Latzug/none/', r);
   }
   if(TEIL3){
   // 8) Pause laeuft weiter, Bildschirm bleibt an

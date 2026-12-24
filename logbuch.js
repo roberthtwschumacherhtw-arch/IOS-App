@@ -752,6 +752,7 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
 #termOv{z-index:90}
 .pickov.ueber,#notizOv{z-index:80}
 .pickov.frage{z-index:90}
+#kreatinCard button{min-height:58px;font-size:19px;margin:0}
 .goal-seg{display:flex;gap:4px;margin-top:8px}
 .goal-seg i{flex:1;height:10px;border-radius:3px;background:var(--ink-30)}
 .goal-leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font:500 13px/1.3 var(--sans);color:var(--ink-60)}
@@ -1341,6 +1342,8 @@ const MARKUP = `<header><div class="inner">
     <div class="tmeta" id="targetMeta"></div>
   </div>
 
+  <div class="card" id="kreatinCard" style="display:none"></div>
+
   <div class="card meals">
     <div class="meals-head"><span class="t" id="mealTitle">Mahlzeiten heute</span><span class="k" id="mealTotal"></span></div>
     <ul class="list" id="mealList"></ul>
@@ -1380,6 +1383,8 @@ const MARKUP = `<header><div class="inner">
   </div>
 
   <div class="ansub" data-sub="kraft" style="display:none">
+    <div class="seg ansub-seg" id="krArt"><button data-k="kraft" aria-pressed="true">Kraft</button><button data-k="ausdauer" aria-pressed="false">Ausdauer</button><button data-k="hyrox" aria-pressed="false">Hyrox</button></div>
+    <div id="anHyrox" style="display:none"></div>
     <div id="krListe">
       <div class="card">
         <div class="cardhead"><h2>Deine Übungen</h2><button class="hilfe" data-term="e1rm" aria-label="Was bedeutet e1RM?"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9.4a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 16.8v.1"></path></svg></button></div>
@@ -4721,7 +4726,7 @@ function wochenBalken(typen, ziel){
   const voll=arten.flatMap(k=>Array(Math.min(n(k),ziel[k])).fill('<i style="background:'+TYP_FARBE[k]+'"></i>'));
   return '<div class="goal"><div class="goal-top"><div class="goal-t">Einheiten</div><div class="goal-v"><b>'+ist+'</b> / '+soll+(soll && ist>=soll?' '+ic('ok'):'')+'</div></div>'
     + '<div class="goal-seg" aria-hidden="true">'+voll.join('')+'<i></i>'.repeat(Math.max(0,soll-ist))+'</div>'
-    + '<div class="goal-leg">'+arten.filter(k=>ziel[k]||n(k)).map(k=>'<span><i style="background:'+TYP_FARBE[k]+'"></i>'+TYPEN[k]+' '+n(k)+(ziel[k]?'/'+ziel[k]:'')+'</span>').join('')+'</div></div>';
+    + '<div class="goal-leg">'+arten.map(k=>'<span><i style="background:'+TYP_FARBE[k]+'"></i>'+TYPEN[k]+' '+n(k)+(ziel[k]?'/'+ziel[k]:'')+'</span>').join('')+'</div></div>';
 }
 function renderGoals(){
   const host = $('#goals');
@@ -4907,8 +4912,35 @@ function anKoerper(b){
   ()=>{ showView('koerper'); const wb=$('.wadd'); if(wb) wb.click(); });
 }
 
+// Je Uebung zugeordnet: die Runde Rad nach dem Krafttraining steht unter Ausdauer
+const analyseArt = w => w.stationen ? 'hyrox' : artVon(w.exercise)==='lauf' ? 'ausdauer' : 'kraft';
+function anHyrox(inWin){
+  const alle=db.workouts.filter(w=>w.stationen).sort((a,c)=>a.date<c.date?-1:a.date>c.date?1:0), laeufe=alle.filter(w=>inWin(w.date));
+  const host=$('#anHyrox');
+  if(!laeufe.length){
+    host.innerHTML='<div class="card"><h2>'+(alle.length?'Nichts in diesem Zeitraum':'Noch kein Hyrox')+'</h2><p class="hint" style="margin:0">'+(alle.length?'Davor gibt es aber Durchgänge.':'Die Vorlage „Hyrox“ findest du unter „Training“ bei den Plänen.')+'</p></div>';
+    return;
+  }
+  // Verglichen wird nur, was wie der letzte vollstaendige Durchgang aufgebaut ist
+  const ganze=laeufe.filter(w=>!w.abbruch), letzter=ganze[ganze.length-1];
+  const gleiche=letzter ? ganze.filter(w=>hyroxArt(w.stationen)===hyroxArt(letzter.stationen)) : [];
+  host.innerHTML=(letzter ? '<div class="card"><h2>Gesamtzeit</h2>'
+      + chart([{pts:gleiche.map(w=>({x:mittag(w.date), date:w.date, y:round(gesamtMs(w.stationen)/60000,2)})), color:'var(--ochre)', w:3.5, dots:3}], {name:'Gesamtzeit in Minuten'})
+      + '<p class="legende">Minuten, nur Durchgänge mit denselben Stationen wie zuletzt.</p><div class="stats">'
+      + kachel('Bestzeit', uhr(Math.min(...gleiche.map(w=>gesamtMs(w.stationen)))), 'im Zeitraum') + kachel('Zuletzt', uhr(gesamtMs(letzter.stationen)), fmtDate(letzter.date)) + '</div></div>'
+      + '<div class="card"><h2>Stationen</h2><ol class="hx-liste">' + letzter.stationen.map((s,k)=>'<li><span>'+esc(s.n)+' <small>'+esc(stationZiel(s))+'</small></span><span>'+uhr(s.ms)+' <small>Best '+uhr(Math.min(...gleiche.map(w=>w.stationen[k].ms)))+'</small></span></li>').join('') + '</ol></div>' : '')
+    + '<div class="card"><h2>Durchgänge</h2><ol class="hx-liste">' + [...laeufe].reverse().map(w=>'<li><span>'+esc(w.day||'Hyrox')+' <small>'+fmtDate(w.date)+'</small></span><span>'+uhr(gesamtMs(w.stationen))+(w.abbruch?' <small>abgebrochen</small>':'')+'</span></li>').join('') + '</ol></div>';
+}
 function anKraft(b, inWin, win){
-  const T=mittag, wo=db.workouts.filter(w=>inWin(w.date)).sort((a,c)=>a.date<c.date?-1:1);
+  const hyrox=krArt==='hyrox', ausdauer=krArt==='ausdauer';
+  $('#anHyrox').style.display=hyrox?'':'none';
+  if(hyrox){
+    $('#krListe').style.display=$('#krDetail').style.display='none';
+    const leer=$('#v-an [data-sub=kraft] .anleer'); if(leer) leer.style.display='none';
+    anHyrox(inWin); return;
+  }
+  const meine=db.workouts.filter(w=>analyseArt(w)===krArt);
+  const T=mittag, wo=meine.filter(w=>inWin(w.date)).sort((a,c)=>a.date<c.date?-1:1);
   const jeUeb=new Map();
   for(const w of wo){ if(!jeUeb.has(w.exercise)) jeUeb.set(w.exercise,[]); jeUeb.get(w.exercise).push({date:w.date, ...sessionStats(w)}); }
 
@@ -4941,12 +4973,13 @@ function anKraft(b, inWin, win){
       + (pausen.length ? ' '+(pausen.length===1?'Eine Pause':pausen.length+' Pausen')+' mit '+(pausen.length===1?'':'zusammen ')+pt+' Tagen '+(pausen.length===1?'zählt':'zählen')+' dabei mit.' : '');
     const woche=new Map();
     for(const d=new Date(montagVon(erste)+'T12:00:00'), bis=T(montagVon(letzte)); d.getTime()<=bis+36e5; d.setDate(d.getDate()+7)) woche.set(iso(d),0);   // auch Wochen ohne Training
-    for(const w of wo){ const m=montagVon(w.date); woche.set(m,(woche.get(m)||0)+sessionStats(w).vol); }
+    const mass=ausdauer?'min':'vol', was=ausdauer?'Dauer pro Woche in Minuten':'Volumen pro Woche in kg';
+    for(const w of wo){ const m=montagVon(w.date); woche.set(m,(woche.get(m)||0)+sessionStats(w)[mass]); }
     const wp=[...woche].map(([date,y])=>({date,y})), kw=wp.length>60?'monat':'woche';
-    $('#c-vol').innerHTML=chart([{pts:buendel(wp,kw), color:'var(--vol)', type:'bar'}],{zero:true,h:150,name:'Volumen pro Woche in kg'});
-    $('#volLegende').textContent='Volumen pro Woche in kg'+(kw==='monat'?', im Schnitt je Monat':'');
+    $('#c-vol').innerHTML=chart([{pts:buendel(wp,kw), color:'var(--vol)', type:'bar'}],{zero:true,h:150,name:was});
+    $('#volLegende').textContent=was+(kw==='monat'?', im Schnitt je Monat':'');
     let pause=0; for(let i=1;i<verschieden.length;i++) pause=Math.max(pause,Math.round((T(verschieden[i])-T(verschieden[i-1]))/864e5));
-    $('#consist').innerHTML=kachel('Volumen ø', nf(mittel(wp.map(p=>p.y)),0), 'kg pro Woche')+kachel('Längster Abstand', pause||'–', pause===1?'Tag zwischen Einheiten':'Tage zwischen Einheiten');
+    $('#consist').innerHTML=kachel(ausdauer?'Dauer ø':'Volumen ø', nf(mittel(wp.map(p=>p.y)),0), ausdauer?'Minuten pro Woche':'kg pro Woche')+kachel('Längster Abstand', pause||'–', pause===1?'Tag zwischen Einheiten':'Tage zwischen Einheiten');
   }
 
   // ---- Saetze pro Muskelgruppe und Woche ----
@@ -4968,15 +5001,19 @@ function anKraft(b, inWin, win){
 
   // ---- Rekorde ----
   const bestBy={}, prLog=[];
-  for(const w of [...db.workouts].sort((a,c)=>a.date<c.date?-1:1)){ const e=sessionStats(w).best; if(e>(bestBy[w.exercise]||0)+1e-9){ if(inWin(w.date)) prLog.push({date:w.date,ex:w.exercise,e}); bestBy[w.exercise]=e; } }
+  for(const w of [...meine].sort((a,c)=>a.date<c.date?-1:1)){ const e=sessionStats(w).best; if(e>(bestBy[w.exercise]||0)+1e-9){ if(inWin(w.date)) prLog.push({date:w.date,ex:w.exercise,e}); bestBy[w.exercise]=e; } }
   prLog.reverse();
   $('#prlog').innerHTML = prLog.length ? (prAlle?prLog:prLog.slice(0,5)).map(p=>`<li><div class="li-main"><div class="li-t">${esc(p.ex)}</div><div class="li-s">${bestText(p.ex,p.e)}</div></div><div class="li-d">${fmtDate(p.date)}</div></li>`).join('')
     + (prLog.length>5 ? '<li class="li-mehr"><button class="more" aria-expanded="'+prAlle+'">'+(prAlle?'Weniger anzeigen':'Alle '+prLog.length+' anzeigen')+'</button></li>' : '')
     : '<div class="emptybox"><div class="eb-t">Keine neuen Rekorde</div><div class="eb-s">Ein Rekord entsteht, wenn du bei einer Übung deinen bisherigen Bestwert übertriffst.</div></div>';
   { const mb=$('#prlog .more'); if(mb) mb.onclick=()=>{ prAlle=!prAlle; renderAnalysis(); }; }
 
-  anLeer('kraft', ['#exUebersicht','#c-vol','#muscleBal','#i-form','#prlog'].map(id=>({id, da:nSess>0})), db.workouts.length>0,
-  'Nach deinem ersten Training siehst du hier Kraft, Volumen und Rekorde.', 'Training starten', startTraining);
+  anLeer('kraft', ['#exUebersicht','#c-vol','#muscleBal','#i-form','#prlog'].map(id=>({id, da:nSess>0})), meine.length>0,
+    ausdauer ? 'Nach deinem ersten Lauf oder deiner ersten Radfahrt siehst du hier Strecke, Dauer und Rekorde.' : 'Nach deinem ersten Training siehst du hier Kraft, Volumen und Rekorde.',
+    ausdauer ? 'Lauf starten' : 'Training starten', ausdauer ? async()=>{ showView('log'); zeigeLogSub('heute'); if(!atBlocks().length) await startLauf(); else openAT(); } : startTraining);
+  // Muskelgruppen, Kraftvergleich und die Volumen-Erklaerung gibt es nur bei Kraft
+  if(ausdauer) for(const id of ['#muscleBal','#i-form']) $(id).closest('.card').style.display='none';
+  $('#v-an [data-term=volumen]').style.display=ausdauer?'none':'';
 }
 
 function anUebung(ex, p, b){
@@ -5538,7 +5575,8 @@ if(_anExBtn) _anExBtn.onclick = async ()=>{
   if(!n) return;
   ensureEx(n); anExSel = n; fillAnEx(); renderAnalysis();
 };
-let anSubActive='koerper';
+let anSubActive='koerper', krArt='kraft';
+$$('#krArt button').forEach(b=>b.onclick=()=>{ krArt=b.dataset.k; anDetail=false; anExAlle=false; prAlle=false; $$('#krArt button').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); renderAnalysis(); });
 { const seg=$('#anSub'); if(seg) seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{ anSubActive=b.dataset.s; seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.s===anSubActive))); $$('#v-an .ansub').forEach(v=>v.style.display = v.dataset.sub===anSubActive?'block':'none'); window.scrollTo(0,0); }); }
 { const _wm=$('#wlistMore'); if(_wm) _wm.onclick=()=>{ wlistLimit = wlistLimit>=new Set(db.workouts.map(w=>einheitId(w))).size ? 5 : wlistLimit+10; renderWList(); }; }
 /* ---- Eingabe-Dialog (statt prompt – zuverlässig in iOS-PWA) ----
@@ -5846,9 +5884,12 @@ function renderWater(){
     +   [250,500,750].map(v=>'<button class="dchip" data-w="'+v+'">+'+v+'</button>').join('')
     +   '<button class="dchip" data-w="-250"'+(ml?'':' disabled')+'>−250</button>'
     + '</div>'
-    + '<button class="ghost tiny" id="kreatin" aria-pressed="'+!!e.kreatin+'" style="width:100%;margin-top:10px">'+(e.kreatin ? ic('ok')+'Kreatin genommen' : 'Kreatin abhaken')+'</button>';
+    + (e.kreatin ? '<button class="ghost tiny" id="kreatin" aria-pressed="true" style="width:100%;margin-top:10px">'+ic('ok')+'Kreatin genommen</button>' : '');
+  const oben=$('#kreatinCard');
+  oben.style.display = e.kreatin ? 'none' : '';
+  oben.innerHTML = e.kreatin ? '' : '<button id="kreatin" aria-pressed="false" style="width:100%">Kreatin abhaken</button>';
   host.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>addWater(+b.dataset.w));
-  host.querySelector('#kreatin').onclick=async()=>{ const t=dayEntry(d,true); if(t.kreatin) delete t.kreatin; else t.kreatin=true; await Store.save(db); renderWater(); renderDataStats(); };
+  $('#kreatin').onclick=async()=>{ const t=dayEntry(d,true); if(t.kreatin) delete t.kreatin; else t.kreatin=true; await Store.save(db); renderWater(); renderDataStats(); };
 }
 
 /* ---------------- Schlaf und Tagesform ---------------- */
