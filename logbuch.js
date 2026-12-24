@@ -1134,7 +1134,7 @@ ul.list li{border-top:1px solid var(--grid);display:flex;justify-content:space-b
 /* Seitliches Wischen gehoert der App (Reiterwechsel), nicht dem Browser */
 :host{overflow-x:clip}
 main{position:relative}
-:host,.pickov,.picksheet,.picklist,.atov,.atbody{touch-action:pan-y pinch-zoom}
+:host,.pickov,.picksheet,.picklist,.atov,.atbody{touch-action:pan-y}
 /* ---- Designauswahl ---- */
 .dz-gitter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 16px}
 .dz{display:block;text-align:left;padding:6px 6px 10px;background:none;border:2px solid var(--line);border-radius:16px;color:var(--ink);font-weight:400}
@@ -5808,6 +5808,12 @@ function setupPWA(){
   const meta=(n,c)=>{ if(!has('meta[name="'+n+'"]')){ const m=document.createElement('meta'); m.name=n; m.content=c; head.appendChild(m); } };
   const link=(rel,href)=>{ const l=document.createElement('link'); l.rel=rel; l.href=href; head.appendChild(l); };
   meta('theme-color', seitenfarbe());
+  // Kein Zoomen, weder per Doppeltipp noch mit zwei Fingern. Safari ueberhoert
+  // user-scalable=no teilweise, deshalb zusaetzlich touch-action und gesturestart.
+  meta('viewport', '');
+  head.querySelector('meta[name=viewport]').content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+  document.documentElement.style.touchAction = 'pan-x pan-y';
+  document.addEventListener('gesturestart', e=>e.preventDefault(), {passive:false});
   meta('apple-mobile-web-app-capable','yes');
   meta('apple-mobile-web-app-status-bar-style','black-translucent');
   meta('apple-mobile-web-app-title','Logbuch');

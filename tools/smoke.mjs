@@ -388,6 +388,9 @@ async function run(){
     o.kraft=liste(); q('#krArt [data-k=ausdauer]').click(); await sl(80); o.ausdauer=liste(); o.muskel=q('#muscleBal').closest('.card').style.display;
     q('#krArt [data-k=hyrox]').click(); await sl(80); o.hyrox=q('#anHyrox').textContent; o.listeWeg=q('#krListe').style.display;
     q('#krArt [data-k=kraft]').click(); await sl(80); o.wieder=[liste(), q('#anHyrox').style.display, q('#muscleBal').closest('.card').style.display].join('/'); return o;`);
+  const zo = await step(`const g=new Event('gesturestart',{cancelable:true}); D.dispatchEvent(g);
+    return {v:D.querySelector('meta[name=viewport]').content, t:D.documentElement.style.touchAction, g:g.defaultPrevented};`.replace(/D\b/g,'document'));
+  check('32 Zoomen ist gesperrt', /user-scalable=no/.test(zo?.v) && zo.t==='pan-x pan-y' && zo.g, zo);
   check('31 Kreatin steht oben, abgehakt unten, abwählbar', r?.vor==='true,false' && r.ab==='false,true' && r.zurueck==='true,false', r);
   check('31 Analyse trennt Kraft, Ausdauer und Hyrox', r?.kraft==='Latzug' && r.ausdauer==='Laufen' && r.muskel==='none' && /Rudern/.test(r.hyrox) && /1:00/.test(r.hyrox) && r.listeWeg==='none' && r.wieder==='Latzug/none/', r);
   }
