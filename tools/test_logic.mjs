@@ -28,7 +28,7 @@ const fns = ['mittag','tagesSumme','linSlope','empWindow','empiricalCoverage','e
   'estimateFormula','missingProfileFields','phaseDelta','kcalFloor','flooredTarget','calorieTarget','bodySorted',
   'leseNaehrwerte','pruefziffer','freshDb','ohneLeereSummen','normalizeDb','artVon','artVorschlag','muscleOf','muscleGuess','sessionStats','workSets','satzText'];
 const pieces = [
-  ...['DEFAULT_EX','DEFAULT_MEALS','DEFAULT_GOALS','CUT_LEVELS','BULK_LEVELS','DEFAULT_NUTRITION','GROUP_ORDER','MUSCLE_RULES','KATALOG','ARTEN'].map(n=>grab(new RegExp('const '+n+'\\s*='))),
+  ...['DEFAULT_EX','DEFAULT_MEALS','DEFAULT_GOALS','CUT_LEVELS','BULK_LEVELS','DEFAULT_NUTRITION','GROUP_ORDER','MUSCLE_RULES','KATALOG','ARTEN','TYPEN'].map(n=>grab(new RegExp('const '+n+'\\s*='))),
   ...[/^const EMP_MIN_WEIGHTS.*$/m, /^const EMP_WINDOW_D.*$/m, /^const ALLTAG_FAKTOR.*$/m, /^const istZeit.*$/m, /^const satzDa.*$/m, /^const iso = .*$/m, /^const num = .*$/m, /^const uid = .*$/m, /^const NUM_SET[\s\S]*?^const NUM_GOAL.*$/m, /^const isDay = .*$/m, /^const excelDay = .*$/m].map(line),
   ...fns.map(n=>grab(new RegExp('function '+n+'\\s*\\('))),
 ].join(';\n');

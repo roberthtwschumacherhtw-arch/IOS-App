@@ -349,6 +349,32 @@ async function run(){
     return o;`);
   check('29 Bearbeiten zeigt die Messart und fragt vor dem Umstellen', r?.stand==='Zeit,Minuten' && r.oben && r.vorJa==='min' && r.art==='wdh', r);
   check('29 Neue Übung: Name schlägt vor, Wahl wird gemerkt', r?.neu==='Zeit' && r.eigen==='lauf', r);
+
+  // 30) Drei Einheitsarten im Wochenziel, Lauf ohne Plan, Hyrox mit Uhr
+  const HEUTE = new Date().toLocaleDateString('sv');
+  await load({ exercises:['Latzug','Laufen'], body:[], goals:{sessions:2, ausdauer:1}, splits:[{id:'s',name:'P',days:[{id:'h',name:'Halle',art:'hyrox',ex:[],stationen:[{n:'Laufen',z:'1 km'},{n:'Rudern',z:'1000 m',kg:20}]}]}],
+    workouts:[{id:'a',date:HEUTE,exercise:'Latzug',sets:[{w:50,r:10}]}], ui:{theme:'dark', design:'eisen'} });
+  r = await step(`const o={}, ziel=()=>q('#goals').textContent.replace(/\\s+/g,' ');
+    q('nav [data-v=log]').click(); await sl(50); o.vor=ziel();
+    q('.js-start').click(); await sl(50); q('[data-day=__lauf__]').click(); await sl(150); o.ex=q('#trainOv .atex').textContent.trim();
+    q('.at-w').value='5'; q('.at-r').value='30'; q('.at-ok').click(); await sl(80); q('.atsave').click(); await sl(150); q('.ab-ok')?.click(); await sl(50); o.nach=ziel();
+    q('.js-start').click(); await sl(50); q('[data-day=h]').click(); await sl(80); const h=()=>q('#hxOv');
+    o.wartet=!!h().querySelector('[data-hx=los]'); h().querySelector('[data-hx=los]').click(); await sl(900);
+    o.erste=h().querySelector('.hx-was').textContent; h().querySelector('[data-hx=ok]').click(); await sl(100);
+    h().querySelector('[data-hx=ok]').click(); o.doppelt=h().querySelector('.hx-was')?.textContent; o.gemerkt=!!localStorage.getItem('logbuch.hyrox');
+    h().querySelector('[data-hx=zurueck]').click(); o.zurueck=h().querySelector('.hx-was').textContent;
+    h().querySelector('[data-hx=ok]').click(); await sl(900); h().querySelector('[data-hx=ok]').click(); await sl(80);
+    h().querySelector('[data-hx=speichern]').click(); await sl(200); o.zu=h().style.display; o.leer=localStorage.getItem('logbuch.hyrox');
+    o.w=dbNow().workouts.find(w=>w.exercise==='Hyrox'); o.ende=ziel(); return o;`);
+  check('30 Wochenziel zählt jede Art für sich', /1 \/ 3/.test(r?.vor) && /Kraft 1\/2/.test(r.vor) && /Ausdauer 0\/1/.test(r.vor) && /2 \/ 3/.test(r.nach) && /Ausdauer 1\/1/.test(r.nach), r);
+  check('30 Lauf starten geht ohne Plan', r?.ex.startsWith('Laufen'), r);
+  check('30 Hyrox: Stationen, Zurück, Doppeltipp, Speichern', r?.wartet && r.erste==='Laufen' && r.doppelt==='Rudern' && r.gemerkt && r.zurueck==='Laufen' && r.zu==='none' && r.leer===null
+    && r.w?.typ==='hyrox' && r.w.dayId==='h' && r.w.stationen.length===2 && r.w.stationen.every(s=>s.ms>0) && r.w.stationen[1].kg===20 && /Hyrox 1/.test(r.ende), r);
+  r = await step(`const o={}; q('nav [data-v=log]').click(); q('#logSub [data-s=plaene]').click(); await sl(50);
+    q('[data-tag=h]').click(); await sl(50); o.stationen=qa('#splits [data-stz]').map(x=>x.textContent).join('|'); o.an=q('.tagart .on').textContent;
+    q('[data-a=addSt]').click(); await sl(50); q('[data-choice="1"]').click(); await sl(80); o.n=dbNow().splits[0].days[0].stationen.length;
+    q('[data-typ=kraft]').click(); await sl(80); o.art=dbNow().splits[0].days[0].art; return o;`);
+  check('30 Hyrox-Tag im Plan zeigt Stationen und lässt die Art ändern', r?.an==='Hyrox' && r.stationen==='1 km|1000 m · 20 kg' && r.n===3 && r.art==='kraft', r);
   }
   if(TEIL3){
   // 8) Pause laeuft weiter, Bildschirm bleibt an
@@ -590,14 +616,14 @@ async function run(){
 
   // 23) Trainingsvorlagen: waehlbar, 2 Saetze, je grosser Gruppe hoechstens 8 am Tag
   r = await step(`const o={namen:[], fehler:[]};
-    for(let i=0;i<4;i++){ q('#addVorlage').click(); await sl(30); const b=qa('[data-choice]'); o.wahl=b.length; b[i].click(); await sl(80); }
-    const neu=dbNow().splits.slice(-4);
+    for(let i=0;i<5;i++){ q('#addVorlage').click(); await sl(30); const b=qa('[data-choice]'); o.wahl=b.length; b[i].click(); await sl(80); }
+    const neu=dbNow().splits.slice(-5);
     o.namen=neu.map(s=>s.days.length);
     const gross={Brust:/bankdrücken|brustpresse|butterfly/i, Ruecken:/latzug|rudern/i, Beine:/kniebeuge|bein|hip|waden|rumän/i};
     for(const s of neu) for(const d of s.days){ for(const e of d.ex) if(d.ziel?.[e]?.s!==2) o.fehler.push(e);
       for(const [g,re] of Object.entries(gross)) if(d.ex.filter(e=>re.test(e)).length*2>8) o.fehler.push(d.name+' '+g); }
     return o;`);
-  check('23 Vier Vorlagen wählbar mit 2, 3, 5 und 5 Tagen', r?.wahl===4 && r.namen.join()==='2,3,5,5', r);
+  check('23 Fünf Vorlagen wählbar mit 2, 3, 5, 5 und 1 Tag', r?.wahl===5 && r.namen.join()==='2,3,5,5,1', r);
   check('23 Jede Übung 2 Sätze, große Gruppen höchstens 8 pro Tag', r?.fehler.length===0, r);
 
   // 24) Notiz zur Uebung bleibt und ist beim naechsten Mal wieder da

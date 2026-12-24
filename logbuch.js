@@ -752,6 +752,23 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
 #termOv{z-index:90}
 .pickov.ueber,#notizOv{z-index:80}
 .pickov.frage{z-index:90}
+.goal-seg{display:flex;gap:4px;margin-top:8px}
+.goal-seg i{flex:1;height:10px;border-radius:3px;background:var(--ink-30)}
+.goal-leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font:500 13px/1.3 var(--sans);color:var(--ink-60)}
+.goal-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.tagart{margin-bottom:12px}
+.atwrap.hx{gap:12px}
+.hx-name{margin:0;text-align:center}
+.hx-mitte{flex:1;min-height:0;overflow-y:auto}
+.hx-zentral{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px}
+.hx-gesamt{font:700 72px/1 var(--sans);font-variant-numeric:tabular-nums;text-align:center}
+.hx-was{font:700 32px/1.15 var(--sans);margin-top:14px}
+.hx-ziel{font:500 22px/1.3 var(--sans)}
+.hx-station{font:500 18px/1.3 var(--sans);font-variant-numeric:tabular-nums;color:var(--ink-60)}
+.hx-gross{width:100%;min-height:96px;font-size:28px;flex:none}
+.hx-liste{list-style:none;margin:12px 0 0;padding:0}
+.hx-liste li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--ink-30);font-variant-numeric:tabular-nums}
+.hx-liste small{color:var(--ink-60)}
 #termOv .picksheet,#startwertOv .picksheet{overflow-y:auto}
 #termOv .picksheet > *,#startwertOv .picksheet > *{flex-shrink:0}
 .term-h{margin:0 0 8px}
@@ -1535,7 +1552,9 @@ const MARKUP = `<header><div class="inner">
     <p class="hint" style="margin:0 0 14px">Wärme erhöht dein Ziel für Wasser und Salz, nur an diesem Tag.</p>
     <div id="goalTrain">
       <div class="zielkopf">Training</div>
-      <div class="profrow"><label class="proflab" for="gSess">Einheiten pro Woche</label><input type="number" id="gSess" class="profnum" inputmode="numeric" min="1" max="21" step="1"></div>
+      <div class="profrow"><label class="proflab" for="gSess">Krafteinheiten pro Woche</label><input type="number" id="gSess" class="profnum" inputmode="numeric" min="0" max="21" step="1"></div>
+      <div class="profrow"><label class="proflab" for="gAusdauer">Ausdauereinheiten pro Woche</label><input type="number" id="gAusdauer" class="profnum" inputmode="numeric" min="0" max="21" step="1"></div>
+      <div class="profrow"><label class="proflab" for="gHyrox">Hyrox-Einheiten pro Woche</label><input type="number" id="gHyrox" class="profnum" inputmode="numeric" min="0" max="21" step="1"></div>
       <div class="profrow"><label class="proflab" for="gSets">Sätze pro Muskelgruppe</label><input type="number" id="gSets" class="profnum" inputmode="numeric" min="1" max="99" step="1"></div>
     </div>
     <button class="ghost pickclose" id="goalClose">Schließen</button>
@@ -1656,10 +1675,13 @@ const KATALOG = {
 };
 const KAT_GRUPPE = Object.fromEntries(Object.entries(KATALOG).flatMap(([g,l])=>l.map(e=>[e,g])));
 const DEFAULT_MEALS = ['Frühstück','Mittagessen','Abendessen','Snack'];
-const DEFAULT_GOALS = {sessions:3, setsPerMuscle:10, kcalTarget:2200, proteinTarget:150, restSec:120};
+const DEFAULT_GOALS = {sessions:3, ausdauer:0, hyrox:0, setsPerMuscle:10, kcalTarget:2200, proteinTarget:150, restSec:120};
 // RIR = Wiederholungen in Reserve. Bewusst RIR statt RPE: leichter zu schaetzen
 // und ohne Umrechnung im Kopf. 0 = nichts mehr gegangen.
 const RIR_MAX = 5;
+// Einheitsarten fuers Wochenziel
+const TYPEN = {kraft:'Kraft', ausdauer:'Ausdauer', hyrox:'Hyrox'};
+const TYP_FARBE = {kraft:'var(--accent)', ausdauer:'var(--blue)', hyrox:'var(--ochre)'};
 // Messarten: kg x Wdh., nur Wdh., Sekunden, Minuten, Strecke
 const ARTEN = {kg:'Gewicht', wdh:'Wiederholungen', zeit:'Zeit (Sek.)', min:'Zeit (Min.)', lauf:'Strecke'};
 // Zielpause pro Uebung, sonst der globale Wert aus den Zielen.
@@ -1715,7 +1737,7 @@ const NUM_DAY  = ['weight','steps','kcal','protein','fat','carbs','water','schla
 const NUM_MEAL = ['kcal','protein','fat','carbs','salt','fiber','g','k100','p100','f100','c100','s100','fib100'];
 const NUM_CART = ['kc','pr','ft','cb','salt','fib','g','k100','p100','f100','c100','s100','fib100'];
 const NUM_PROD = ['kc100','pr100','ft100','cb100','s100','fib100','serving'];
-const NUM_GOAL = ['sessions','setsPerMuscle','kcalTarget','proteinTarget','proteinPerKg','restSec'];
+const NUM_GOAL = ['sessions','ausdauer','hyrox','setsPerMuscle','kcalTarget','proteinTarget','proteinPerKg','restSec'];
 // Ohne Mahlzeiten heisst eine 0 "nichts eingetragen", sonst zaehlt der Tag als
 // Fastentag in den Bedarf. Importierte Summen sind groesser als 0 und bleiben.
 function ohneLeereSummen(e){
@@ -1745,10 +1767,13 @@ function normalizeDb(d){
   };
   const isStr = x => typeof x==='string';
   const strs = (a, std) => { const l=list(a, isStr); return l.length ? l : [...std]; };
+  const stationen = a => (Array.isArray(a)?a:[]).filter(x=>isObj(x) && isStr(x.n)).map(x=>({n:x.n.slice(0,80), z:isStr(x.z)?x.z.slice(0,40):'', kg:toNum(x.kg), ...(x.ms!=null ? {ms:Math.max(0,toNum(x.ms)||0)} : {})}));
   const workouts = list(d.workouts, w=>isObj(w) && isDay(w.date) && isStr(w.exercise)
     && Array.isArray(w.sets) && w.sets.every(isObj)).map(w=>{
       const e = {...withId(w), sets:w.sets.map(s=>nums(s, NUM_SET))};
       if('sessionId' in e) e.sessionId = safeId(e.sessionId);
+      if(e.typ!=null && !Object.hasOwn(TYPEN,e.typ)) delete e.typ;
+      if(e.stationen!=null){ e.stationen = stationen(e.stationen).map(x=>({...x, ms:x.ms||0})); if(!e.stationen.length) delete e.stationen; }
       return e;
     });
   const body = [];
@@ -1769,7 +1794,8 @@ function normalizeDb(d){
   const ziele = o => { const e={}; for(const [k,v] of Object.entries(obj(o))){ const s=toNum(obj(v).s), r=toNum(obj(v).r);
     if(s>=1 && s<=12) e[k]={s:Math.round(s), r:r>=1 && r<=600 ? Math.round(r) : null}; } return e; };
   const splits = list(d.splits, s=>isObj(s) && Array.isArray(s.days)).map(s=>({...withId(s),
-    days: list(s.days, isObj).map(t=>({...withId(t), ex:list(t.ex||t.exercises, isStr), ...(t.ziel ? {ziel:ziele(t.ziel)} : {})}))}));
+    days: list(s.days, isObj).map(t=>({...withId(t), ex:list(t.ex||t.exercises, isStr), ...(t.ziel ? {ziel:ziele(t.ziel)} : {}),
+      ...(Object.hasOwn(TYPEN,t.art) ? {art:t.art} : {art:undefined}), ...(t.stationen ? {stationen:stationen(t.stationen)} : {})}))}));
   const customBarcodes = {...obj(d.customBarcodes)};
   // Altlast: "Frei eintragen" speicherte das Klick-Ereignis als Barcode
   for(const k in customBarcodes) if(k.startsWith('[object ') || !isObj(customBarcodes[k])) delete customBarcodes[k];
@@ -2047,6 +2073,11 @@ function findDay(id){
   for(const s of db.splits){ const d=s.days.find(x=>x.id===id); if(d) return {split:s, day:d}; }
   return null;
 }
+// Art eines Tages bzw. einer Einheit: selbst gewaehlt, sonst aus den Uebungen
+const dayTyp = d => d.art || (d.ex.length && d.ex.every(e=>artVon(e)==='lauf') ? 'ausdauer' : 'kraft');
+const einheitTyp = g => { const w=g.find(x=>x.typ); return w ? w.typ : g.every(x=>artVon(x.exercise)==='lauf') ? 'ausdauer' : 'kraft'; };
+const tagInhalt = d => dayTyp(d)==='hyrox' ? (d.stationen||[]).map(x=>x.n) : d.ex;
+const tagUmfang = d => dayTyp(d)==='hyrox' ? anzahl(tagInhalt(d).length,'Station','Stationen') : anzahl(d.ex.length,'Übung','Übungen');
 // Neue Einheiten merken sich den Trainingstag, alte kennen nur seinen Namen
 const istTag = (w, d) => w.dayId && findDay(w.dayId) ? w.dayId===d.id : !!w.day && w.day===d.name;
 function tagZuletzt(d){ let z=null; for(const w of db.workouts) if((!z || w.date>z) && istTag(w,d)) z=w.date; return z; }
@@ -2059,7 +2090,7 @@ function aktiverPlan(){
 }
 // Der Tag nach dem zuletzt trainierten, am Ende wieder von vorn. Leere Tage zaehlen nicht.
 function naechsterTag(p){
-  const t = p ? p.days.filter(d=>d.ex.length).map(d=>({d, z:tagZuletzt(d)})) : [];
+  const t = p ? p.days.filter(d=>tagInhalt(d).length).map(d=>({d, z:tagZuletzt(d)})) : [];
   if(!t.length) return null;
   let i=-1; t.forEach((x,k)=>{ if(x.z && (i<0 || x.z>=t[i].z)) i=k; });
   return {...t[(i+1)%t.length], vorher:i<0 ? null : t[i]};
@@ -2436,6 +2467,7 @@ $('#saveW').onclick = async ()=>{
   const entries = [];
   const altTag = editingSession ? (db.workouts.find(w=>einheitId(w)===editingSession)||{}).dayId : null;
   const tagId = f ? f.day.id : altTag;
+  const typ = f ? f.day.art : editingSession ? (db.workouts.find(w=>einheitId(w)===editingSession)||{}).typ : null;
   for(const b of $$('#blocks .block')){
     const ex = atName(b);
     const sets = [...b.querySelectorAll('.setrow')].map(r=>{
@@ -2452,7 +2484,7 @@ $('#saveW').onclick = async ()=>{
     if(!sets.length) continue;
     const note = b.querySelector('.note').value.trim()||null;
     entries.push({id:uid(), sessionId:sid, date, exercise:ex, sets, note,
-                  day: f ? f.day.name : (editingSession ? editingDayName : null), ...(tagId ? {dayId:tagId} : {}),
+                  day: f ? f.day.name : (editingSession ? editingDayName : null), ...(tagId ? {dayId:tagId} : {}), ...(typ && typ!=='hyrox' ? {typ} : {}),
                   swapped: b.dataset.planned && b.dataset.planned!==ex ? b.dataset.planned : null});
   }
   if(!entries.length) return toast('Keine vollständigen Sätze eingetragen');
@@ -2579,12 +2611,12 @@ const menuBtn = key => '<button class="mehrbtn" data-smenu="'+esc(key)+'" aria-l
 async function sessionMenu(key){
   const w = db.workouts.find(x=>einheitId(x)===key);
   if(!w) return;
-  const i = await askChoice((w.day||'Freies Training')+' · '+fmtDate(w.date),
-    ['Bearbeiten','Umbenennen','Trainingstag zuordnen','Datum ändern','Löschen'], 4);
+  const punkte = [['Bearbeiten',editSession], ['Umbenennen',renameSession], ['Trainingstag zuordnen',assignDay], ['Datum ändern',moveSession], ['Löschen',deleteSession]].slice(w.stationen ? 1 : 0);
+  const i = await askChoice((w.day||'Freies Training')+' · '+fmtDate(w.date), punkte.map(p=>p[0]), punkte.length-1);
   if(i===null) return;
-  await [editSession, renameSession, assignDay, moveSession, deleteSession][i](key);
+  await punkte[i][1](key);
   // Offen lassen, wenn die Rueckfrage verneint wurde
-  if(i===0 && editingSession===key) calOv.style.display='none';
+  if(editingSession===key) calOv.style.display='none';
 }
 let wlistLimit=5, wlistOffen=null;
 const tagKurz = d => new Date(d+'T12:00:00').toLocaleDateString('de-DE',{weekday:'short', day:'numeric', month:'short', ...(d.slice(0,4)===TODAY.slice(0,4)?{}:{year:'numeric'})});
@@ -2600,7 +2632,7 @@ function rekorde(g){
   return out;
 }
 const saetzeText = (l, ex) => l.map(x=>(x.warm?'W ':'')+(artVon(ex)==='kg' ? komma(x.w)+' × '+x.r : satzText(ex,x))).join(', ');
-const uebungZeile = (w, pr) => '<div class="uebung"><b>'+esc(w.exercise)+'</b>'+(pr.some(p=>p.ex===w.exercise)?' <span class="pr">Rekord</span>':'')
+const uebungZeile = (w, pr) => w.stationen ? '<div class="uebung"><b>Hyrox</b><div>'+esc(hyroxText(w))+'</div></div>' : '<div class="uebung"><b>'+esc(w.exercise)+'</b>'+(pr.some(p=>p.ex===w.exercise)?' <span class="pr">Rekord</span>':'')
   + (w.swapped?'<span class="uebung-s">statt '+esc(w.swapped)+'</span>':'')
   + '<span class="uebung-s">'+saetzeText(w.sets, w.exercise)+'</span>'+(w.note?'<span class="uebung-s">„'+esc(w.note)+'“</span>':'')+'</div>';
 function renderWList(){
@@ -2650,7 +2682,7 @@ function renderPlan(){
     + '<div class="card"><div class="cardhead"><h2>'+esc(s.name)+'</h2><button class="mehrbtn" data-a="planMenu" aria-label="Plan umbenennen, teilen oder löschen">'+ic('mehr')+'</button></div>'
     + '<p class="hint planstand">'+(s===aktiv ? 'Aktiver Plan' : 'Nicht aktiv')+' · '+mitTage(planZuletzt(s))+'</p>'
     + (s.days.length ? '<ul class="list">'+s.days.map(d=>zeileBtn('data-tag="'+esc(d.id)+'"', esc(d.name),
-        (d.ex.length ? d.ex.map(esc).join(' · ') : 'Noch keine Übungen'), n && n.d===d ? '<span class="marke">als Nächstes</span>' : '')).join('')+'</ul>'
+        (dayTyp(d)==='kraft' ? '' : TYPEN[dayTyp(d)]+' · ')+(dayTyp(d)==='hyrox' ? tagUmfang(d) : d.ex.length ? d.ex.map(esc).join(' · ') : 'Noch keine Übungen'), n && n.d===d ? '<span class="marke">als Nächstes</span>' : '')).join('')+'</ul>'
       : '<p class="hint">Noch keine Trainingstage.</p>')
     + '<button class="ghost tiny" data-a="addD" style="width:100%;margin-top:12px">'+ic('plus')+'Trainingstag</button>'
     + (s===aktiv ? '' : '<button data-a="aktiv" style="width:100%;margin-top:8px">Als aktiven Plan nutzen</button>')+'</div>'
@@ -2684,9 +2716,17 @@ function renderPlan(){
 function renderPlanTag(host, s, d){
   if(!d.ziel) d.ziel={};
   const zt = e => { const z=d.ziel[e]; return z ? (z.r ? z.s+' × '+z.r : anzahl(z.s,'Satz','Sätze')) : 'Ziel festlegen'; };
+  const art=dayTyp(d);
+  const artWahl='<label class="f">Art</label><div class="pickchips tagart">'+Object.keys(TYPEN).map(k=>'<button class="chip'+(k===art?' on':'')+'" aria-pressed="'+(k===art)+'" data-typ="'+k+'">'+TYPEN[k]+'</button>').join('')+'</div>';
+  const artVerdrahten=()=>host.querySelectorAll('[data-typ]').forEach(b=>b.onclick=async()=>{
+    d.art=b.dataset.typ;
+    if(d.art==='hyrox' && !(d.stationen||[]).length) d.stationen=hyroxKomplett();
+    await Store.save(db); renderAll();
+  });
+  if(art==='hyrox'){ renderHyroxTag(host, s, d, artWahl); artVerdrahten(); return; }
   host.innerHTML='<button class="link zurueck" data-a="zurueck">'+ic('links')+esc(s.name)+'</button>'
     + '<div class="card"><div class="cardhead"><h2>'+esc(d.name)+'</h2><button class="mehrbtn" data-a="tagMenu" aria-label="Trainingstag umbenennen oder löschen">'+ic('mehr')+'</button></div>'
-    + '<p class="hint planstand">'+anzahl(d.ex.length,'Übung','Übungen')+' · '+mitTage(tagZuletzt(d))+'</p>'
+    + '<p class="hint planstand">'+anzahl(d.ex.length,'Übung','Übungen')+' · '+mitTage(tagZuletzt(d))+'</p>' + artWahl
     + (d.ex.length ? '<ul class="list">'+d.ex.map((e,i)=>'<li class="uebz"><div class="uebz-m"><div class="li-t">'+esc(e)+'</div><button class="link" data-ziel="'+i+'" aria-label="Ziel für '+esc(e)+'">'+zt(e)+'</button></div>'
         + '<button class="rund" data-hoch="'+i+'" aria-label="'+esc(e)+' nach oben"'+(i?'':' disabled')+'>'+ic('oben')+'</button>'
         + '<button class="rund" data-runter="'+i+'" aria-label="'+esc(e)+' nach unten"'+(i<d.ex.length-1?'':' disabled')+'>'+ic('unten')+'</button>'
@@ -2707,7 +2747,49 @@ function renderPlanTag(host, s, d){
     if(d.ex.includes(name)){ toast('Schon in diesem Trainingstag'); return; }
     d.ex.push(name); await sichern();
   };
-  q('tagMenu').onclick=async()=>{
+  q('tagMenu').onclick=()=>tagMenu(s, d);
+  artVerdrahten();
+}
+function renderHyroxTag(host, s, d, artWahl){
+  const st = d.stationen = d.stationen||[];
+  host.innerHTML='<button class="link zurueck" data-a="zurueck">'+ic('links')+esc(s.name)+'</button>'
+    + '<div class="card"><div class="cardhead"><h2>'+esc(d.name)+'</h2><button class="mehrbtn" data-a="tagMenu" aria-label="Trainingstag umbenennen oder löschen">'+ic('mehr')+'</button></div>'
+    + '<p class="hint planstand">'+tagUmfang(d)+' · '+mitTage(tagZuletzt(d))+'</p>' + artWahl
+    + (st.length ? '<ul class="list">'+st.map((x,i)=>'<li class="uebz"><div class="uebz-m"><div class="li-t">'+esc(x.n)+'</div><button class="link" data-stz="'+i+'" aria-label="Ziel und Gewicht für '+esc(x.n)+'">'+esc(stationZiel(x)||'Ziel festlegen')+'</button></div>'
+        + '<button class="rund" data-hoch="'+i+'" aria-label="'+esc(x.n)+' nach oben"'+(i?'':' disabled')+'>'+ic('oben')+'</button>'
+        + '<button class="rund" data-runter="'+i+'" aria-label="'+esc(x.n)+' nach unten"'+(i<st.length-1?'':' disabled')+'>'+ic('unten')+'</button>'
+        + '<button class="rund" data-weg="'+i+'" aria-label="'+esc(x.n)+' entfernen">'+ic('weg')+'</button></li>').join('')+'</ul>' : '')
+    + '<button class="ghost tiny" data-a="addSt" style="width:100%;margin-top:12px">'+ic('plus')+'Station</button>'
+    + (st.length ? '<button data-a="los" style="width:100%;margin-top:8px">Hyrox starten</button>' : '')+'</div>';
+  const q=a=>host.querySelector('[data-a='+a+']'), sichern=async()=>{ await Store.save(db); renderAll(); };
+  q('zurueck').onclick=()=>{ openDay=null; if(s!==aktiverPlan()) planOffen=s.id; renderPlan(); window.scrollTo(0,0); };
+  if(q('los')) q('los').onclick=()=>hyroxStart(d);
+  const tausche=(i,k)=>{ [st[i],st[k]]=[st[k],st[i]]; return sichern(); };
+  host.querySelectorAll('[data-hoch]').forEach(b=>b.onclick=()=>tausche(+b.dataset.hoch, +b.dataset.hoch-1));
+  host.querySelectorAll('[data-runter]').forEach(b=>b.onclick=()=>tausche(+b.dataset.runter, +b.dataset.runter+1));
+  host.querySelectorAll('[data-weg]').forEach(b=>b.onclick=()=>{ st.splice(+b.dataset.weg,1); return sichern(); });
+  host.querySelectorAll('[data-stz]').forEach(b=>b.onclick=async()=>{
+    const x=st[+b.dataset.stz];
+    const z=await askText('Ziel für '+x.n, x.z, 'z. B. 1000 m oder 100 Wdh.');
+    if(z===null) return;
+    const kg=await askText('Gewicht in kg', x.kg ? komma(x.kg) : '', 'leer = ohne Gewicht', {mode:'decimal'});
+    x.z=z.trim().slice(0,40);
+    if(kg!==null) x.kg=num(kg)>0 ? num(kg) : null;
+    await sichern();
+  });
+  q('addSt').onclick=async()=>{
+    const namen=['Laufen', ...HYROX.map(x=>x.split('|')[0])];
+    const i=await askChoice('Station hinzufügen', [...namen, 'Eigene Station …']);
+    if(i===null) return;
+    let n=namen[i], z=i ? (HYROX[i-1]||'').split('|')[1] : '1 km';
+    if(!n){ n=((await askText('Name der Station', '', 'z. B. Kettlebell-Schwünge'))||'').trim().slice(0,80); z=''; }
+    if(!n) return;
+    st.push({n, z, kg:null}); await sichern();
+  };
+  q('tagMenu').onclick=()=>tagMenu(s, d);
+}
+async function tagMenu(s, d){
+    const sichern=async()=>{ await Store.save(db); renderAll(); };
     const i=await askChoice(d.name, ['Umbenennen','Löschen'], 1);
     if(i===0){
       const name = await askText('Neuer Name', d.name);
@@ -2721,7 +2803,6 @@ function renderPlanTag(host, s, d){
       s.days = s.days.filter(x=>x!==d); openDay=null; if(s!==aktiverPlan()) planOffen=s.id;
       await sichern(); toast('Trainingstag gelöscht');
     }
-  };
 }
 $('#addSplit').onclick = async()=>{
   const n = await askText('Name des Plans', '', 'z. B. Push Pull Legs');
@@ -4458,6 +4539,7 @@ async function cancelTraining(){
   return true;
 }
 
+let hx = null;   // laufendes Hyrox-Training
 atReady = true;
 setInterval(updateTimer, 1000); updateTimer();
 
@@ -4490,7 +4572,7 @@ function renderHeute(){
   if(!n) return;
   const heute = n.vorher && n.vorher.z===TODAY;
   el.innerHTML='<h2>'+(heute?'Als Nächstes: ':'Heute dran: ')+esc(n.d.name)+'</h2>'
-    + '<p>'+n.d.ex.map(esc).join(' · ')+'</p>'
+    + '<p>'+(dayTyp(n.d)==='hyrox' ? 'Hyrox · '+tagUmfang(n.d) : n.d.ex.map(esc).join(' · '))+'</p>'
     + '<p class="heute-z">'+(heute ? esc(n.vorher.d.name)+' hast du heute schon trainiert.' : n.z ? 'Zuletzt '+vorTagen(n.z) : 'Noch nicht trainiert')+'</p>'
     + '<button class="heute-los">'+esc(n.d.name)+' starten</button>';
   el.querySelector('.heute-los').onclick=()=>startWithDay(n.d.id);
@@ -4509,20 +4591,30 @@ function openStartPicker(plan){
     : 'Noch kein Plan? Nimm eine Vorlage. Sie liegt danach unter „Pläne“ und lässt sich ändern.';
   const knopf=(attr,t,u,marke='')=>'<button class="pickitem" '+attr+'><div class="li-t">'+t+marke+'</div><div class="li-s">'+u+'</div></button>';
   list.innerHTML = (allDays().length ? '' : VORLAGEN.map((v,i)=>knopf('data-vorlage="'+i+'"', v.name, v.info)).join(''))
-    + tage.map(d=>knopf('data-day="'+esc(d.id)+'"', esc(d.name), anzahl(d.ex.length,'Übung','Übungen')+' · '+mitTage(tagZuletzt(d)),
+    + tage.map(d=>knopf('data-day="'+esc(d.id)+'"', esc(d.name), (dayTyp(d)==='kraft' ? '' : TYPEN[dayTyp(d)]+' · ')+tagUmfang(d)+' · '+mitTage(tagZuletzt(d)),
         n && n.d===d ? '<span class="marke">als Nächstes</span>' : '')).join('')
     + knopf('data-day="__free__"','Freies Training','Übungen einzeln hinzufügen')
+    + knopf('data-day="__lauf__"','Lauf starten','Strecke, Zeit und Puls, ganz ohne Plan')
     + (andere.length ? '<div class="pickgrp">Anderer Plan</div>'+andere.map(s=>knopf('data-plan="'+esc(s.id)+'"', esc(s.name), anzahl(s.days.length,'Tag','Tage')+' · '+mitTage(planZuletzt(s)))).join('') : '');
   list.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{ openStartPicker(db.splits.find(s=>s.id===b.dataset.plan)); ov.querySelector('.picksheet').scrollTop=0; });
   list.querySelectorAll('[data-vorlage]').forEach(b=>b.onclick=async()=>{ openStartPicker(await vorlageAnlegen(VORLAGEN[b.dataset.vorlage])); ov.querySelector('.picksheet').scrollTop=0; });
   list.querySelectorAll('[data-day]').forEach(b=>b.onclick=async()=>{
     ov.style.display='none';
     if(b.dataset.day==='__free__') await startFree();
+    else if(b.dataset.day==='__lauf__') await startLauf();
     else await startWithDay(b.dataset.day);
   });
   ov.style.display='flex';
 }
+async function startLauf(){
+  $('#daySel').value = '';
+  loadDay();
+  addBlock('Laufen'); await Store.save(db);
+  openAT();
+}
 async function startWithDay(dayId){
+  const f=findDay(dayId);
+  if(f && dayTyp(f.day)==='hyrox'){ hyroxStart(f.day); return; }
   $('#daySel').value = dayId;
   loadDay();
   if(!atBlocks().length){ toast('Dieser Trainingstag hat noch keine Übungen'); return; }
@@ -4542,7 +4634,6 @@ async function startTraining(){
   zeigeLogSub('heute');
   // Laeuft schon etwas, wird nicht gefragt, sondern fortgesetzt.
   if(atBlocks().length){ openAT(); return; }
-  if(!allDays().length && db.workouts.length){ await startFree(); return; }
   openStartPicker();
 }
 
@@ -4561,6 +4652,7 @@ const sessionBegonnen = () => atDoneCount() > 0 || unsavedSets() > 0;
 const WAKE_IDLE_MS = 15*60000;
 let wakeLock = null, wakeBusy = false, wakeRetryAt = 0;
 function wakeWanted(){
+  if(hx && hx.start && !hx.pause && !document.hidden) return true;
   const zuletzt = Math.max(trainState.lastSetAt||0, atOpenedAt);
   return !document.hidden && Date.now()-zuletzt < WAKE_IDLE_MS
     && (trainOv.style.display!=='none' || !!restEndAt);
@@ -4622,6 +4714,15 @@ function goalBar(title, cur, target){
     <div class="goal-bar"><i class="${done?'done':''}" style="width:${pct}%"></i></div>
   </div>`;
 }
+// Ein Kaestchen je geplanter Einheit, in der Farbe ihrer Art. Mehr als geplant zaehlt nicht doppelt.
+function wochenBalken(typen, ziel){
+  const arten=Object.keys(TYPEN), n=k=>typen.filter(t=>t===k).length;
+  const soll=arten.reduce((a,k)=>a+ziel[k],0), ist=arten.reduce((a,k)=>a+Math.min(n(k),ziel[k]),0);
+  const voll=arten.flatMap(k=>Array(Math.min(n(k),ziel[k])).fill('<i style="background:'+TYP_FARBE[k]+'"></i>'));
+  return '<div class="goal"><div class="goal-top"><div class="goal-t">Einheiten</div><div class="goal-v"><b>'+ist+'</b> / '+soll+(soll && ist>=soll?' '+ic('ok'):'')+'</div></div>'
+    + '<div class="goal-seg" aria-hidden="true">'+voll.join('')+'<i></i>'.repeat(Math.max(0,soll-ist))+'</div>'
+    + '<div class="goal-leg">'+arten.filter(k=>ziel[k]||n(k)).map(k=>'<span><i style="background:'+TYP_FARBE[k]+'"></i>'+TYPEN[k]+' '+n(k)+(ziel[k]?'/'+ziel[k]:'')+'</span>').join('')+'</div></div>';
+}
 function renderGoals(){
   const host = $('#goals');
   if(!host) return;
@@ -4632,13 +4733,12 @@ function renderGoals(){
   const _sun=_mon+7*864e5;
   const inWeek = d => { const t=T(d); return t>=_mon && t<_sun; };
   // Einheiten (eindeutige Session-IDs mit Datum in den letzten 7 Tagen)
-  const sessDates = {};
-  for(const w of db.workouts){ if(inWeek(w.date)){ sessDates[einheitId(w)] = true; } }
-  const sessions = Object.keys(sessDates).length;
+  const einheiten = {};
+  for(const w of db.workouts){ if(inWeek(w.date)) (einheiten[einheitId(w)] = einheiten[einheitId(w)]||[]).push(w); }
   // Sätze pro Muskelgruppe in den letzten 7 Tagen
   const byG = {};
   for(const w of db.workouts){ if(inWeek(w.date)){ const grp = muscleOf(w.exercise); byG[grp] = (byG[grp]||0) + workSets(w).length; } }
-  let html = goalBar('Einheiten', sessions, g.sessions);
+  let html = wochenBalken(Object.values(einheiten).map(einheitTyp), {kraft:g.sessions, ausdauer:g.ausdauer||0, hyrox:g.hyrox||0});
   const da = GROUP_ORDER.filter(x=>byG[x] && x!=='Ausdauer'), voll = da.filter(x=>byG[x]>=g.setsPerMuscle).length;
   if(da.length){
     html += '<button class="more" id="goalMehr" aria-expanded="'+goalsAuf+'">'+(goalsAuf ? 'Sätze pro Muskelgruppe (Ziel '+g.setsPerMuscle+')' : anzahl(da.length,'Muskelgruppe','Muskelgruppen')+' trainiert, '+voll+' am Ziel')+ic(goalsAuf?'oben':'unten')+'</button>';
@@ -5172,14 +5272,14 @@ if(_phaseSeg) _phaseSeg.querySelectorAll('button').forEach(b=>b.onclick=async()=
 function openGoalSheet(training){
   const ov=$('#goalOv'); if(!ov) return;
   renderNutri();
-  $('#gSess').value=db.goals.sessions; $('#gSets').value=db.goals.setsPerMuscle;
+  $('#gSess').value=db.goals.sessions; $('#gAusdauer').value=db.goals.ausdauer; $('#gHyrox').value=db.goals.hyrox; $('#gSets').value=db.goals.setsPerMuscle;
   ov.style.display='flex';
   ov.querySelector('.picksheet').scrollTop=0;
   if(training===true) $('#goalTrain').scrollIntoView({block:'end'});
 }
-for(const [id,k,max] of [['#gSess','sessions',21],['#gSets','setsPerMuscle',99]]) $(id).addEventListener('change', async e=>{
-  const v=Math.round(num(e.target.value)||0);
-  if(v<1 || v>max){ e.target.value=db.goals[k]; toast('Zahl von 1 bis '+max+' angeben'); return; }
+for(const [id,k,min,max] of [['#gSess','sessions',0,21],['#gAusdauer','ausdauer',0,21],['#gHyrox','hyrox',0,21],['#gSets','setsPerMuscle',1,99]]) $(id).addEventListener('change', async e=>{
+  const n=num(e.target.value), v=Math.round(n);
+  if(n==null || v<min || v>max){ e.target.value=db.goals[k]; toast('Zahl von '+min+' bis '+max+' angeben'); return; }
   e.target.value=db.goals[k]=v;
   await Store.save(db); renderGoals(); toast('Ziel gespeichert');
 });
@@ -5274,6 +5374,7 @@ function renderCalDay(map){
       html += `<div class="cal-sec"><div class="cal-kopf"><div class="cal-sec-t">Training — ${g[0].day?esc(g[0].day):'Freies Training'}</div>${menuBtn(key)}</div>`
         + `<div class="li-s" style="color:var(--ink-60)">${grpStr} Sätze</div>`
         + g.map(w=>{
+            if(w.stationen) return `<div class="li-s">${esc(hyroxText(w))}</div>`;
             const st = sessionStats(w);
             return `<div class="li-s">${esc(w.exercise)}${w.swapped?` <span style="color:var(--ochre)">(statt ${esc(w.swapped)})</span>`:''}: ${artVon(w.exercise)==='kg' ? w.sets.map(x=>`${komma(x.w)}×${x.r}`).join(' ')+' — e1RM '+nf(st.best,1) : saetzeText(w.sets, w.exercise)}${w.note?` — „${esc(w.note)}“`:''}</div>`;
           }).join('')
@@ -6374,6 +6475,112 @@ async function zeigeAnleitung(name){
 }
 root.addEventListener('click', e=>{ const b=e.composedPath().find(x=>x.dataset && x.dataset.anl); if(b) zeigeAnleitung(b.dataset.anl); });
 
+/* ---------------- Hyrox: Stationen nacheinander mit laufender Uhr ----------------
+   Der Lauf liegt in localStorage, damit er Neuladen und gesperrtes Handy uebersteht.
+   Gezaehlt wird aus Zeitstempeln, nicht aus Takten. */
+const HX_KEY = 'logbuch.hyrox';
+const HYROX = ['SkiErg|1000 m','Schlitten schieben|50 m','Schlitten ziehen|50 m','Burpee-Weitsprünge|80 m','Rudern|1000 m','Farmers Carry|200 m','Sandsack-Ausfallschritte|100 m','Wall Balls|100 Wdh.'];
+const hyroxKomplett = () => HYROX.flatMap(x=>{ const [n,z]=x.split('|'); return [{n:'Laufen', z:'1 km', kg:null}, {n, z, kg:null}]; });
+const uhr = ms => { const s=Math.max(0,Math.round(ms/1000)), h=Math.floor(s/3600), m=Math.floor(s/60)%60; return (h ? h+':'+String(m).padStart(2,'0') : m)+':'+String(s%60).padStart(2,'0'); };
+const stationZiel = x => [x.z, x.kg ? komma(x.kg)+' kg' : ''].filter(Boolean).join(' · ');
+const gesamtMs = st => st.reduce((a,x)=>a+x.ms,0);
+const hyroxText = w => 'Gesamt '+uhr(gesamtMs(w.stationen))+(w.abbruch?' (abgebrochen)':'')+' · '+w.stationen.map(x=>x.n+' '+uhr(x.ms)).join(', ');
+// Vergleichbar ist nur, was dieselben Stationen mit denselben Zielen und Gewichten hatte
+const hyroxArt = st => JSON.stringify(st.map(x=>[x.n, x.z, x.kg||0]));
+
+const hxOv = document.createElement('div');
+hxOv.id = 'hxOv'; hxOv.className = 'atov'; hxOv.style.display = 'none';
+root.appendChild(hxOv);
+let hxTakt = null, hxTipp = 0;
+const hxMerken = () => { try{ hx ? localStorage.setItem(HX_KEY, JSON.stringify(hx)) : localStorage.removeItem(HX_KEY); }catch(e){} };
+const hxFertig = () => hx.marks.length===hx.stationen.length;
+const hxZeit = () => !hx.start ? 0 : hxFertig() ? hx.marks[hx.marks.length-1] : (hx.pause||Date.now())-hx.start-hx.aus;
+const hxDauern = () => hx.marks.map((m,i)=>({...hx.stationen[i], ms:m-(hx.marks[i-1]||0)}));
+
+function hyroxStart(d){
+  if(hx){ hxZeigen(); return; }
+  if(!(d.stationen||[]).length){ toast('Dieser Tag hat noch keine Stationen'); return; }
+  hx = {name:d.name, dayId:d.id, stationen:d.stationen.map(x=>({...x})), start:null, pause:null, aus:0, marks:[]};
+  hxMerken(); hxZeigen();
+}
+function hxZu(){
+  hx=null; hxMerken(); hxOv.style.display='none';
+  clearInterval(hxTakt); hxTakt=null; syncWake(); renderAll();
+}
+function hxUhren(){
+  if(!hx) return;
+  const t=hxZeit(), g=hxOv.querySelector('.hx-gesamt'), s=hxOv.querySelector('.hx-station');
+  if(g) g.textContent=uhr(t);
+  if(s) s.textContent='diese Station '+uhr(t-(hx.marks[hx.marks.length-1]||0));
+  syncWake();
+}
+function hxZeigen(){
+  const i=hx.marks.length, x=hx.stationen[i], n=hx.stationen.length;
+  let html='<div class="atwrap hx"><h2 class="hx-name">'+esc(hx.name)+'</h2>';
+  if(!hx.start){
+    html+='<div class="hx-mitte"><p class="hint">'+anzahl(n,'Station','Stationen')+'. Die Uhr läuft ab dem Start.</p><ol class="hx-liste">'
+      + hx.stationen.map(s=>'<li><span>'+esc(s.n)+'</span><span>'+esc(stationZiel(s))+'</span></li>').join('')+'</ol></div>'
+      + '<button class="hx-gross" data-hx="los">Start</button><button class="ghost" data-hx="weg">Abbrechen</button>';
+  } else if(x){
+    const dann=hx.stationen[i+1];
+    html+='<div class="hx-mitte hx-zentral"><div class="hx-gesamt" role="timer"></div><div class="hint">Station '+(i+1)+' von '+n+'</div>'
+      + '<div class="hx-was">'+esc(x.n)+'</div><div class="hx-ziel">'+esc(stationZiel(x))+'</div><div class="hx-station"></div>'
+      + '<div class="hint">'+(hx.pause ? 'Pause. Die Uhr steht.' : dann ? 'Danach: '+esc(dann.n) : 'Letzte Station')+'</div></div>'
+      + '<button class="hx-gross" data-hx="ok"'+(hx.pause?' disabled':'')+'>Geschafft</button>'
+      + '<div class="row"><button class="ghost" data-hx="zurueck"'+(i?'':' disabled')+'>Zurück</button><button class="ghost" data-hx="pause">'+(hx.pause?'Weiter':'Pause')+'</button><button class="ghost" data-hx="ende">Beenden</button></div>';
+  } else {
+    const gleiche=db.workouts.filter(w=>w.stationen && !w.abbruch && hyroxArt(w.stationen)===hyroxArt(hx.stationen)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+    const zuletzt=gleiche[gleiche.length-1], best=gleiche.length ? Math.min(...gleiche.map(w=>gesamtMs(w.stationen))) : null;
+    const diff=(neu,alt)=>(neu<alt?'−':'+')+uhr(Math.abs(neu-alt));
+    const gesamt=hxZeit();
+    html+='<div class="hx-mitte"><div class="hx-gesamt">'+uhr(gesamt)+'</div><p class="hint hx-vergleich">'
+      + (zuletzt ? diff(gesamt, gesamtMs(zuletzt.stationen))+' zum letzten Mal · '+(gesamt<best ? 'neue Bestzeit' : 'Bestzeit '+uhr(best)) : 'Dein erster Durchgang mit diesen Stationen.')+'</p><ol class="hx-liste">'
+      + hxDauern().map((s,k)=>'<li><span>'+esc(s.n)+' <small>'+esc(stationZiel(s))+'</small></span><span>'+uhr(s.ms)+(zuletzt?' <small>'+diff(s.ms, zuletzt.stationen[k].ms)+'</small>':'')+'</span></li>').join('')+'</ol></div>'
+      + '<button class="hx-gross" data-hx="speichern">Speichern</button><div class="row"><button class="ghost" data-hx="zurueck">Zurück</button><button class="ghost" data-hx="ende">Beenden</button></div>';
+  }
+  hxOv.innerHTML=html+'</div>';
+  hxOv.querySelectorAll('[data-hx]').forEach(b=>b.onclick=()=>hxAktion[b.dataset.hx]());
+  hxOv.style.display='flex';
+  if(!hxTakt) hxTakt=setInterval(hxUhren, 250);
+  hxUhren();
+}
+async function hxSpeichern(abbruch){
+  const stationen=hxDauern(), id=uid();
+  ensureEx('Hyrox');
+  const w={id, sessionId:id, date:iso(new Date(hx.start)), exercise:'Hyrox', typ:'hyrox', day:hx.name, ...(findDay(hx.dayId) ? {dayId:hx.dayId} : {}),
+    sets:[{w:0, r:Math.max(0.1, round(gesamtMs(stationen)/60000, 2))}], stationen, ...(abbruch ? {abbruch:true} : {}), note:null, swapped:null};
+  db.workouts.push(w);
+  if(!await Store.save(db)){ db.workouts=db.workouts.filter(x=>x!==w); toast('Nicht gespeichert. Die Zeiten bleiben hier stehen.', true); return; }
+  hxZu(); toast('Hyrox gespeichert: '+uhr(gesamtMs(stationen)));
+}
+const hxAktion = {
+  los(){ hx.start=Date.now(); hxMerken(); hxZeigen(); },
+  weg(){ hxZu(); },
+  ok(){
+    if(Date.now()-hxTipp<800 || hx.pause) return;   // nasse Finger tippen doppelt
+    hxTipp=Date.now(); hx.marks.push(hxZeit()); hxMerken(); hxZeigen();
+  },
+  zurueck(){ hx.marks.pop(); hxTipp=0; hxMerken(); hxZeigen(); },
+  pause(){
+    if(hx.pause){ hx.aus+=Date.now()-hx.pause; hx.pause=null; } else hx.pause=Date.now();
+    hxMerken(); hxZeigen();
+  },
+  speichern(){ return hxSpeichern(false); },
+  async ende(){
+    const da=hx.marks.length, wahl=da ? [hxFertig()?'Speichern':'Geschaffte Stationen speichern','Verwerfen'] : ['Verwerfen'];
+    const i=await askChoice('Training beenden?', wahl, wahl.length-1);
+    if(i===null || !hx) return;
+    if(wahl[i]==='Verwerfen') hxZu(); else await hxSpeichern(!hxFertig());
+  },
+};
+// Nach Neuladen weiterlaufen lassen
+function hxWiederher(){
+  try{
+    const s=JSON.parse(localStorage.getItem(HX_KEY));
+    if(s && Array.isArray(s.stationen) && s.stationen.length && Array.isArray(s.marks)){ hx=s; hxZeigen(); }
+  }catch(e){}
+}
+
 /* ---------------- Einstieg: Trainingsvorlagen ---------------- */
 // Nur Uebungen aus dem mitgelieferten Katalog. Jede bekommt 2 Saetze als Ziel,
 // je grosser Muskelgruppe hoechstens 8 Saetze am Tag. Wird als normaler Split angelegt.
@@ -6395,9 +6602,11 @@ const VORLAGEN = [
   {name:'Push Pull Beine', info:'3er-Split', days:[['Push', TAGE.push], ['Pull', TAGE.pull], ['Beine', TAGE.beine]]},
   {name:'5er-Split', info:'Push, Pull, Beine, Oberkörper, Unterkörper', days:[['Push', TAGE.push], ['Pull', TAGE.pull], ['Beine', TAGE.beine], ['Oberkörper', TAGE.ober], ['Unterkörper', TAGE.unter]]},
   {name:'Muskelgruppen', info:'5 Tage: Brust, Rücken, Beine, Schultern, Arme', days:[['Brust und Trizeps', TAGE.brust], ['Rücken und Bizeps', TAGE.ruecken], ['Beine', TAGE.beine], ['Schultern', TAGE.schultern], ['Arme', TAGE.arme]]},
+  {name:'Hyrox', info:'8 × 1 km Laufen und 8 Stationen', days:[['Hyrox komplett', 'hyrox']]},
 ];
 async function vorlageAnlegen(v){
-  const s={id:uid(), name:freierName(v.name, db.splits.map(x=>x.name)), days:v.days.map(([name,ex])=>({id:uid(), name, ex:[...ex], ziel:Object.fromEntries(ex.map(e=>[e,{s:2, r:null}]))}))};
+  const s={id:uid(), name:freierName(v.name, db.splits.map(x=>x.name)), days:v.days.map(([name,ex])=>ex==='hyrox' ? {id:uid(), name, art:'hyrox', ex:[], ziel:{}, stationen:hyroxKomplett()}
+    : {id:uid(), name, ex:[...ex], ziel:Object.fromEntries(ex.map(e=>[e,{s:2, r:null}]))})};
   s.days.forEach(d=>d.ex.forEach(ensureEx));
   db.splits.push(s);
   await Store.save(db); renderAll();
@@ -6418,7 +6627,7 @@ const teilProdukt = (code, c) => ({code, ...nurFelder(c, ['kc100','pr100','ft100
 const teilMahlzeit = m => ({name:String(m.name).slice(0,80), items:(m.items||[]).map(i=>nurFelder(i, NUM_CART, ['pname','text']))});
 const teilPlan = s => ({name:String(s.name||'Plan').slice(0,80), days:s.days.map(d=>{
   const z={}; for(const e of d.ex) if(d.ziel && Object.hasOwn(d.ziel,e)) z[e]={s:d.ziel[e].s, r:d.ziel[e].r};
-  return {name:String(d.name||'Tag').slice(0,80), ex:[...d.ex], ziel:z}; })});
+  return {name:String(d.name||'Tag').slice(0,80), ex:[...d.ex], ziel:z, ...(d.art ? {art:d.art} : {}), ...(d.stationen ? {stationen:d.stationen.map(x=>({n:x.n, z:x.z, kg:x.kg}))} : {})}; })});
 async function teile({produkte=[], mahlzeiten=[], plaene=[]}){
   const gruppen={};
   for(const s of plaene) for(const d of s.days) for(const e of d.ex) if(!KAT_GRUPPE[e]) gruppen[e]=muscleOf(e);
@@ -6480,7 +6689,7 @@ async function teilVorschau(d){
   const gr=(titel,l)=>l.length ? '<div class="pickgrp">'+titel+'</div>'+l.map(([a,b])=>'<div class="te-n"><div class="li-t">'+esc(a)+'</div><div class="li-s">'+esc(b)+'</div></div>').join('') : '';
   q('#teH').textContent='Das kommt dazu';
   q('.te-p').textContent='Deine eigenen Daten bleiben unverändert.'+(da?' '+(da===1?'Ein Eintrag ist':da+' Einträge sind')+' schon da und '+(da===1?'wird':'werden')+' ausgelassen.':'')+(mAlle.length>m.length?' '+anzahl(mAlle.length-m.length,'Mahlzeit passt','Mahlzeiten passen')+' nicht mehr hinein, höchstens 40 sind möglich.':'');
-  q('.te-l').innerHTML=gr('Pläne', s.map(x=>[x.name, x.days.map(y=>y.name+': '+y.ex.join(', ')).join(' · ')]))
+  q('.te-l').innerHTML=gr('Pläne', s.map(x=>[x.name, x.days.map(y=>y.name+': '+(y.art==='hyrox' ? tagUmfang(y) : y.ex.join(', '))).join(' · ')]))
     + gr('Mahlzeiten', m.map(x=>[x.name, mealSetKcal(x)+' kcal']))
     + gr('Produkte', p.map(x=>[x.name+(x.brand?' ('+x.brand+')':''), nf(x.kc100,0)+' kcal, '+nf(x.pr100||0,1)+' g Protein / 100 g']));
   const ok=q('.te-ok'); ok.disabled=false; ok.textContent='Hinzufügen ('+neu+')';
@@ -6702,7 +6911,8 @@ fensterAusstatten();
   const laeuft = restoreDraft();
   if(laeuft) toast('Laufendes Training wiederhergestellt');
   showView('body');
-  if(!db.ui.design && !laeuft) designSheet.auf();   // nie mitten im Training fragen
+  hxWiederher();
+  if(!db.ui.design && !laeuft && !hx) designSheet.auf();   // nie mitten im Training fragen
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) refreshToday(true); });
   window.addEventListener('pageshow', ()=>refreshToday(true));
   setInterval(refreshToday, 30000);
