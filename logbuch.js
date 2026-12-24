@@ -753,6 +753,22 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
 .pickov.ueber,#notizOv{z-index:80}
 .pickov.frage{z-index:90}
 #kreatinCard button{min-height:58px;font-size:19px;margin:0}
+.pa-inhalt{overflow-y:auto;flex:1 1 auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y}
+.pa-inhalt>.pickitem{width:100%}
+.pa-fuss{flex:none;margin-top:12px}
+.pa-z{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;border-top:1px solid var(--line)}
+.pa-st{display:flex;align-items:center;gap:8px;flex:none}
+.pa-st b{min-width:22px;text-align:center;font:700 19px/1 var(--sans)}
+.pa-ex{flex:1;min-width:0;display:block;text-align:left;background:none;border:0;padding:8px 0;margin:0;color:var(--ink)}
+.pa-ex span{display:block}
+.pa-kg{width:96px;flex:none}
+.pa-wz{display:flex;align-items:center;gap:10px}
+.pa-inhalt{overflow-x:hidden;padding-right:6px}
+.pa-inhalt .hilfe.anl{flex:none;width:44px;height:44px;margin:0;display:inline-flex;align-items:center;justify-content:center}
+.pa-inhalt .hilfe.anl svg{width:26px;height:26px}
+.pa-wz>.pa-w{flex:1;min-width:0;display:flex;align-items:center;gap:12px}
+.pa-nr{display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;border-radius:99px;border:2px solid var(--line);font:700 16px/1 var(--sans)}
+.pa-w[aria-pressed="true"] .pa-nr{background:var(--accent);border-color:var(--accent);color:var(--bg)}
 .goal-seg{display:flex;gap:4px;margin-top:8px}
 .goal-seg i{flex:1;height:10px;border-radius:3px;background:var(--ink-30)}
 .goal-leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font:500 13px/1.3 var(--sans);color:var(--ink-60)}
@@ -1312,7 +1328,7 @@ const MARKUP = `<header><div class="inner">
   <div id="v-plaene" style="display:none">
     <div id="splits"></div>
     <div id="planUnten">
-      <button class="ghost planneu" id="addSplit"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Plan anlegen</button>
+      <button class="ghost planneu" id="addSplit"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neuer Plan</button>
       <button class="ghost planneu" id="addVorlage">Vorlage wählen</button>
       <div class="card">
         <h2>Übungskatalog</h2>
@@ -2698,13 +2714,7 @@ function renderPlan(){
   if(q('aktiv')) q('aktiv').onclick=async()=>{ db.ui={...(db.ui||{}), plan:s.id}; planOffen=null; await Store.save(db); renderAll(); window.scrollTo(0,0); toast('Aktiver Plan: '+s.name); };
   host.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{ planOffen=b.dataset.plan; oben(); });
   host.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{ openDay=b.dataset.tag; oben(); });
-  q('addD').onclick=async()=>{
-    const name = await askText('Name des Trainingstags', '', 'z. B. Push A');
-    if(!name || !name.trim()) return;
-    const d = {id:uid(), name:name.trim(), ex:[], ziel:{}};
-    s.days.push(d); openDay = d.id;
-    await Store.save(db); renderAll(); window.scrollTo(0,0);
-  };
+  q('addD').onclick=()=>paStart(s.id);
   q('planMenu').onclick=async()=>{
     const i=await askChoice(s.name, ['Umbenennen','Löschen','Teilen'], 1);
     if(i===2) await teile({plaene:[s]});
@@ -2809,7 +2819,8 @@ async function tagMenu(s, d){
       await sichern(); toast('Trainingstag gelöscht');
     }
 }
-$('#addSplit').onclick = async()=>{
+$('#addSplit').onclick = ()=>paStart();
+async function leerenPlanAnlegen(){
   const n = await askText('Name des Plans', '', 'z. B. Push Pull Legs');
   if(!n || !n.trim()) return;
   const s={id:uid(), name:n.trim(), days:[]};
@@ -6626,6 +6637,177 @@ function hxWiederher(){
     const s=JSON.parse(localStorage.getItem(HX_KEY));
     if(s && Array.isArray(s.stationen) && s.stationen.length && Array.isArray(s.marks)){ hx=s; hxZeigen(); }
   }catch(e){}
+}
+
+/* ---------------- Plan-Assistent: fuehrt Schritt fuer Schritt zu Plan oder Trainingstag ----------------
+   pa haelt den Entwurf. Er bleibt, wenn das Fenster zufaellig zugeht; erst "Abbrechen" oder Speichern verwirft ihn. */
+const PA_GRUPPEN = {
+  'Brust':['Bankdrücken','Schrägbankdrücken KH','Butterfly Maschine','Brustpresse Maschine','Fliegende am Kabel'],
+  'Rücken':['Latzug','Rudern am Kabel','Rudern mit Brustauflage','Latzug neutral','Rudern vorgebeugt'],
+  'Schultern':['Schulterdrücken KH','Seitheben KH','Reverse Butterfly Maschine','Face Pulls','Schulterdrücken Maschine'],
+  'Beine':['Kniebeuge','Rumänisches Kreuzheben','Beinstrecker','Beinbeuger sitzend','Wadenheben stehend','Beinpresse','Hip Thrust'],
+  'Bizeps':['Bizepscurls SZ','Hammercurls','Bizepscurls KH','Preachercurls SZ'],
+  'Trizeps':['Trizepsdrücken Seil','Trizepsdrücken über Kopf am Kabel','Trizepsdrücken Kabel','French Press SZ'],
+  'Bauch':['Crunches am Kabel','Beinheben hängend','Plank','Bauchmaschine'],
+};
+const PA_AUSDAUER = ['Laufen','Radfahren','Rudergerät','Schwimmen','Crosstrainer','Gehen'];
+const PA_MIT_GEWICHT = ['Schlitten schieben','Schlitten ziehen','Farmers Carry','Sandsack-Ausfallschritte','Wall Balls'];
+let pa = null;
+const paTag = name => ({name, n:{}, ex:[], wahl:{}});
+const paGewaehlt = t => Object.keys(PA_GRUPPEN).filter(g=>t.n[g]>0);
+const paAlle = g => [...new Set([...PA_GRUPPEN[g], ...KATALOG[g], ...db.exercises.filter(n=>muscleOf(n)===g)])];
+const paSheet = baueSheet('paOv','paH', '<h2 class="term-h" id="paH"></h2><div class="pa-inhalt"></div><div class="row pa-fuss"></div>');
+function paStart(plan){
+  if(!pa || pa.plan!==(plan||null)) pa = {plan:plan||null, weg:[plan?'gruppen':'art'], days:plan?[paTag('')]:[], i:0, name:''};
+  if(plan && !pa.kraft) pa.kraft=pa.days[0];
+  paZeigen(); paSheet.auf();
+}
+const paGeh = s => { pa.weg.push(s); paZeigen(); paSheet.ov.querySelector('.pa-inhalt').scrollTop=0; };
+function paZeigen(){
+  const s=pa.weg[pa.weg.length-1], q=x=>paSheet.ov.querySelector(x), el=q('.pa-inhalt');
+  const wahl=(wert,t,u='')=>'<button class="pickitem" data-pa="'+esc(wert)+'"><div class="li-t">'+esc(t)+'</div>'+(u?'<div class="li-s">'+esc(u)+'</div>':'')+'</button>';
+  const chip=(wert,an)=>'<button class="chip'+(an?' on':'')+'" aria-pressed="'+an+'" data-pa="'+esc(wert)+'">'+esc(wert)+'</button>';
+  const zaehler=(k,v,label)=>'<span class="pa-st"><button class="rund" data-minus="'+esc(k)+'" aria-label="'+esc(label)+' weniger">−</button><b>'+v+'</b><button class="rund" data-plus="'+esc(k)+'" aria-label="'+esc(label)+' mehr">+</button></span>';
+  // Nach einem Blick auf Ausdauer oder Hyrox steht der Kraft-Entwurf wieder da
+  if(s==='gruppen' && pa.plan){ pa.days=[pa.kraft]; pa.i=0; }
+  const t=pa.days[pa.i];
+  let titel='', html='', weiter=null;
+  if(s==='art'){
+    titel='Was willst du planen?';
+    html=wahl('kraft','Krafttraining','Tage, Muskelgruppen und Übungen')+wahl('ausdauer','Ausdauer','Laufen, Rad und Co.')+wahl('hyrox','Hyrox','Stationen in fester Reihenfolge')+wahl('frei','Frei selbst bauen','Leerer Plan, du fügst alles selbst hinzu');
+  } else if(s==='tage'){
+    titel='Wie oft pro Woche?';
+    html=[1,2,3,4,5,6].map(n=>wahl(n, n+'-mal')).join('');
+  } else if(s==='gruppen'){
+    titel=(pa.days.length>1 ? 'Tag '+(pa.i+1)+' von '+pa.days.length+': ' : '')+'Wie viele Übungen?';
+    html=(pa.plan ? '<div class="pickchips">'+['Kraft','Ausdauer','Hyrox'].map(n=>chip(n, n==='Kraft')).join('')+'</div>' : '')
+      + '<label class="f" for="paTagName">Name des Tags</label><input id="paTagName" type="text" autocomplete="off" placeholder="z. B. Push oder Oberkörper" value="'+esc(t.name)+'">'
+      + Object.keys(PA_GRUPPEN).map(g=>'<div class="pa-z"><span>'+g+'</span>'+zaehler(g, t.n[g]||0, g)+'</div>').join('');
+    weiter=paGewaehlt(t).length ? ()=>{
+      for(const g in t.wahl) t.wahl[g]=t.wahl[g].slice(0, t.n[g]||0);
+      paGeh('waehlen:'+paGewaehlt(t)[0]);
+    } : false;
+  } else if(s.startsWith('waehlen:')){
+    const g=s.slice(8), soll=t.n[g], an=t.wahl[g]=t.wahl[g]||[], reihe=paGewaehlt(t), naechste=reihe[reihe.indexOf(g)+1];
+    titel=(t.name.trim() ? t.name.trim()+': ' : '')+g;
+    html='<p class="hint">'+an.length+' von '+soll+' gewählt. Die Zahl zeigt die Reihenfolge im Training.</p>'
+      + paAlle(g).map(n=>{ const nr=an.indexOf(n)+1; return '<div class="pa-wz"><button class="pickitem pa-w" aria-pressed="'+!!nr+'" data-pa="'+esc(n)+'"><b class="pa-nr">'+(nr||'')+'</b><span>'+esc(n)+'</span></button>'+anlBtn(n)+'</div>'; }).join('');
+    weiter=an.length===soll ? ()=>{
+      if(naechste){ paGeh('waehlen:'+naechste); return; }
+      const alt=t.ex;
+      t.ex=reihe.flatMap(k=>t.wahl[k].map(name=>({g:k, name, s:(alt.find(x=>x.name===name)||{}).s||2})));
+      paGeh('uebungen');
+    } : false;
+  } else if(s==='uebungen'){
+    titel=(t.name.trim() ? t.name.trim()+': ' : '')+'Passt das?';
+    html='<p class="hint">Tippe auf eine Übung, um sie zu tauschen. Rechts stehen die Sätze.</p>'
+      + t.ex.map((x,i)=>'<div class="pa-z"><button class="pa-ex" data-ex="'+i+'"><span class="li-t">'+esc(x.name)+'</span><span class="li-s">'+x.g+' · tauschen</span></button>'+anlBtn(x.name)+zaehler(i, x.s, 'Sätze für '+x.name)+'</div>').join('');
+    weiter=()=>{ if(pa.i<pa.days.length-1){ pa.i++; paGeh('gruppen'); } else if(pa.plan) paSpeichern(); else paGeh('fertig'); };
+  } else if(s==='ausdauer'){
+    titel='Was trainierst du?';
+    html='<p class="hint">Jede Auswahl wird ein eigener Tag.</p><div class="pickchips">'+PA_AUSDAUER.map(n=>chip(n, pa.days.some(d=>d.name===n))).join('')+'</div>';
+    weiter=pa.days.length ? ()=>pa.plan ? paSpeichern() : paGeh('fertig') : false;
+  } else if(s==='hyrox'){
+    titel='Welches Hyrox?';
+    html=wahl('komplett','Komplett','8 × 1 km Laufen und 8 Stationen')+wahl('halb','Halb','4 × 1 km Laufen und die ersten 4 Stationen')+wahl('selbst','Selbst zusammenstellen','Du wählst die Stationen');
+  } else if(s==='stationen'){
+    titel='Welche Stationen?';
+    html='<div class="pickchips">'+HYROX.map(x=>x.split('|')[0]).map(n=>chip(n, pa.st.includes(n))).join('')+'</div>'
+      + '<button class="chip'+(pa.lauf?' on':'')+'" aria-pressed="'+pa.lauf+'" data-pa="lauf">Vor jeder Station 1 km laufen</button>';
+    weiter=pa.st.length ? ()=>{
+      const st=HYROX.map(x=>x.split('|')).filter(([n])=>pa.st.includes(n)).flatMap(([n,z])=>[...(pa.lauf?[{n:'Laufen', z:'1 km', kg:null}]:[]), {n, z, kg:null}]);
+      pa.days=[{name:'Hyrox', art:'hyrox', stationen:st}]; paGeh('gewichte');
+    } : false;
+  } else if(s==='gewichte'){
+    titel='Mit welchem Gewicht?';
+    const st=pa.days[0].stationen, namen=[...new Set(st.map(x=>x.n))].filter(n=>PA_MIT_GEWICHT.includes(n));
+    html='<p class="hint">In kg. Leer lassen geht auch.</p>'+(namen.length ? namen.map(n=>'<div class="pa-z"><span>'+n+'</span><input class="pa-kg" type="number" inputmode="decimal" min="0" step="0.5" data-kg="'+esc(n)+'" aria-label="Gewicht für '+esc(n)+'" value="'+(st.find(x=>x.n===n).kg??'')+'"></div>').join('') : '<p class="hint">Deine Stationen brauchen kein Gewicht.</p>');
+    weiter=()=>pa.plan ? paSpeichern() : paGeh('fertig');
+  } else {
+    titel='Fertig';
+    html='<label class="f" for="paName">Name des Plans</label><input id="paName" type="text" autocomplete="off" placeholder="Mein Plan" value="'+esc(pa.name)+'">'
+      + pa.days.map(d=>'<div class="te-n"><div class="li-t">'+esc(d.name.trim()||'Tag')+'</div><div class="li-s">'+esc(d.art==='hyrox' ? d.stationen.map(x=>x.n).join(', ') : d.art ? d.ex[0].name : d.ex.map(x=>x.s+' × '+x.name).join(', '))+'</div></div>').join('');
+    weiter=paSpeichern;
+  }
+  q('#paH').textContent=titel; el.innerHTML=html;
+  const erster=pa.weg.length<2;
+  q('.pa-fuss').innerHTML=(erster ? '' : '<button class="ghost" data-f="zurueck">Zurück</button>') + '<button class="ghost" data-f="ab">Abbrechen</button>'
+    + (weiter===null ? '' : '<button data-f="weiter"'+(weiter?'':' disabled')+'>'+(s==='fertig' || (pa.plan && ['uebungen','ausdauer','gewichte'].includes(s)) ? 'Speichern' : 'Weiter')+'</button>');
+  q('[data-f=ab]').onclick=()=>{ pa=null; paSheet.zu(); };
+  if(!erster) q('[data-f=zurueck]').onclick=()=>{
+    // Beim Zurueckgehen ueber eine Tagesgrenze wieder zum vorigen Tag
+    if(pa.weg.pop()==='gruppen' && pa.weg[pa.weg.length-1]==='uebungen') pa.i--;
+    paZeigen();
+  };
+  if(weiter) q('[data-f=weiter]').onclick=weiter;
+  el.querySelectorAll('[data-pa]').forEach(b=>b.onclick=()=>paWahl(s, b.dataset.pa));
+  if(q('#paTagName')) q('#paTagName').oninput=e=>{ t.name=e.target.value; };
+  if(q('#paName')) q('#paName').oninput=e=>{ pa.name=e.target.value; };
+  el.querySelectorAll('[data-kg]').forEach(i=>i.oninput=()=>{ const v=num(i.value); for(const x of pa.days[0].stationen) if(x.n===i.dataset.kg) x.kg=v>0 ? v : null; });
+  const stufe=(k,d)=>{
+    if(s==='gruppen') t.n[k]=Math.max(0, Math.min(6, (t.n[k]||0)+d));
+    else t.ex[k].s=Math.max(1, Math.min(12, t.ex[k].s+d));
+    paZeigen();
+  };
+  el.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>stufe(b.dataset.minus,-1));
+  el.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>stufe(b.dataset.plus,1));
+  el.querySelectorAll('[data-ex]').forEach(b=>b.onclick=async()=>{
+    const x=t.ex[+b.dataset.ex];
+    const frei=paAlle(x.g).filter(n=>!t.ex.some(y=>y.name===n));
+    const i=await askChoice(x.name+' tauschen gegen', frei);
+    if(i===null || !pa) return;
+    if(t.wahl[x.g]) t.wahl[x.g]=t.wahl[x.g].map(n=>n===x.name ? frei[i] : n);
+    x.name=frei[i]; paZeigen();
+  });
+}
+function paWahl(s, w){
+  if(s==='art'){
+    if(w==='frei'){ pa=null; paSheet.zu(); return leerenPlanAnlegen(); }
+    if(pa.art!==w){ pa.art=w; pa.days=[]; pa.name={kraft:'', ausdauer:'Ausdauer', hyrox:'Hyrox'}[w]; }
+    pa.i=0; paGeh(w==='kraft' ? 'tage' : w);
+  } else if(s==='tage'){
+    // Schon Eingestelltes bleibt, wenn man nur zurueckgeblaettert hat
+    if(pa.days.length!==+w) pa.days=Array.from({length:+w}, (_,i)=>paTag('Tag '+(i+1)));
+    pa.i=0; paGeh('gruppen');
+  } else if(s==='gruppen'){
+    if(w==='Ausdauer'){ pa.days=[]; paGeh('ausdauer'); } else if(w==='Hyrox') paGeh('hyrox');
+  } else if(s.startsWith('waehlen:')){
+    const t=pa.days[pa.i], g=s.slice(8), an=t.wahl[g];
+    if(an.includes(w)) an.splice(an.indexOf(w),1);
+    else if(an.length<t.n[g]) an.push(w);
+    else return toast('Schon '+t.n[g]+' gewählt. Tippe eine an, um sie abzuwählen.');
+    paZeigen();
+  } else if(s==='ausdauer'){
+    const i=pa.days.findIndex(d=>d.name===w);
+    if(i<0) pa.days.push({name:w, art:'ausdauer', ex:[{name:w, s:1}]}); else pa.days.splice(i,1);
+    paZeigen();
+  } else if(s==='hyrox'){
+    if(w==='selbst'){ pa.st=pa.st||[]; pa.lauf=pa.lauf!==false; return paGeh('stationen'); }
+    pa.days=[{name:w==='halb'?'Hyrox halb':'Hyrox komplett', art:'hyrox', stationen:hyroxKomplett().slice(0, w==='halb'?8:16)}];
+    paGeh('gewichte');
+  } else if(s==='stationen'){
+    if(w==='lauf') pa.lauf=!pa.lauf; else pa.st = pa.st.includes(w) ? pa.st.filter(n=>n!==w) : [...pa.st, w];
+    paZeigen();
+  }
+}
+async function paSpeichern(){
+  if(!pa) return;
+  const tage=pa.days.map(d=>{
+    const name=(d.name||'').trim().slice(0,80)||'Tag';
+    if(d.art==='hyrox') return {id:uid(), name, art:'hyrox', ex:[], ziel:{}, stationen:d.stationen.map(x=>({...x}))};
+    d.ex.forEach(x=>ensureEx(x.name));
+    return {id:uid(), name, ...(d.art ? {art:d.art} : {}), ex:d.ex.map(x=>x.name), ziel:d.art ? {} : Object.fromEntries(d.ex.map(x=>[x.name,{s:x.s, r:null}]))};
+  });
+  const entwurf=pa, plan=pa.plan ? db.splits.find(x=>x.id===pa.plan) : null;
+  const neu=plan || {id:uid(), name:freierName((pa.name||'').trim().slice(0,80)||'Mein Plan', db.splits.map(x=>x.name)), days:[]};
+  const vorher=neu.days.slice();
+  pa=null;   // ein Doppeltipp legt sonst zweimal an
+  neu.days.push(...tage);
+  if(!plan) db.splits.push(neu);
+  if(!await Store.save(db)){ neu.days=vorher; if(!plan) db.splits=db.splits.filter(x=>x!==neu); pa=entwurf; toast('Nicht gespeichert. Dein Entwurf bleibt.', true); return; }
+  paSheet.zu();
+  if(plan) openDay=tage[0].id; else { openDay=null; planOffen=neu.id; }
+  renderAll(); window.scrollTo(0,0); toast(plan ? 'Trainingstag angelegt' : 'Plan angelegt');
 }
 
 /* ---------------- Einstieg: Trainingsvorlagen ---------------- */
