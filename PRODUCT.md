@@ -54,7 +54,7 @@ Vorhandene Funktionen, nach Tabs:
 - **Training:** Einheiten loggen (aktives Training oder klassisch),
   Pausentimer, Wochenziele, letzte Einheiten, Übungen ohne Gewicht, nach Zeit und Ausdauer,
   Einheitsarten Kraft, Ausdauer und Hyrox mit eigenem Wochenziel, „Lauf starten“, Hyrox-Uhr mit Stationszeiten
-- **Plan:** Splits, Trainingstage, Übungskatalog
+- **Plan:** Splits, Trainingstage, geführter Plan-Assistent (Kraft, Ausdauer, Hyrox), Übungskatalog
 - **Körper:** Mahlzeiten, Makros, Lebensmittelsuche, Barcode-Scan,
   Ernährungsziel, Wasser und Kreatin, Gewicht, Schlaf und Tagesform
 - **Analyse:** Körper, Kraft, Ernährung
