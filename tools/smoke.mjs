@@ -504,7 +504,7 @@ async function run(){
   check('12 Eingaben laufen über den eigenen Dialog', r && r.menge===50 && r.split==='Neu' && r.protein===2 && r.tag==='Push' && r.datum==='2026-01-05' && r.ziele==='4/12' && r.abbruch==='Neu' && r.alt===0, r);
   // 23) Uebungen und Saetze im laufenden Training aendern
   await load({...PLAN, workouts:[{id:'a',sessionId:'a',date:'2026-01-05',exercise:'Kniebeuge',sets:[{w:100,r:5},{w:100,r:5},{w:90,r:6}],note:null}]});
-  r = await step(`const o={}, saetze=()=>qa('#trainOv .atset').length, waehle=async n=>{ await sl(50); qa('.pickitem').find(b=>b.offsetParent&&b.textContent.trim()===n).click(); await sl(80); };
+  r = await step(`const o={}, saetze=()=>qa('#trainOv .atset, #trainOv .atnow').length, waehle=async n=>{ await sl(50); qa('.pickitem').find(b=>b.offsetParent&&b.textContent.trim()===n).click(); await sl(80); };
     q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100);
     o.start=saetze(); q('.at-add').click(); o.dazu=saetze(); q('.at-weg').click(); o.weg=saetze();
     q('[data-at=tausch]').click(); await waehle('Kniebeuge'); o.name=q('.atex').textContent; o.getauscht=saetze(); o.kg=q('.at-w').value;
@@ -521,6 +521,23 @@ async function run(){
   check('36 Mahlzeiten stehen direkt unter den Kalorien', r==='ringCard,meals,macroCard,waterCard', r);
   r = await step(`return !!q('#ringCard #kreatin');`);
   check('36 Kreatin zum Abhaken steht oben in der Kalorienkarte', r===true, r);
+  // 37) Offener Satz nur einmal; ein Erhaltungsbedarf; Abstand statt "0 %"; breite Felder; Ziel-Knopf
+  const d37=n=>new Date(Date.now()+n*864e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  await load({...PLAN, ui:{theme:'dark', design:'eisen'}, age:30, height:180,
+    body:Array.from({length:43},(_,i)=>({date:d37(i-42), weight:85-i*(i<14?0.15:0.03), kcal:2000})),
+    workouts:[{id:'a',sessionId:'a',date:'2026-01-05',exercise:'Bankdrücken',sets:[{w:73,r:8},{w:73,r:7},{w:68,r:9}],note:null}]});
+  r = await step(`const o={};
+    q('nav [data-v=body]').click(); await sl(50); o.pill=q('#phasePill').textContent; o.ziel=q('#targetMeta').textContent;
+    q('nav [data-v=an]').click(); q('#anPeriod .chip:last-child').click(); await sl(80); o.an=q('#bodyStats').textContent;
+    q('#anSub [data-s=ernaehrung]').click(); await sl(80); o.kcal=q('#i-kcal').textContent;
+    q('nav [data-v=koerper]').click(); await sl(50); o.breite=Math.min(...qa('#formHost button').map(b=>b.getBoundingClientRect().width));
+    q('nav [data-v=log]').click(); q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100);
+    o.liste=qa('#trainOv .atset').length; o.danach=q('#trainOv .atdanach')?.textContent; return o;`);
+  const bedarf = r?.ziel?.match(/Erhalt ~([\d.]+)/)?.[1];
+  check('37 Erhaltungsbedarf in Analyse und Essen gleich', !!bedarf && r.an.includes(bedarf), r);
+  check('37 Abstand statt Trefferquote, Ziel-Knopf benannt', /kcal unter deinem Ziel/.test(r?.kcal) && /^Ziel: /.test(r.pill), r);
+  check('37 Schlaf und Tagesform gut antippbar', r?.breite>=44, r);
+  check('37 Offener Satz steht nur einmal, die kommenden sind beschriftet', r?.liste===2 && r.danach==='Danach, wie letztes Mal', r);
   await load({...PLAN, ui:{theme:'dark', design:'eisen'}});   // ohne Designwahl laege die noch darunter
   r = await step(`const taste=(k,shift)=>(R.activeElement||document.body).dispatchEvent(new KeyboardEvent('keydown',{key:k,shiftKey:!!shift,bubbles:true,composed:true,cancelable:true})), auf=x=>q(x).style.display!=='none';
     q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100); const h=q('#trainOv .hilfe[data-term]'); h.focus(); h.click(); await sl(50);

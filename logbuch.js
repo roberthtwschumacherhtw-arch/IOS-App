@@ -1204,8 +1204,9 @@ main{position:relative}
 #v-body.anfang > :not(#introHost,#backupHost,.meals){display:none!important}
 #waterCard .drow-h h2{margin:0}
 #waterCard .goal-bar{margin-bottom:14px}
-.tagwerte .profrow{margin-bottom:12px}
-.tagwerte .proflab{flex:1}
+.tagwerte .profrow{margin-bottom:12px;flex-direction:column;align-items:stretch;gap:6px}
+.tagwerte .profrow .phaseseg{margin-left:0}
+.tagwerte .phaseseg button{flex:1;min-width:0}
 #healthAuf{width:100%;margin-bottom:16px}
 #healthOv .picksheet{overflow-y:auto}
 #healthOv .picksheet > *{flex-shrink:0}
@@ -4320,8 +4321,9 @@ function renderAT(){
     ? 'Letztes Mal ('+fmtDate(l.date)+'): ' + l.sets.map(x=>(x.warm?'W ':'')+(art==='kg' ? komma(x.w)+'×'+x.r : satzText(ex,x))).join(' · ')
     : 'Erste Einheit für diese Übung.');
 
-  // Erledigte und offene Sätze der aktuellen Übung
-  const liste = rows.map((r,i)=>{
+  // Erledigte und offene Sätze der aktuellen Übung. Der gerade offene steht nur in der Eingabekarte.
+  const offen = rows.findIndex(r => r.dataset.done !== '1');
+  const zeilen = rows.map((r,i)=>{
     const v = r.querySelectorAll('input');
     const done = r.dataset.done === '1';
     const warm = r.dataset.warm === '1';
@@ -4335,9 +4337,9 @@ function renderAT(){
       + '<span class="ats-v">'+(art==='kg' ? (komma(werte.w)||'—')+' kg × '+(werte.r||'—')
         + (v[2] && v[2].value!=='' ? ' · RIR '+v[2].value : '') : esc(satzText(ex,werte)))+'</span>'
       + '<span class="ats-c">'+(done?ic('ok'):'')+'</span></'+tag+'>';
-  }).join('');
-
-  const offen = rows.findIndex(r => r.dataset.done !== '1');
+  });
+  const davor = zeilen.filter((z,i)=>offen<0 || i<offen).join('');
+  const danach = offen<0 ? '' : zeilen.slice(offen+1).join('');
   const akt = offen >= 0 ? rows[offen] : null;
   const av = akt ? akt.querySelectorAll('input') : null;
   const vor = akt ? atVorgabe(rows, offen, l) : null;
@@ -4351,7 +4353,7 @@ function renderAT(){
     + (!edit && l && l.note ? '<div class="atnotiz"><b>Letztes Mal notiert:</b> '+esc(l.note)+'</div>' : '')
     + (!edit && !l && art==='kg' && neuling() ? '<div class="anfang">Nimm ein Gewicht, mit dem du 8 bis 12 saubere Wiederholungen schaffst.</div>' : '')
     + (ph ? '<div class="atsug">'+esc(ph.text)+'<button class="link atsug-use">übernehmen</button></div>' : '')
-    + '<div class="atsets">'+liste+'</div>'
+    + '<div class="atsets">'+davor+'</div>'
     + (akt
         ? '<div class="atnow">'
           + '<div class="atnow-l">Satz '+(offen+1)+(akt.dataset.warm==='1'?' · Aufwärmen':'')+'<button class="rund at-weg" aria-label="Diesen Satz entfernen">'+ic('weg')+'</button></div>'
@@ -4368,6 +4370,7 @@ function renderAT(){
           + '</div></div>'
         : edit || !rows.length ? '<p class="hint atfertig">'+(rows.length ? 'Tippe auf einen Satz, um ihn zu ändern.' : 'Noch kein Satz.')+'</p>'
         : '<div class="emptybox"><div class="eb-t">'+(fertig===gesamt ? 'Alle Sätze geschafft' : 'Übung abgeschlossen')+'</div><div class="eb-s">'+(fertig===gesamt ? 'Speichere die Einheit, dann siehst du dein Ergebnis.' : 'Weiter zur nächsten Übung.')+'</div></div>')
+    + (danach ? '<div class="atsets"><p class="hint atdanach">Danach'+(!edit && l ? ', wie letztes Mal' : '')+'</p>'+danach+'</div>' : '')
     + '<button class="ghost tiny at-add" style="width:100%;margin-top:10px">'+ic('plus')+'Satz</button>';
 
   // Verdrahtung
@@ -4964,7 +4967,8 @@ function anKoerper(b){
   const perWk=slope!=null ? slope*7 : null;
   const gegessen=b.filter(x=>x.date<TODAY && x.kcal!=null && frisch(x)), halb=halbeTage(gegessen);
   const kcAvg=mittel(gegessen.filter(x=>!halb.has(x)).map(x=>x.kcal));   // ohne den unfertigen heutigen Tag und halbe Tage
-  const maint=(slope!=null && kcAvg!=null) ? kcAvg-slope*7700 : null;
+  // Derselbe Wert wie beim Kalorienziel; nur ohne genug aktuelle Messungen zaehlt der gewaehlte Zeitraum
+  const maint=estimateMaintenance() ?? ((slope!=null && kcAvg!=null) ? kcAvg-slope*7700 : null);
   let satz='Nach zwei Wochen mit Wiegungen siehst du hier deinen Trend. Kürzere Schwankungen sind meist nur Wasser.';
   if(perWk!=null){
     const ph=(db.nutrition||{}).phase;
@@ -5139,8 +5143,10 @@ function anErnaehrung(b, win){
   // Der heutige Tag ist noch nicht zu Ende und zaehlt deshalb nicht als verfehlt
   let drin=0, drueber=0, drunter=0;
   if(kt) for(const x of fertig){ const d=x.y-kt; if(Math.abs(d)<=kt*0.07) drin++; else if(d>0) drueber++; else drunter++; }
+  const abstand = fertig.length ? Math.round(mittel(fertig.map(x=>x.y))-kt) : 0;
   $('#i-kcal').innerHTML = !kt ? 'Leg ein Kalorienziel fest, dann siehst du hier, wie oft du es triffst.'
     : !fertig.length ? 'Ab morgen siehst du hier, wie oft du dein Ziel triffst.'
+    : drin<fertig.length/2 && Math.abs(abstand)>kt*0.07 ? 'Im Schnitt liegst du <b>'+nf(Math.abs(abstand),0)+' kcal '+(abstand<0?'unter':'über')+'</b> deinem Ziel von '+nf(kt,0)+' kcal.'
     : 'Du triffst dein Ziel von '+nf(kt,0)+' kcal an <b>'+Math.round(drin/fertig.length*100)+' % der Tage</b>. Bis zu 7 % daneben zählt als Treffer.';
   const bk=buendel(alle,k);
   $('#c-kcaltarget').innerHTML = alle.length ? chart([{pts:bk, color:'var(--vol)', type:'bar'}].concat(kt&&bk.length>1?[{pts:[bk[0],bk[bk.length-1]].map(p=>({x:p.x,y:kt})), color:'var(--ink)', w:3, dash:true}]:[]), {zero:true, name:'Kalorien, '+kornWort(k)}) : '';
@@ -6230,7 +6236,7 @@ function renderNutri(){
       if(n.mode==='manual') lvlLab='manuell';
       else if(n.phase==='cut')  lvlLab=(CUT_LEVELS.find(l=>l.id===n.cutLevel)||CUT_LEVELS[1]).label;
       else if(n.phase==='bulk') lvlLab=(BULK_LEVELS.find(l=>l.id===n.bulkLevel)||BULK_LEVELS[1]).label;
-      pill.textContent = phaseLabel + (lvlLab?' · '+lvlLab:'');
+      pill.textContent = 'Ziel: ' + phaseLabel + (lvlLab?' · '+lvlLab:'');
       pill.title='Ziele';
       pill.onclick=openGoalSheet;
     }
