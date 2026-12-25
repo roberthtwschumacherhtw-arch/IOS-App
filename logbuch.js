@@ -761,6 +761,7 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
 .pa-inhalt{overflow-y:auto;flex:1 1 auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y}
 .pa-inhalt>.pickitem{width:100%}
 .pa-fuss{flex:none;margin-top:12px}
+.pa-inhalt .pa-warum{margin:0 0 14px}
 .pa-z{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;border-top:1px solid var(--line)}
 .pa-st{display:flex;align-items:center;gap:8px;flex:none}
 .pa-st b{min-width:22px;text-align:center;font:700 19px/1 var(--sans)}
@@ -2749,8 +2750,8 @@ function renderPlan(){
   }
   const s = db.splits.find(x=>x.id===planOffen) || aktiv;
   if(!s){
-    host.innerHTML='<div class="card"><div class="cardhead"><h2>Dein Plan</h2>'+hilfeBtn('split')+'</div><p class="hint" style="margin:0 0 6px">Noch kein Plan. Wähl eine Vorlage zum Loslegen. Du kannst danach alles ändern.</p><ul class="list">'
-      + VORLAGEN.map((v,i)=>zeileBtn('data-vorlage="'+i+'"', v.name, v.info)).join('')+'</ul></div>';
+    host.innerHTML='<div class="card"><div class="cardhead"><h2>Dein Plan</h2>'+hilfeBtn('split')+'</div><p class="hint" style="margin:0 0 6px">Noch kein Plan. Wähl eine Vorlage zum Loslegen. Du kannst danach alles ändern.</p>'+empfohlenKarte()+'<ul class="list">'
+      + VORLAGEN.map((v,i)=>i ? zeileBtn('data-vorlage="'+i+'"', v.name, v.info) : '').join('')+'</ul></div>';
     host.querySelectorAll('[data-vorlage]').forEach(b=>b.onclick=async()=>{ await vorlageAnlegen(VORLAGEN[b.dataset.vorlage]); toast('Vorlage angelegt'); });
     return;
   }
@@ -2919,13 +2920,21 @@ function renderBody(){
 // Schnellster Weg zum Wiegen: Tipp auf die Gewichtskarte
 async function wiegen(){
   const zuletzt = bodySorted().filter(x=>x.weight!=null).pop();
-  const v = await askText('Gewicht eintragen', '', 'kg', {mode:'decimal', hint:zuletzt ? 'Zuletzt '+dec1(zuletzt.weight)+' kg am '+fmtDate(zuletzt.date) : 'In Kilogramm', datum:$('#bdate').value||TODAY});
-  if(v===null) return;
-  const kg = num(v), d = askOv.querySelector('.askdate').value||TODAY;
-  if(kg==null || kg<20 || kg>400){ toast('Bitte ein Gewicht in kg eingeben, z. B. 82,5'); return; }
-  dayEntry(d,true).weight = Math.round(kg*100)/100;
-  if(await Store.save(db)!==false){ renderAll(); toast(nf(kg,2)+' kg gespeichert — '+fmtDate(d)); }
+  let wert='', d=$('#bdate').value||TODAY, fehler='';
+  for(;;){
+    const v = await askText('Gewicht eintragen', wert, 'kg', {mode:'decimal', hint:fehler || (zuletzt ? 'Zuletzt '+dec1(zuletzt.weight)+' kg am '+fmtDate(zuletzt.date) : 'In Kilogramm'), datum:d});
+    if(v===null) return;
+    const kg = num(v); wert=v; d=askOv.querySelector('.askdate').value||TODAY;
+    if(kg==null || kg<20 || kg>400){ fehler='„'+v+'“ geht nicht. Bitte 20 bis 400 kg eingeben, z. B. 82,5.'; continue; }
+    fehler='';
+    if(zuletzt && Math.abs(kg-zuletzt.weight)>Math.max(10, zuletzt.weight*0.1)
+      && !await askJa('Wirklich '+nf(kg,2)+' kg?', 'Zuletzt waren es '+dec1(zuletzt.weight)+' kg. Vielleicht ein Tippfehler?', 'Ja, stimmt')) continue;
+    dayEntry(d,true).weight = Math.round(kg*100)/100;
+    if(await Store.save(db)!==false){ renderAll(); toast(nf(kg,2)+' kg gespeichert — '+fmtDate(d)); }
+    return;
+  }
 }
+const empfohlenKarte = () => '<button class="heute" data-vorlage="0"><span class="heute-k">Empfohlen für den Start</span><b>'+VORLAGEN[0].name+'</b><span class="li-s">'+VORLAGEN[0].info+'</span><span class="heute-los">Nehmen</span></button>';
 // Mini-Verlauf für die Gewichtskarte
 function sparkSVG(p){
   if(!p || p.length<2) return '';
@@ -4728,8 +4737,8 @@ function openStartPicker(art){
     // Ganz am Anfang gibt es noch keinen Plan: die Vorlagen anbieten
     if(!allDays().length){
       hint='Noch kein Plan? Nimm eine Vorlage. Sie liegt danach unter „Pläne“ und lässt sich ändern.';
-      const mehr=VORLAGEN.map((v,i)=>knopf('data-vorlage="'+i+'"', v.name, v.info)).slice(1);
-      html='<button class="heute" data-vorlage="0"><span class="heute-k">Empfohlen für den Start</span><b>'+VORLAGEN[0].name+'</b><span class="li-s">'+VORLAGEN[0].info+'</span><span class="heute-los">Nehmen</span></button>'
+      const mehr=VORLAGEN.map((v,i)=>i && v.name!=='Hyrox' ? knopf('data-vorlage="'+i+'"', v.name, v.info) : '');
+      html=empfohlenKarte()
         +'<details class="mehrvor"><summary>Andere Vorlagen</summary>'+mehr.join('')+'</details>';
     }
     if(n) html+='<button class="heute" data-day="'+esc(n.d.id)+'" style="--f:'+TYP_FARBE[dayTyp(n.d)]+'"><span class="heute-k">Heute dran</span><b>'+esc(n.d.name)+'</b><span class="li-s">'+esc(aktiv.name)+' · '+tagUmfang(n.d)+'</span><span class="heute-los">Starten</span></button>'
@@ -7063,7 +7072,10 @@ function paZeigen(){
       + pa.days.map(d=>{ const x=paBau(d); return '<div class="te-n"><div class="li-t">'+esc(x.name)+'</div><div class="li-s">'+esc(x.art==='hyrox' ? x.stationen.map(y=>y.n).join(', ') : x.art ? x.ex[0] : x.ex.join(', '))+'</div></div>'; }).join('');
     weiter=paSpeichern;
   }
-  q('#paH').textContent=titel; el.innerHTML=html;
+  const warum = weiter!==false ? '' : s==='gruppen' ? 'Wähl mit „+“ mindestens eine Übung, dann geht es weiter.'
+    : s.startsWith('waehlen:') ? 'Wähl genau so viele Übungen, dann geht es weiter.'
+    : s==='ausdauer' ? 'Wähl eine Sportart, dann geht es weiter.' : s==='stationen' ? 'Wähl mindestens eine Station, dann geht es weiter.' : '';
+  q('#paH').textContent=titel; el.innerHTML=(warum ? '<p class="hint pa-warum">'+warum+'</p>' : '')+html;
   const erster=pa.weg.length<2;
   q('.pa-fuss').innerHTML=(erster ? '' : '<button class="ghost" data-f="zurueck">Zurück</button>') + '<button class="ghost" data-f="ab">Abbrechen</button>'
     + (weiter===null ? '' : '<button data-f="weiter"'+(weiter?'':' disabled')+'>'+(s==='fertig' || (letzter && ['uebungen','ausdauer','gewichte'].includes(s)) ? 'Speichern' : 'Weiter')+'</button>');
