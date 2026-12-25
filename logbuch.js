@@ -786,7 +786,15 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
 .hx-liste{list-style:none;margin:12px 0 0;padding:0}
 .hx-liste li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--ink-30);font-variant-numeric:tabular-nums}
 .hx-liste small{color:var(--ink-60)}
-.karte{position:relative;flex:1;min-height:180px;overflow:hidden;border-radius:14px;background:var(--field);margin-top:10px}
+.heute{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;padding:16px;border:0;border-radius:var(--r);background:var(--field);color:var(--ink);box-shadow:inset 4px 0 0 var(--f)}
+.heute b{font:800 30px/1.1 var(--hoch,var(--sans))}
+.heute-k{font:600 13px/1.3 var(--sans);color:var(--ink-60)}
+.heute-los{align-self:stretch;margin-top:10px;padding:14px;border-radius:var(--ri);background:var(--sonne,var(--accent));color:var(--auf-sonne,var(--on-accent));font:800 20px/1.2 var(--sans);text-align:center}
+.kacheln4{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kachel4{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;min-height:84px;padding:12px 14px;border:0;border-radius:var(--r);background:var(--field);color:var(--ink);text-align:left;box-shadow:inset 4px 0 0 var(--f)}
+.kachel4 b{font:800 24px/1.1 var(--hoch,var(--sans))}
+.kachel4 span{font:500 13px/1.3 var(--sans);color:var(--ink-60)}
+.karte{position:relative;flex:1;min-height:180px;overflow:hidden;border-radius:var(--r);background:var(--field);margin-top:10px}
 .karte img{position:absolute;width:256px;height:256px;max-width:none}
 .karte svg{position:absolute;inset:0;width:100%;height:100%}
 .karte polyline{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
@@ -4615,24 +4623,46 @@ function renderHeute(){
 /* --- Einstieg --- */
 // Beim Start zuerst den Trainingstag waehlen lassen — vorher landete man bei
 // "Freies Training" sofort im Uebungspicker, ohne die Wahl gehabt zu haben.
-function openStartPicker(plan){
+// Erst "Heute dran" und die Art, dann was genau
+const KACHELN = {kraft:['Kraft','Deine Krafttage'], ausdauer:['Cardio','Lauf, Rad und Co.'], hyrox:['Hyrox','Komplett, halb, eigene'], frei:['Frei','Übungen einzeln']};
+function openStartPicker(art){
   const ov=$('#startOv'); if(!ov) return;
-  const p = plan || aktiverPlan(), n = p && p===aktiverPlan() ? naechsterTag(p) : null;
-  const tage = p ? p.days : [], andere = db.splits.filter(s=>s!==p && s.days.length);
-  const list=$('#startList');
-  // Ganz am Anfang gibt es noch keinen Plan: statt einer leeren Auswahl die Vorlage anbieten
-  $('#startHint').textContent = tage.length ? 'Plan: '+p.name
-    : allDays().length ? 'Dieser Plan hat noch keine Trainingstage.'
-    : 'Noch kein Plan? Nimm eine Vorlage. Sie liegt danach unter „Pläne“ und lässt sich ändern.';
-  const knopf=(attr,t,u,marke='')=>'<button class="pickitem" '+attr+'><div class="li-t">'+t+marke+'</div><div class="li-s">'+u+'</div></button>';
-  list.innerHTML = (allDays().length ? '' : VORLAGEN.map((v,i)=>knopf('data-vorlage="'+i+'"', v.name, v.info)).join(''))
-    + tage.map(d=>knopf('data-day="'+esc(d.id)+'"', esc(d.name), (dayTyp(d)==='kraft' ? '' : TYPEN[dayTyp(d)]+' · ')+tagUmfang(d)+' · '+mitTage(tagZuletzt(d)),
-        n && n.d===d ? '<span class="marke">als Nächstes</span>' : '')).join('')
-    + knopf('data-day="__free__"','Freies Training','Übungen einzeln hinzufügen')
-    + knopf('data-day="__lauf__"','Lauf starten','GPS, Karte und Kilometerzeiten, ganz ohne Plan')
-    + (andere.length ? '<div class="pickgrp">Anderer Plan</div>'+andere.map(s=>knopf('data-plan="'+esc(s.id)+'"', esc(s.name), anzahl(s.days.length,'Tag','Tage')+' · '+mitTage(planZuletzt(s)))).join('') : '');
-  list.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{ openStartPicker(db.splits.find(s=>s.id===b.dataset.plan)); ov.querySelector('.picksheet').scrollTop=0; });
-  list.querySelectorAll('[data-vorlage]').forEach(b=>b.onclick=async()=>{ openStartPicker(await vorlageAnlegen(VORLAGEN[b.dataset.vorlage])); ov.querySelector('.picksheet').scrollTop=0; });
+  const aktiv=aktiverPlan(), list=$('#startList');
+  const plaene=[...(aktiv ? [aktiv] : []), ...db.splits.filter(s=>s!==aktiv)];
+  const knopf=(attr,t,u='',marke='')=>'<button class="pickitem" '+attr+'><div class="li-t">'+t+marke+'</div>'+(u?'<div class="li-s">'+u+'</div>':'')+'</button>';
+  const tage=k=>plaene.map(p=>{
+    const l=p.days.filter(d=>dayTyp(d)===k);
+    return l.length ? '<div class="pickgrp">'+esc(p.name)+'</div>'+l.map(d=>knopf('data-day="'+esc(d.id)+'"', esc(d.name), tagUmfang(d)+' · '+mitTage(tagZuletzt(d)))).join('') : '';
+  }).join('');
+  let html='', hint='';
+  if(art){
+    html='<button class="link zurueck" data-kachel="">'+ic('links')+'Zurück</button>';
+    if(art==='kraft') html+=tage(art) || '<p class="hint">Noch kein Krafttag. Lege einen unter „Pläne“ an.</p>';
+    else if(art==='ausdauer') html+=knopf('data-day="__lauf__"','Lauf starten','GPS, Karte und Kilometerzeiten')
+      + tage(art) + '<div class="pickgrp">Von Hand eintragen</div>'+PA_AUSDAUER.filter(n=>n!=='Laufen').map(n=>knopf('data-hand="'+n+'"', n)).join('');
+    else html+=knopf('data-schnell="16"','Hyrox komplett','8 × 1 km Laufen und 8 Stationen')+knopf('data-schnell="8"','Hyrox halb','4 × 1 km Laufen und die ersten 4 Stationen')+tage(art);
+  } else {
+    const n=aktiv ? naechsterTag(aktiv) : null;
+    // Ganz am Anfang gibt es noch keinen Plan: die Vorlagen anbieten
+    if(!allDays().length){
+      hint='Noch kein Plan? Nimm eine Vorlage. Sie liegt danach unter „Pläne“ und lässt sich ändern.';
+      html=VORLAGEN.map((v,i)=>knopf('data-vorlage="'+i+'"', v.name, v.info)).join('');
+    }
+    if(n) html+='<button class="heute" data-day="'+esc(n.d.id)+'" style="--f:'+TYP_FARBE[dayTyp(n.d)]+'"><span class="heute-k">Heute dran</span><b>'+esc(n.d.name)+'</b><span class="li-s">'+esc(aktiv.name)+' · '+tagUmfang(n.d)+'</span><span class="heute-los">Starten</span></button>'
+      + '<p class="hint" style="margin:14px 0 8px">Heute lieber was anderes?</p>';
+    html+='<div class="kacheln4">'+Object.entries(KACHELN).map(([k,[t,u]])=>'<button class="kachel4" '+(k==='frei' ? 'data-day="__free__"' : 'data-kachel="'+k+'"')+' style="--f:'+(TYP_FARBE[k]||'var(--ink-30)')+'"><b>'+t+'</b><span>'+u+'</span></button>').join('')+'</div>';
+  }
+  $('#startHint').textContent=art ? KACHELN[art][0] : hint;
+  $('#startHint').style.display=art||hint ? '' : 'none';
+  list.innerHTML=html;
+  ov.querySelector('.picksheet').scrollTop=0;
+  list.querySelectorAll('[data-kachel]').forEach(b=>b.onclick=()=>openStartPicker(b.dataset.kachel));
+  list.querySelectorAll('[data-vorlage]').forEach(b=>b.onclick=async()=>{ await vorlageAnlegen(VORLAGEN[b.dataset.vorlage]); openStartPicker(); });
+  list.querySelectorAll('[data-hand]').forEach(b=>b.onclick=()=>{ ov.style.display='none'; return laufHand(b.dataset.hand); });
+  list.querySelectorAll('[data-schnell]').forEach(b=>b.onclick=()=>{
+    ov.style.display='none';
+    hyroxStart({name:b.textContent.startsWith('Hyrox halb') ? 'Hyrox halb' : 'Hyrox komplett', stationen:hyroxKomplett().slice(0, +b.dataset.schnell)});
+  });
   list.querySelectorAll('[data-day]').forEach(b=>b.onclick=async()=>{
     ov.style.display='none';
     if(b.dataset.day==='__free__') await startFree();
@@ -4642,10 +4672,10 @@ function openStartPicker(plan){
   ov.style.display='flex';
 }
 const startLauf = () => laufStart();
-async function laufHand(){
+async function laufHand(name='Laufen'){
   $('#daySel').value = '';
   loadDay();
-  addBlock('Laufen'); await Store.save(db);
+  addBlock(name); await Store.save(db);
   openAT();
 }
 async function startWithDay(dayId){
