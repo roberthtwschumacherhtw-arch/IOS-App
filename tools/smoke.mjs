@@ -512,6 +512,15 @@ async function run(){
     q('[data-at=neu]').click(); await waehle('Dips'); o.neu=q('.atcount').textContent; q('[data-at=weg]').click(); await sl(50); o.entfernt=q('.atcount').textContent;
     await sl(750); await q('#saveW').onclick(); o.w=dbNow().workouts.filter(w=>w.id!=='a').map(w=>[w.exercise,w.swapped,w.sets.length,w.sets[0].w]); return o;`);
   check('23 Satz dazu, Satz weg, tauschen, Übung dazu und weg', r?.start===2 && r.dazu===3 && r.weg===2 && r.name==='Kniebeuge' && r.getauscht===3 && r.kg==='100' && /von 3/.test(r.neu) && /von 2/.test(r.entfernt) && JSON.stringify(r.w)==='[["Kniebeuge","Bankdrücken",1,100]]', r);
+  // 36) Heute schwerer: die naechsten gleich schweren Saetze folgen, der leichtere bleibt
+  await load({...PLAN, workouts:[{id:'a',sessionId:'a',date:'2026-01-05',exercise:'Bankdrücken',sets:[{w:73,r:8},{w:73,r:7},{w:68,r:9}],note:null}]});
+  r = await step(`const o=[], satz=async w=>{ if(w) q('.at-w').value=w; q('.at-ok').click(); await sl(30); o.push(q('.at-w').value); };
+    q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100); o.push(q('.at-w').value); await satz('75'); await satz(); return o;`);
+  check('36 Nächster Satz übernimmt das heutige Gewicht', r?.join()==='73,75,68', r);
+  r = await step(`return qa('#v-body > .card').map(c=>c.id||'meals').join();`);
+  check('36 Mahlzeiten stehen direkt unter den Kalorien', r==='ringCard,meals,macroCard,waterCard', r);
+  r = await step(`return !!q('#ringCard #kreatin');`);
+  check('36 Kreatin zum Abhaken steht oben in der Kalorienkarte', r===true, r);
   await load({...PLAN, ui:{theme:'dark', design:'eisen'}});   // ohne Designwahl laege die noch darunter
   r = await step(`const taste=(k,shift)=>(R.activeElement||document.body).dispatchEvent(new KeyboardEvent('keydown',{key:k,shiftKey:!!shift,bubbles:true,composed:true,cancelable:true})), auf=x=>q(x).style.display!=='none';
     q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100); const h=q('#trainOv .hilfe[data-term]'); h.focus(); h.click(); await sl(50);
