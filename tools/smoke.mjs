@@ -356,7 +356,7 @@ async function run(){
     workouts:[{id:'a',date:HEUTE,exercise:'Latzug',sets:[{w:50,r:10}]}], ui:{theme:'dark', design:'eisen'} });
   r = await step(`const o={}, ziel=()=>q('#goals').textContent.replace(/\\s+/g,' ');
     q('nav [data-v=log]').click(); await sl(50); o.vor=ziel();
-    q('.js-start').click(); await sl(50); q('[data-day=__lauf__]').click(); await sl(150); o.ex=q('#trainOv .atex').textContent.trim();
+    q('.js-start').click(); await sl(50); q('[data-day=__lauf__]').click(); await sl(150); q('[data-lauf=hand]').click(); await sl(150); o.ex=q('#trainOv .atex').textContent.trim();
     q('.at-w').value='5'; q('.at-r').value='30'; q('.at-ok').click(); await sl(80); q('.atsave').click(); await sl(150); q('.ab-ok')?.click(); await sl(50); o.nach=ziel();
     q('.js-start').click(); await sl(50); q('[data-day=h]').click(); await sl(80); const h=()=>q('#hxOv');
     o.wartet=!!h().querySelector('[data-hx=los]'); h().querySelector('[data-hx=los]').click(); await sl(900);
@@ -448,6 +448,24 @@ async function run(){
   check('9 Ohne Netz: "Keine Verbindung" mit Nochmal', /Keine Verbindung/.test(r?.offline?.t) && r.offline.nochmal && /Keks/.test(r.danach), r);
   check('9 Unbekanntes Produkt: klare Meldung, nur eine Anfrage', /Kein Produkt gefunden/.test(r?.fehlt?.t) && !r.fehlt.nochmal && r.n===1, r);
 
+  // 34) Lauf mit GPS: Strecke, Pause, Kilometerzeit, Speichern, Ansehen
+  await load({ workouts:[], body:[] });
+  r = await step(`let gps; Object.defineProperty(navigator,'geolocation',{configurable:true, value:{watchPosition:f=>{gps=f; return 1;}, clearWatch(){}}});
+    const o={}, x=s=>q('#lauOv '+s); let t0;
+    const fix=(lon,sek,acc=5)=>gps({coords:{latitude:0, longitude:lon, accuracy:acc}, timestamp:t0+sek*1000});
+    q('.js-start').click(); await sl(50); q('[data-day=__lauf__]').click(); await sl(100);
+    t0=Date.now(); x('[data-lauf=los]').click(); await sl(30);
+    for(let i=0;i<=12;i++) fix(i*0.0009, i*30);
+    fix(0.0108+0.00001, 390); fix(0.2, 391); fix(0.3, 392, 80);   // Zittern, Sprung, ungenau
+    o.km=x('.lau-km').textContent; o.split=x('.lau-splits').textContent;
+    x('[data-lauf=pause]').click(); fix(0.05, 500); x('[data-lauf=pause]').click(); o.nachPause=x('.lau-km').textContent;
+    x('[data-lauf=ende]').click(); await sl(40); q('[data-choice="0"]').click(); await sl(100);
+    const w=dbNow().workouts[0]; o.w=w.sets[0].w; o.splits=w.lauf.splits; o.pts=w.lauf.pts[0].length; o.titel=x('.hx-name').textContent; x('[data-lauf=fertig]').click(); o.zu=q('#lauOv').style.display; return o;`);
+  check('34 GPS-Lauf: Strecke, Kilometerzeit, Pause zählt nicht, gespeichert', r?.km==='1,20 km' && r.nachPause==='1,20 km' && /Kilometer 1/.test(r.split) && r.w===1.2 && r.splits.length===1 && Math.abs(r.splits[0]-299500)<3000 && r.pts===13 && r.titel==='Lauf' && r.zu==='none', r);
+  await reload();
+  r = await step(`q('#wlist [data-einheit]').click(); await sl(40); q('#wlist [data-strecke]').click(); await sl(40); return {auf:q('#lauOv').style.display, linie:!!q('#lauOv polyline')};`);
+  check('34 Gespeicherte Strecke übersteht Neuladen und ist ansehbar', r?.auf==='flex' && r.linie, r);
+
   // 10) Kalender macht dem Bearbeiten Platz
   const heute = new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
   const MIT = { workouts:[{id:'w1',sessionId:'s1',date:heute,exercise:'Latzug',sets:[{w:50,r:10}],note:null,day:null}], splits:PLAN.splits,
@@ -467,14 +485,14 @@ async function run(){
   r = await step(`let alt=0; window.prompt=()=>{alt++; return null;}; const out={};
     const frag=async(btn,wert)=>{ btn.click(); await sl(30); const offen=q('.askinput').closest('.pickov').style.display==='flex'; if(offen){ q(btn.dataset.choice==='3'?'.askdate':'.askinput').value=wert; q('.askok').click(); await sl(80); } return offen; };
     out.menge=(qa('#mealList [data-collapse]').find(b=>b.dataset.collapse==='Snack').click(), await frag(q('[data-medit]'),'50')) && dbNow().body[0].kcal;
-    q('#addSplit').click(); await sl(30); out.split=await frag(q('#paOv [data-pa=frei]'),'Neu') && dbNow().splits.length;
+    q('#splits [data-a=planMenu]').click(); await sl(30); out.split=await frag(q('[data-choice="0"]'),'Neu') && dbNow().splits[0].name;
     out.protein=await frag(q('#nutriEdit'),'2,0/kg') && dbNow().goals.proteinPerKg;
     await menue('#wlist',2); await sl(30); const w=qa('[data-choice]').find(b=>/Push/.test(b.textContent)); if(w){ w.click(); await sl(80); } out.tag=dbNow().workouts[0].day;
     q('#today').click(); q('#calDayBody [data-smenu]').click(); out.datum=await frag(q('[data-choice="3"]'),'2026-01-05') && dbNow().workouts[0].date; q('.calclose').click();
     q('#goalEdit').click(); for(const [f,v] of [['#gSess','4'],['#gSets','12']]){ q(f).value=v; q(f).dispatchEvent(new Event('change')); await sl(50); } q('#goalClose').click(); out.ziele=dbNow().goals.sessions+'/'+dbNow().goals.setsPerMuscle;
-    q('#addSplit').click(); await sl(30); q('#paOv [data-pa=frei]').click(); await sl(30); q('.askcancel').click(); await sl(50); out.abbruch=dbNow().splits.length;
+    q('#splits [data-a=planMenu]').click(); await sl(30); q('[data-choice="0"]').click(); await sl(30); q('.askinput').value='Weg'; q('.askcancel').click(); await sl(50); out.abbruch=dbNow().splits[0].name;
     return {...out, alt};`);
-  check('12 Eingaben laufen über den eigenen Dialog', r && r.menge===50 && r.split===2 && r.protein===2 && r.tag==='Push' && r.datum==='2026-01-05' && r.ziele==='4/12' && r.abbruch===2 && r.alt===0, r);
+  check('12 Eingaben laufen über den eigenen Dialog', r && r.menge===50 && r.split==='Neu' && r.protein===2 && r.tag==='Push' && r.datum==='2026-01-05' && r.ziele==='4/12' && r.abbruch==='Neu' && r.alt===0, r);
   // 23) Uebungen und Saetze im laufenden Training aendern
   await load({...PLAN, workouts:[{id:'a',sessionId:'a',date:'2026-01-05',exercise:'Kniebeuge',sets:[{w:100,r:5},{w:100,r:5},{w:90,r:6}],note:null}]});
   r = await step(`const o={}, saetze=()=>qa('#trainOv .atset').length, waehle=async n=>{ await sl(50); qa('.pickitem').find(b=>b.offsetParent&&b.textContent.trim()===n).click(); await sl(80); };

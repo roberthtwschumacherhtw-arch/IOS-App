@@ -42,6 +42,7 @@ Auswertung stützt sich auf die eigenen Messwerte.
 - Gestartet vom Homescreen des iPhones, installiert über Safari.
 - Offline nutzbar. Internet brauchen nur die Online-Produktsuche und das
   Nachschlagen neuer Barcodes (Open Food Facts).
+- Die Lauf-Ansicht lädt Kartenbilder von OpenStreetMap; der Server erfährt die ungefähre Gegend. Die Strecke selbst bleibt auf dem Gerät (und steht im Backup).
 - Alle Einträge liegen nur im Browser des Geräts. Wer die App oder die
   Safari-Daten löscht, verliert sie ohne Backup.
 - Veröffentlicht über GitHub Pages. Ein Push auf `main` geht nach
