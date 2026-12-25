@@ -786,6 +786,17 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
 .hx-liste{list-style:none;margin:12px 0 0;padding:0}
 .hx-liste li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--ink-30);font-variant-numeric:tabular-nums}
 .hx-liste small{color:var(--ink-60)}
+.karte{position:relative;flex:1;min-height:180px;overflow:hidden;border-radius:14px;background:var(--field);margin-top:10px}
+.karte img{position:absolute;width:256px;height:256px;max-width:none}
+.karte svg{position:absolute;inset:0;width:100%;height:100%}
+.karte polyline{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.karte circle{fill:var(--accent);stroke:#fff;stroke-width:3}
+.karte .osm{position:absolute;right:0;bottom:0;font-size:11px;padding:2px 6px;background:#fffc;color:#222}
+.lau-status:empty{display:none}
+.lau-werte{display:flex;justify-content:space-around;text-align:center;flex:none;margin:6px 0}
+.lau-werte b{display:block;font:700 26px/1.2 var(--sans);font-variant-numeric:tabular-nums}
+.lau-werte span{font-size:13px;color:var(--ink-60)}
+.lau-splits{max-height:24%;overflow-y:auto;flex:none}
 #termOv .picksheet,#startwertOv .picksheet{overflow-y:auto}
 #termOv .picksheet > *,#startwertOv .picksheet > *{flex-shrink:0}
 .term-h{margin:0 0 8px}
@@ -1386,7 +1397,7 @@ const MARKUP = `<header><div class="inner">
 <!-- ============ ANALYSE ============ -->
 <section class="view" id="v-an">
   <div class="pickchips anperiod" id="anPeriod" role="group" aria-label="Zeitraum"></div>
-  <div class="seg ansub-seg" id="anSub"><button data-s="koerper" aria-pressed="true">Körper</button><button data-s="kraft" aria-pressed="false">Kraft</button><button data-s="ernaehrung" aria-pressed="false">Ernährung</button></div>
+  <div class="seg ansub-seg" id="anSub"><button data-s="koerper" aria-pressed="true">Körper</button><button data-s="kraft" aria-pressed="false">Fitness</button><button data-s="ernaehrung" aria-pressed="false">Ernährung</button></div>
 
   <div class="ansub" data-sub="koerper">
     <div class="card">
@@ -1796,6 +1807,13 @@ function normalizeDb(d){
       if('sessionId' in e) e.sessionId = safeId(e.sessionId);
       if(e.typ!=null && !Object.hasOwn(TYPEN,e.typ)) delete e.typ;
       if(e.stationen!=null){ e.stationen = stationen(e.stationen).map(x=>({...x, ms:x.ms||0})); if(!e.stationen.length) delete e.stationen; }
+      if(e.lauf!=null){
+        const ok=q=>Array.isArray(q) && q.length===2 && q.every(Number.isFinite) && Math.abs(q[0])<=85 && Math.abs(q[1])<=180;
+        const l=isObj(e.lauf) ? e.lauf : {};
+        e.lauf={pts:(Array.isArray(l.pts)?l.pts:[]).filter(Array.isArray).map(sg=>sg.filter(ok)).filter(sg=>sg.length),
+          splits:(Array.isArray(l.splits)?l.splits:[]).map(t=>Math.max(0,toNum(t)||0))};
+        if(!e.lauf.pts.length) delete e.lauf;
+      }
       return e;
     });
   const body = [];
@@ -2633,7 +2651,7 @@ const menuBtn = key => '<button class="mehrbtn" data-smenu="'+esc(key)+'" aria-l
 async function sessionMenu(key){
   const w = db.workouts.find(x=>einheitId(x)===key);
   if(!w) return;
-  const punkte = [['Bearbeiten',editSession], ['Umbenennen',renameSession], ['Trainingstag zuordnen',assignDay], ['Datum ändern',moveSession], ['Löschen',deleteSession]].slice(w.stationen ? 1 : 0);
+  const punkte = [['Bearbeiten',editSession], ['Umbenennen',renameSession], ['Trainingstag zuordnen',assignDay], ['Datum ändern',moveSession], ['Löschen',deleteSession]].slice(w.stationen || w.lauf ? 1 : 0);   // Zeiten und Strecke liessen sich beim Bearbeiten nicht erhalten
   const i = await askChoice((w.day||'Freies Training')+' · '+fmtDate(w.date), punkte.map(p=>p[0]), punkte.length-1);
   if(i===null) return;
   await punkte[i][1](key);
@@ -2656,7 +2674,7 @@ function rekorde(g){
 const saetzeText = (l, ex) => l.map(x=>(x.warm?'W ':'')+(artVon(ex)==='kg' ? komma(x.w)+' × '+x.r : satzText(ex,x))).join(', ');
 const uebungZeile = (w, pr) => w.stationen ? '<div class="uebung"><b>Hyrox</b><div>'+esc(hyroxText(w))+'</div></div>' : '<div class="uebung"><b>'+esc(w.exercise)+'</b>'+(pr.some(p=>p.ex===w.exercise)?' <span class="pr">Rekord</span>':'')
   + (w.swapped?'<span class="uebung-s">statt '+esc(w.swapped)+'</span>':'')
-  + '<span class="uebung-s">'+saetzeText(w.sets, w.exercise)+'</span>'+(w.note?'<span class="uebung-s">„'+esc(w.note)+'“</span>':'')+'</div>';
+  + '<span class="uebung-s">'+saetzeText(w.sets, w.exercise)+'</span>'+(w.note?'<span class="uebung-s">„'+esc(w.note)+'“</span>':'')+(w.lauf?'<button class="link" data-strecke="'+esc(w.id)+'">Strecke ansehen</button>':'')+'</div>';
 function renderWList(){
   const groups = {};
   for(const w of db.workouts){
@@ -2827,13 +2845,6 @@ async function tagMenu(s, d){
     }
 }
 $('#addSplit').onclick = ()=>paStart();
-async function leerenPlanAnlegen(){
-  const n = await askText('Name des Plans', '', 'z. B. Push Pull Legs');
-  if(!n || !n.trim()) return;
-  const s={id:uid(), name:n.trim(), days:[]};
-  db.splits.push(s); planOffen=s.id; planListe=false;
-  await Store.save(db); renderAll(); window.scrollTo(0,0);
-};
 let logSub='heute';
 function zeigeLogSub(v){
   logSub=v;
@@ -4563,6 +4574,7 @@ async function cancelTraining(){
 }
 
 let hx = null;   // laufendes Hyrox-Training
+let lauf = null;   // laufender GPS-Lauf
 atReady = true;
 setInterval(updateTimer, 1000); updateTimer();
 
@@ -4617,7 +4629,7 @@ function openStartPicker(plan){
     + tage.map(d=>knopf('data-day="'+esc(d.id)+'"', esc(d.name), (dayTyp(d)==='kraft' ? '' : TYPEN[dayTyp(d)]+' · ')+tagUmfang(d)+' · '+mitTage(tagZuletzt(d)),
         n && n.d===d ? '<span class="marke">als Nächstes</span>' : '')).join('')
     + knopf('data-day="__free__"','Freies Training','Übungen einzeln hinzufügen')
-    + knopf('data-day="__lauf__"','Lauf starten','Strecke, Zeit und Puls, ganz ohne Plan')
+    + knopf('data-day="__lauf__"','Lauf starten','GPS, Karte und Kilometerzeiten, ganz ohne Plan')
     + (andere.length ? '<div class="pickgrp">Anderer Plan</div>'+andere.map(s=>knopf('data-plan="'+esc(s.id)+'"', esc(s.name), anzahl(s.days.length,'Tag','Tage')+' · '+mitTage(planZuletzt(s)))).join('') : '');
   list.querySelectorAll('[data-plan]').forEach(b=>b.onclick=()=>{ openStartPicker(db.splits.find(s=>s.id===b.dataset.plan)); ov.querySelector('.picksheet').scrollTop=0; });
   list.querySelectorAll('[data-vorlage]').forEach(b=>b.onclick=async()=>{ openStartPicker(await vorlageAnlegen(VORLAGEN[b.dataset.vorlage])); ov.querySelector('.picksheet').scrollTop=0; });
@@ -4629,7 +4641,8 @@ function openStartPicker(plan){
   });
   ov.style.display='flex';
 }
-async function startLauf(){
+const startLauf = () => laufStart();
+async function laufHand(){
   $('#daySel').value = '';
   loadDay();
   addBlock('Laufen'); await Store.save(db);
@@ -4638,6 +4651,10 @@ async function startLauf(){
 async function startWithDay(dayId){
   const f=findDay(dayId);
   if(f && dayTyp(f.day)==='hyrox'){ hyroxStart(f.day); return; }
+  if(f && f.day.ex.length===1 && f.day.ex[0]==='Laufen'){ laufStart(dayId); return; }
+  tagTraining(dayId);
+}
+function tagTraining(dayId){
   $('#daySel').value = dayId;
   loadDay();
   if(!atBlocks().length){ toast('Dieser Trainingstag hat noch keine Übungen'); return; }
@@ -4676,6 +4693,7 @@ const WAKE_IDLE_MS = 15*60000;
 let wakeLock = null, wakeBusy = false, wakeRetryAt = 0;
 function wakeWanted(){
   if(hx && hx.start && !hx.pause && !document.hidden) return true;
+  if(lauf && lauf.start && !lauf.pause && !document.hidden) return true;
   const zuletzt = Math.max(trainState.lastSetAt||0, atOpenedAt);
   return !document.hidden && Date.now()-zuletzt < WAKE_IDLE_MS
     && (trainOv.style.display!=='none' || !!restEndAt);
@@ -5430,6 +5448,7 @@ function renderCalDay(map){
         + `<div class="li-s" style="color:var(--ink-60)">${grpStr} Sätze</div>`
         + g.map(w=>{
             if(w.stationen) return `<div class="li-s">${esc(hyroxText(w))}</div>`;
+            if(w.lauf) return `<div class="li-s">Laufen: ${esc(saetzeText(w.sets, w.exercise))} <button class="link" data-strecke="${esc(w.id)}">Strecke ansehen</button></div>`;
             const st = sessionStats(w);
             return `<div class="li-s">${esc(w.exercise)}${w.swapped?` <span style="color:var(--ochre)">(statt ${esc(w.swapped)})</span>`:''}: ${artVon(w.exercise)==='kg' ? w.sets.map(x=>`${komma(x.w)}×${x.r}`).join(' ')+' — e1RM '+nf(st.best,1) : saetzeText(w.sets, w.exercise)}${w.note?` — „${esc(w.note)}“`:''}</div>`;
           }).join('')
@@ -6646,6 +6665,181 @@ function hxWiederher(){
   }catch(e){}
 }
 
+/* ---------------- Lauf mit GPS und Karte ----------------
+   Misst nur, solange die App offen und der Bildschirm an ist (Grenze des Browsers).
+   Der laufende Lauf liegt in localStorage. Die Kartenbilder kommen von OpenStreetMap. */
+const LAUF_KEY = 'logbuch.lauf';
+const lauOv = document.createElement('div');
+lauOv.id = 'lauOv'; lauOv.className = 'atov'; lauOv.style.display = 'none';
+root.appendChild(lauOv);
+let lauTakt = null, lauWatch = null, lauHier = null;
+const lauMerken = () => { try{ lauf && lauf.start ? localStorage.setItem(LAUF_KEY, JSON.stringify(lauf)) : localStorage.removeItem(LAUF_KEY); }catch(e){} };
+const lauZeit = () => !lauf.start ? 0 : (lauf.pause||Date.now())-lauf.start-lauf.aus;
+const pace = (ms, m) => m>50 ? uhr(ms/(m/1000)) : '–:––';
+const kmText = m => komma((m/1000).toFixed(2))+' km';
+function meter(a, b){
+  const r=Math.PI/180, x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r), y=(b[0]-a[0])*r;
+  return Math.hypot(x,y)*6371000;
+}
+// Kachelkarte ohne Bibliothek. Vorhandene Bilder bleiben stehen, damit nichts flackert.
+function karte(el, segs, hier){
+  const punkte=segs.flat(), mitte = hier || punkte[punkte.length-1];
+  if(!mitte) return;
+  const B=el.clientWidth||340, H=el.clientHeight||240;
+  const xy=([lat,lon], z)=>{ const g=256*2**z; return [(lon+180)/360*g, (1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*g]; };
+  const rahmen=z=>{ const p=punkte.map(q=>xy(q,z)), xs=p.map(q=>q[0]), ys=p.map(q=>q[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; };
+  let z=16, cx, cy;
+  if(hier || punkte.length<2) [cx,cy]=xy(mitte,z);
+  else {
+    for(z=17; z>2; z--){ const [a,b,d,e]=rahmen(z); if(b-a<=B-40 && e-d<=H-40) break; }
+    const [a,b,d,e]=rahmen(z); cx=(a+b)/2; cy=(d+e)/2;
+  }
+  const x0=cx-B/2, y0=cy-H/2, da=new Set();
+  if(!el.firstChild) el.innerHTML='<div class="kacheln"></div><svg aria-hidden="true"></svg><a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>';
+  const k=el.querySelector('.kacheln');
+  for(let tx=Math.floor(x0/256); tx*256<x0+B; tx++) for(let ty=Math.floor(y0/256); ty*256<y0+H; ty++){
+    const n=2**z, id=z+'/'+((tx%n)+n)%n+'/'+ty;
+    da.add(id);
+    let img=k.querySelector('[data-k="'+id+'"]');
+    if(!img){ img=document.createElement('img'); img.alt=''; img.dataset.k=id; img.onerror=()=>{ img.style.visibility='hidden'; }; img.src='https://tile.openstreetmap.org/'+id+'.png'; k.appendChild(img); }
+    img.style.left=(tx*256-x0)+'px'; img.style.top=(ty*256-y0)+'px';
+  }
+  k.querySelectorAll('img').forEach(i=>{ if(!da.has(i.dataset.k)) i.remove(); });
+  const linie=segs.map(sg=>'<polyline points="'+sg.map(q=>{ const [x,y]=xy(q,z); return (x-x0).toFixed(1)+','+(y-y0).toFixed(1); }).join(' ')+'"/>').join('');
+  const punkt=hier ? (()=>{ const [x,y]=xy(hier,z); return '<circle cx="'+(x-x0).toFixed(1)+'" cy="'+(y-y0).toFixed(1)+'" r="8"/>'; })() : '';
+  el.querySelector('svg').innerHTML=linie+punkt;
+}
+const splitListe = splits => splits.length ? '<ol class="hx-liste">'+splits.map((t,i)=>'<li><span>Kilometer '+(i+1)+'</span><span>'+uhr(t)+' /km</span></li>').reverse().join('')+'</ol>' : '';
+
+function lauGps(pos){
+  if(!lauf) return;
+  const {latitude:lat, longitude:lon, accuracy}=pos.coords;
+  if(accuracy>30){ lauStatus('GPS noch ungenau ('+Math.round(accuracy)+' m)'); return; }
+  lauHier={p:[+lat.toFixed(5), +lon.toFixed(5)], ts:pos.timestamp};
+  lauStatus('');
+  if(lauf.start && !lauf.pause) lauPunkt(lauHier.p, pos.timestamp);
+  lauKarte();
+}
+function lauPunkt(p, ts){
+  const e=Math.max(0, ts-lauf.start-lauf.aus), alt=lauf.letzter;
+  if(alt){
+    const d=meter(alt.p, p);
+    if(d<8 || d/Math.max(1,(ts-alt.ts)/1000)>12) return;   // Zittern im Stand und Spruenge
+    const m0=lauf.m; lauf.m+=d;
+    while(lauf.m>=(lauf.splits.length+1)*1000){
+      const bei=alt.e+(e-alt.e)*((lauf.splits.length+1)*1000-m0)/d;
+      lauf.splits.push(Math.round(bei-lauf.kmAb)); lauf.kmAb=bei;
+    }
+  }
+  if(!alt) lauf.pts.push([]);
+  lauf.pts[lauf.pts.length-1].push(p);
+  lauf.letzter={p, ts, e};
+  lauMerken(); lauZahlen();
+}
+const lauStatus = t => { const el=lauOv.querySelector('.lau-status'); if(el) el.textContent=t; };
+function lauKarte(){
+  const el=lauOv.querySelector('.karte');
+  if(el && lauf) karte(el, lauf.pts, lauHier && lauHier.p);
+}
+function lauZahlen(){
+  if(!lauf) return;
+  const t=lauZeit(), set=(k,v)=>{ const el=lauOv.querySelector(k); if(el && el.innerHTML!==v) el.innerHTML=v; };
+  set('.lau-zeit', uhr(t)); set('.lau-km', kmText(lauf.m)); set('.lau-pace', pace(t, lauf.m)+' /km');
+  set('.lau-splits', splitListe(lauf.splits));
+  syncWake();
+}
+function lauOrten(){
+  if(!navigator.geolocation){ lauStatus('Dieses Gerät liefert keinen Standort.'); return; }
+  if(lauWatch!=null) navigator.geolocation.clearWatch(lauWatch);
+  lauWatch=navigator.geolocation.watchPosition(lauGps,
+    e=>lauStatus(e.code===1 ? 'Standort nicht erlaubt. Erlaube ihn in den Einstellungen oder trag den Lauf von Hand ein.' : 'Kein GPS-Signal'),
+    {enableHighAccuracy:true, maximumAge:0, timeout:20000});
+}
+function laufStart(dayId){
+  if(!lauf){
+    const f=dayId ? findDay(dayId) : null;
+    lauf={name:f ? f.day.name : 'Lauf', dayId:f ? dayId : null, start:null, pause:null, aus:0, m:0, kmAb:0, splits:[], pts:[], letzter:null};
+    lauHier=null;
+  }
+  lauZeigen(); lauOrten();
+}
+function lauZeigen(){
+  const laeuft=!!lauf.start;
+  lauOv.innerHTML='<div class="atwrap hx"><h2 class="hx-name">'+esc(lauf.name)+'</h2><div class="karte"></div>'
+    + '<p class="hint lau-status" role="status">'+(lauHier ? '' : 'GPS wird gesucht …')+'</p>'
+    + (laeuft ? '<div class="lau-zeit hx-gesamt" role="timer"></div><div class="lau-werte"><div><b class="lau-km"></b><span>Strecke</span></div><div><b class="lau-pace"></b><span>Ø Pace</span></div></div>'
+        + '<div class="lau-splits"></div>'
+        + (lauf.pause ? '<p class="hint" style="text-align:center">Pause. Die Uhr steht.</p>' : '')
+        + '<div class="row"><button class="ghost" data-lauf="pause">'+(lauf.pause?'Weiter':'Pause')+'</button><button data-lauf="ende">Beenden</button></div>'
+      : '<p class="hint">Lass die App offen und den Bildschirm an, sonst fehlt ein Stück der Strecke. Die Karte kommt von OpenStreetMap.</p>'
+        + '<button class="hx-gross" data-lauf="los">Start</button><div class="row"><button class="ghost" data-lauf="hand">Von Hand eintragen</button><button class="ghost" data-lauf="weg">Abbrechen</button></div>')
+    + '</div>';
+  lauOv.querySelectorAll('[data-lauf]').forEach(b=>b.onclick=()=>lauAktion[b.dataset.lauf]());
+  lauOv.style.display='flex';
+  if(!lauTakt) lauTakt=setInterval(lauZahlen, 500);
+  lauZahlen(); lauKarte();
+}
+function lauZu(){
+  lauf=null; lauMerken(); lauOv.style.display='none'; lauOv.innerHTML='';
+  clearInterval(lauTakt); lauTakt=null;
+  if(lauWatch!=null && navigator.geolocation){ navigator.geolocation.clearWatch(lauWatch); lauWatch=null; }
+  syncWake(); renderAll();
+}
+async function lauSpeichern(){
+  const id=uid(), ms=lauZeit(), strecke=lauf.m;
+  ensureEx('Laufen');
+  const w={id, sessionId:id, date:iso(new Date(lauf.start)), exercise:'Laufen', typ:'ausdauer', day:lauf.name,
+    ...(lauf.dayId && findDay(lauf.dayId) ? {dayId:lauf.dayId} : {}),
+    sets:[{w:round(strecke/1000,2), r:Math.max(0.01, round(ms/60000,2))}], lauf:{pts:lauf.pts, splits:lauf.splits}, note:null, swapped:null};
+  db.workouts.push(w);
+  if(!await Store.save(db)){ db.workouts=db.workouts.filter(x=>x!==w); toast('Nicht gespeichert. Der Lauf bleibt hier stehen.', true); return; }
+  lauZu(); laufAnsehen(id);
+}
+// Gespeicherter Lauf: ganze Strecke und Kilometerzeiten
+function laufAnsehen(id){
+  const w=db.workouts.find(x=>x.id===id);
+  if(!w || !w.lauf || lauf) return;
+  const ms=w.sets[0].r*60000, strecke=w.sets[0].w*1000;
+  lauOv.innerHTML='<div class="atwrap hx"><h2 class="hx-name">'+esc(w.day||'Lauf')+'</h2><p class="hint" style="text-align:center;margin:0">'+fmtDate(w.date)+'</p><div class="karte"></div>'
+    + '<div class="hx-gesamt">'+uhr(ms)+'</div><div class="lau-werte"><div><b>'+kmText(strecke)+'</b><span>Strecke</span></div><div><b>'+pace(ms,strecke)+' /km</b><span>Ø Pace</span></div></div>'
+    + '<div class="lau-splits">'+splitListe(w.lauf.splits)+'</div><button data-lauf="fertig">Fertig</button></div>';
+  lauOv.querySelector('[data-lauf=fertig]').onclick=()=>{ lauOv.style.display='none'; lauOv.innerHTML=''; };
+  lauOv.style.display='flex';
+  karte(lauOv.querySelector('.karte'), w.lauf.pts);
+}
+const lauAktion = {
+  los(){
+    lauf.start=Date.now();
+    if(lauHier && lauf.start-lauHier.ts<15000) lauPunkt(lauHier.p, lauf.start);
+    lauMerken(); lauZeigen();
+  },
+  weg(){ lauZu(); },
+  hand(){
+    const id=lauf.dayId; lauZu();
+    if(id) return tagTraining(id);
+    return laufHand();
+  },
+  pause(){
+    if(lauf.pause){ lauf.aus+=Date.now()-lauf.pause; lauf.pause=null; lauf.letzter=null; } else lauf.pause=Date.now();
+    lauMerken(); lauZeigen();
+  },
+  async ende(){
+    const wahl=lauf.m>=10 ? ['Speichern','Verwerfen'] : ['Verwerfen'];
+    const i=await askChoice('Lauf beenden?', wahl, wahl.length-1);
+    if(i===null || !lauf) return;
+    if(wahl[i]==='Verwerfen') lauZu(); else await lauSpeichern();
+  },
+};
+root.addEventListener('click', e=>{ const b=e.composedPath().find(x=>x.dataset && x.dataset.strecke); if(b) laufAnsehen(b.dataset.strecke); });
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && lauf) lauOrten(); });   // iOS legt das GPS im Hintergrund still
+// Nach Neuladen weiterlaufen lassen
+function lauWiederher(){
+  try{
+    const s=JSON.parse(localStorage.getItem(LAUF_KEY));
+    if(s && s.start && Array.isArray(s.pts) && Array.isArray(s.splits)){ lauf=s; lauZeigen(); lauOrten(); }
+  }catch(e){}
+}
+
 /* ---------------- Plan-Assistent: fuehrt Schritt fuer Schritt zu Plan oder Trainingstag ----------------
    pa haelt den Entwurf. Er bleibt, wenn das Fenster zufaellig zugeht; erst "Abbrechen" oder Speichern verwirft ihn. */
 const PA_GRUPPEN = {
@@ -6687,7 +6881,7 @@ function paZeigen(){
   let titel='', html='', weiter=null;
   if(s==='tage'){
     titel='Wie viele Trainingstage?';
-    html='<p class="hint">Pro Woche. Für jeden Tag wählst du gleich die Art.</p>'+[1,2,3,4,5,6].map(n=>wahl(n, n===1 ? '1 Tag' : n+' Tage')).join('')+wahl('frei','Frei selbst bauen','Leerer Plan, du fügst alles selbst hinzu');
+    html='<p class="hint">Pro Woche. Für jeden Tag wählst du gleich die Art.</p>'+[1,2,3,4,5,6].map(n=>wahl(n, n===1 ? '1 Tag' : n+' Tage')).join('');
   } else if(s==='typ'){
     titel=tagVon+'Was für ein Training?';
     html=wahl('kraft','Krafttraining','Muskelgruppen und Übungen')+wahl('ausdauer','Ausdauer','Laufen, Rad und Co.')+wahl('hyrox','Hyrox','Stationen in fester Reihenfolge');
@@ -6771,7 +6965,6 @@ function paZeigen(){
 function paWahl(s, w){
   const t=pa.days[pa.i];
   if(s==='tage'){
-    if(w==='frei'){ pa=null; paSheet.zu(); return leerenPlanAnlegen(); }
     // Schon Eingestelltes bleibt, wenn man nur zurueckgeblaettert hat
     pa.days=Array.from({length:+w}, (_,i)=>pa.days[i]||paTag('Tag '+(i+1)));
     pa.i=0; paGeh('typ');
@@ -7154,8 +7347,8 @@ fensterAusstatten();
   const laeuft = restoreDraft();
   if(laeuft) toast('Laufendes Training wiederhergestellt');
   showView('body');
-  hxWiederher();
-  if(!db.ui.design && !laeuft && !hx) designSheet.auf();   // nie mitten im Training fragen
+  hxWiederher(); lauWiederher();
+  if(!db.ui.design && !laeuft && !hx && !lauf) designSheet.auf();   // nie mitten im Training fragen
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) refreshToday(true); });
   window.addEventListener('pageshow', ()=>refreshToday(true));
   setInterval(refreshToday, 30000);
