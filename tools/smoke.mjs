@@ -381,25 +381,30 @@ async function run(){
     {id:'c',date:HEUTE,exercise:'Hyrox',typ:'hyrox',day:'Halle',sets:[{w:0,r:1}],stationen:[{n:'Rudern',z:'1000 m',ms:60000}]}], ui:{theme:'dark', design:'eisen'} });
   r = await step(`const o={}, p=x=>q('#paOv '+x), tipp=async x=>{ p(x).click(); await sl(40); }, weiter=()=>tipp('[data-f=weiter]');
     q('nav [data-v=log]').click(); q('#logSub [data-s=plaene]').click(); await sl(50);
-    q('#addSplit').click(); await sl(40); await tipp('[data-pa=kraft]'); await tipp('[data-pa="2"]');
+    q('#addSplit').click(); await sl(40); await tipp('[data-pa="2"]'); await tipp('[data-pa=kraft]');
     o.name=p('#paTagName').value; o.null=qa('#paOv .pa-st b').map(x=>x.textContent).join(''); o.zu=p('[data-f=weiter]').disabled;
     for(let i=0;i<2;i++){
-      await tipp('[data-plus=Brust]'); await tipp('[data-plus=Brust]'); await weiter(); if(!i) o.leer=qa('#paOv .pa-w[aria-pressed=true]').length;
+      if(i) await tipp('[data-pa=kraft]'); await tipp('[data-plus=Brust]'); await tipp('[data-plus=Brust]'); await weiter(); if(!i) o.leer=qa('#paOv .pa-w[aria-pressed=true]').length;
       await tipp('[data-pa="Butterfly Maschine"]'); await tipp('[data-pa="Bankdrücken"]'); await tipp('[data-pa="Liegestütze"]');
       if(!i){ o.nr=qa('#paOv .pa-w[aria-pressed=true] .pa-nr').map(x=>x.textContent).sort().join();
         q('#paOv .pa-wz [data-anl="Bankdrücken"]').click(); await sl(60); o.hilfe=[q('#anlOv').style.display, q('#anlTitel').textContent].join(); q('.anl-zu').click(); }
       await weiter(); if(!i){ o.liste=qa('#paOv .pa-ex .li-t').map(x=>x.textContent).join(); await tipp('[data-plus="0"]'); } await weiter(); }
     await weiter(); await sl(100);
     const s=dbNow().splits.at(-1); o.plan=s.name; o.tage=s.days.map(d=>d.name+':'+d.ex.length).join(); o.satz=s.days[0].ziel['Butterfly Maschine'].s;
-    q('#splits [data-a=addD]').click(); await sl(60);
+    q('#splits [data-a=addD]').click(); await sl(60); o.typ=p('#paH').textContent; await tipp('[data-pa=kraft]');
     o.neu=[p('#paH').textContent, p('#paTagName').value, qa('#paOv .pa-st b').map(x=>x.textContent).join('')].join('|');
-    await tipp('[data-pa=Ausdauer]'); await tipp('[data-f=zurueck]'); o.zurueck=qa('#paOv .pa-st b').length; await tipp('[data-pa=Ausdauer]'); await tipp('.chip'); await weiter(); await sl(100);
+    await tipp('[data-f=zurueck]'); await tipp('[data-pa=ausdauer]'); await tipp('.chip'); await weiter(); await sl(100);
     o.dazu=dbNow().splits.at(-1).days.map(d=>d.art||'kraft').join();
-    q('#splits [data-a=zurueck]')?.click(); await sl(40);
-    q('#addSplit').click(); await sl(40); await tipp('[data-pa=hyrox]'); await tipp('[data-pa=selbst]'); await tipp('[data-pa="Schlitten ziehen"]'); await weiter();
+    q('#splits [data-a=zurueck]').click(); await sl(40); q('#splits [data-a=zurueck]').click(); await sl(40);
+    o.liste2=[qa('#splits [data-plan]').length===dbNow().splits.length, q('#planUnten').style.display!=='none'].join();
+    q('#addSplit').click(); await sl(40); await tipp('[data-pa="2"]');
+    await tipp('[data-pa=ausdauer]'); await tipp('.chip'); await weiter();
+    await tipp('[data-pa=hyrox]'); await tipp('[data-pa=selbst]'); await tipp('[data-pa="Schlitten ziehen"]'); await weiter();
     p('[data-kg]').value='80'; p('[data-kg]').dispatchEvent(new Event('input')); await weiter(); await weiter(); await sl(100);
-    o.hx=dbNow().splits.at(-1).days[0].stationen; return o;`);
-  check('33 Assistent: nichts ist vorbereitet', r?.name==='Tag 1' && r.null==='0000000' && r.zu && r.leer===0 && r.neu==='Wie viele Übungen?||0000000' && r.zurueck===7 && r.dazu==='kraft,kraft,ausdauer', r);
+    o.misch=dbNow().splits.at(-1).days.map(d=>d.art).join(); o.nur=[qa('#splits [data-plan]').length, q('#planUnten').style.display].join();
+    o.hx=dbNow().splits.at(-1).days[1].stationen; return o;`);
+  check('33 Assistent: nichts ist vorbereitet', r?.name==='Tag 1' && r.null==='0000000' && r.zu && r.leer===0 && r.neu==='Wie viele Übungen?||0000000' && r.typ==='Was für ein Training?' && r.dazu==='kraft,kraft,ausdauer', r);
+  check('33 Assistent: Plan mit Ausdauer- und Hyrox-Tag, Planliste getrennt', r?.misch==='ausdauer,hyrox' && r.liste2==='true,true' && r.nur==='0,none', r);
   check('33 Assistent: Übungen in Reihenfolge wählen, Fragezeichen, Sätze', r?.nr==='1,2' && r.hilfe==='flex,Bankdrücken' && r.liste==='Butterfly Maschine,Bankdrücken' && r.plan.startsWith('Mein Plan') && r.tage==='Tag 1:2,Tag 2:2' && r.satz===3, r);
   check('33 Assistent: eigenes Hyrox mit Lauf und Gewicht', r?.hx.length===2 && r.hx[0].n==='Laufen' && r.hx[1].n==='Schlitten ziehen' && r.hx[1].kg===80, r);
   r = await step(`const o={}, oben=()=>q('#kreatinCard').style.display!=='none', unten=()=>!!q('#waterCard #kreatin');
