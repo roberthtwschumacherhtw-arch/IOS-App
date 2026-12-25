@@ -524,6 +524,21 @@ async function run(){
   await load({ body:[{date:'2026-01-05', kreatin:true}], ui:{theme:'dark', design:'eisen'} });
   r = await step(`return !!q('#ringCard #kreatin');`);
   check('36 Kreatin zum Abhaken steht oben in der Kalorienkarte', r===true, r);
+  // 38) Zuruecknehmen, wie gestern, Nachfrage bei Tippfehler, leere Felder, Empfehlung
+  const g38=new Date(Date.now()-864e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  await load({...PLAN, ui:{theme:'dark', design:'eisen'}, body:[{date:g38, kcal:298, meals:[{id:'m', name:'Frühstück', text:'Haferflocken', kcal:298}]}],
+    workouts:[{id:'a',sessionId:'a',date:g38,exercise:'Bankdrücken',sets:[{w:80,r:8}]}]});
+  r = await step(`const o={}, heute=()=>(dbNow().body.find(b=>b.date===tag(0))||{}).meals||[];
+    q('[data-vortag="Frühstück"]').click(); await sl(100); o.wie=heute().length;
+    q('[data-collapse="Frühstück"]').click(); await sl(50); q('#mealList [data-mdel]').click(); await sl(100); o.weg=heute().length;
+    q('.toast-zurueck').click(); await sl(100); o.da=heute().length+'/'+(dbNow().body.find(b=>b.date===tag(0))||{}).kcal;
+    q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100);
+    const saetze=()=>qa('#trainOv .atset, #trainOv .atnow').length, n=saetze();
+    q('.at-weg').click(); o.satzWeg=n-saetze(); q('.toast-zurueck').click(); o.satzDa=n-saetze();
+    q('.at-w').value=''; q('.at-r').value=''; q('.at-ok').click(); await sl(30); o.leer=qa('#trainOv .atnow-in input.fehlt').length;
+    q('.at-w').value='800'; q('.at-r').value='8'; q('.at-ok').click(); await sl(60); o.frage=q('.jaok').textContent; return o;`);
+  check('38 Wie gestern, Mahlzeit und Satz zurückholen', r?.wie===1 && r.weg===0 && r.da==='1/298' && r.satzWeg===1 && r.satzDa===0, r);
+  check('38 Leere Felder markiert, 800 statt 80 wird nachgefragt', r?.leer===2 && r.frage==='Ja, stimmt', r);
   // 37) Offener Satz nur einmal; ein Erhaltungsbedarf; Abstand statt "0 %"; breite Felder; Ziel-Knopf
   const d37=n=>new Date(Date.now()+n*864e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
   await load({...PLAN, ui:{theme:'dark', design:'eisen'}, age:30, height:180,

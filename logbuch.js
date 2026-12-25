@@ -145,7 +145,7 @@ button{font-weight:700}
 .seg button[aria-pressed="true"]{background:var(--wahl);color:var(--bg);font-weight:800}
 #anPeriod{margin-bottom:6px;gap:3px}#anPeriod .chip{border-radius:3px;font-weight:600}#anPeriod .chip.on{font-weight:700}
 .tagwahl b{font:800 26px/1 var(--hoch)}
-.held-g{font:800 148px/.72 var(--hoch);letter-spacing:-.015em;color:var(--accent);padding-top:6px}
+.held-g{font:800 148px/.72 var(--hoch);letter-spacing:-.015em;color:var(--ink);padding-top:6px}
 .held-w{font-weight:600;font-size:15px;line-height:1.35}
 .kiste{display:flex;gap:4px;margin:26px 0 14px;position:relative;isolation:isolate}
 .kiste::before{content:"";position:absolute;z-index:-1;left:-16px;right:-16px;top:50%;height:8px;margin-top:-4px;background:var(--ink-30)}
@@ -157,8 +157,8 @@ button{font-weight:700}
 .li-t{font-weight:700}
 .mealgrp{border-top:1px solid var(--grid);padding:5px 0}.mealgrp:first-child{border-top:0;padding:5px 0}
 .mealgrp-toggle{font-weight:600;font-size:17px}.mealgrp-k{font:700 23px/1 var(--hoch)}.meals-head .k{font:700 23px/1 var(--hoch)}
-.pr{background:var(--accent);color:var(--on-accent);font-weight:700;padding:3px 8px;font-size:13px}
-.leit{border-radius:0;padding:0;font:600 25px/1.08 var(--hoch);letter-spacing:.005em}.leit b{font-weight:800;color:var(--accent)}
+.pr{background:var(--field);color:var(--ink);font-weight:700;padding:3px 8px;font-size:13px}
+.leit{border-radius:0;padding:0;font:600 25px/1.08 var(--hoch);letter-spacing:.005em}.leit b{font-weight:800;color:var(--ink)}
 #v-an .card>.leit{margin:0 0 18px}
 .wsel-w{font:800 66px/.82 var(--hoch);letter-spacing:-.01em}
 .stat .v{font:800 38px/.95 var(--hoch);letter-spacing:0}
@@ -416,6 +416,8 @@ svg.chart{display:block;width:100%;height:auto;overflow:visible}
 .empty{text-align:center;padding:24px 0;font-family:var(--mono)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .2s;max-width:86vw;text-align:center}
 .toast.on{opacity:1}
+.toast.on.mit{pointer-events:auto;display:flex;align-items:center;gap:14px}
+.toast-zurueck{background:none;border:0;color:inherit;font:inherit;font-weight:800;text-decoration:underline;min-height:44px;padding:0 4px;margin:-12px 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 nav .inner{display:flex;max-width:580px;margin:0 auto}
@@ -709,7 +711,7 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
 #foodOv.sucht .prodq{border:2px solid var(--accent)}
 /* Treffer als Karten, Kalorien und Eiweiss farbig */
 #foodOv .pickitem.prod{background:var(--field);border:0;border-radius:var(--ri,12px);margin:0 0 6px;padding:9px 12px}
-#foodOv.sucht .prodlist>.prod:first-child{background:color-mix(in srgb,var(--accent) 18%,var(--field));box-shadow:inset 4px 0 0 var(--accent)}
+#foodOv.sucht .prodlist>button.prod:first-of-type{background:color-mix(in srgb,var(--accent) 18%,var(--field));box-shadow:inset 4px 0 0 var(--accent)}
 #foodOv .prod .li-s{display:flex;align-items:center;gap:6px;margin-top:4px;white-space:nowrap;overflow:hidden}
 #foodOv .prod .li-s b{flex:none;border-radius:99px;padding:1px 8px;font-weight:700}
 #foodOv .prod .li-s span{overflow:hidden;text-overflow:ellipsis}
@@ -1194,6 +1196,10 @@ main{position:relative}
 .kopfbtn{display:inline-flex;align-items:center;justify-content:center;flex:none;width:46px;height:46px;min-height:46px;padding:0;border:0;border-radius:99px;background:none;color:var(--ink)}
 .kopfbtn svg{width:22px;height:22px}
 .kopfbtn[aria-current]{background:var(--spur)}
+.head-right #today,.head-right .kopfbtn{flex-direction:column;justify-content:center;gap:3px;width:auto;min-width:52px;height:52px;min-height:52px;padding:0 4px;border-radius:12px}
+.head-right #today::after{content:"Kalender"}
+.head-right .kopfbtn::after{content:"Einstellungen"}
+.head-right #today::after,.head-right .kopfbtn::after{font:600 11px/1 var(--sans);letter-spacing:0;color:var(--ink-60)}
 .seitent{font:800 24px/1.15 var(--sans);letter-spacing:-.02em;margin:2px 4px 14px}
 .daybar{display:flex;align-items:center;gap:6px;margin:0 0 8px}
 .daybar .rund{background:none}
@@ -1256,6 +1262,9 @@ button:disabled{opacity:.4;cursor:default}
 #goalOv .phaserow .phaseseg{flex:1 1 100%}
 #goalOv .phaserow .phaseseg button{flex:1 1 0}
 .at-ok{white-space:nowrap}
+.atnow-in input.fehlt{box-shadow:inset 0 0 0 3px var(--accent)}
+.empf{font:600 12px/1 var(--sans);background:var(--field);padding:4px 7px;border-radius:99px;vertical-align:middle;letter-spacing:0}
+.mehrvor summary{min-height:var(--tap);display:flex;align-items:center;font-weight:600;color:var(--accent);cursor:pointer}
 @media (max-width:360px){.atnow-a .at-warm{font-size:14px;padding:0 10px;gap:4px}.atnow-a .at-ok{font-size:16px;padding:0 8px}.atwrap > .atex{font-size:24px}}
 /* Training: Heute und Plaene */
 #logSub{margin-bottom:12px}
@@ -1911,13 +1920,19 @@ const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>
 // Ein Speicherfehler bleibt stehen: die Erfolgsmeldung des Aufrufers darf ihn nicht
 // ueberdecken. Aufgehoben nach Ablauf oder sobald wieder gespeichert wurde.
 let fehlerBis = 0;
-function toast(msg, fehler){
+function toast(msg, fehler, zurueck){
   if(fehler) fehlerBis = Date.now()+2200;
   else if(Date.now()<fehlerBis) return;
   const t=$('#toast'); t.textContent=msg;
+  t.classList.toggle('mit', !!zurueck);
+  if(zurueck){
+    const b=document.createElement('button'); b.className='toast-zurueck'; b.textContent='Rückgängig';
+    b.onclick=()=>{ t.classList.remove('on','mit'); zurueck(); };
+    t.appendChild(b);
+  }
   // In offenen Fenstern liegen unten die Hauptknoepfe: Meldung dann oben zeigen
   t.classList.toggle('oben', $$('.pickov,#trainOv').some(o=>o.style.display && o.style.display!=='none'));
-  t.classList.add('on'); clearTimeout(t._x); t._x=setTimeout(()=>t.classList.remove('on'),2200); }
+  t.classList.add('on'); clearTimeout(t._x); t._x=setTimeout(()=>t.classList.remove('on','mit'), zurueck?6000:2200); }
 
 // Aufwaermsaetze zaehlen nicht als Trainingsreiz: nicht ins Volumen, nicht in
 // den e1RM und nicht gegen das Wochenziel pro Muskelgruppe. Altbestand ohne
@@ -2881,14 +2896,14 @@ function renderBody(){
   const tag = x => mittag(x.date);
   const zeig = ws.slice(-28);
   const linie = zeig.map(x=>({x:tag(x), y:m(ws.filter(y=>tag(y)<=tag(x) && tag(y)>tag(x)-6.5*864e5).map(y=>y.weight))}));
-  const kopf = '<div class="cardhead"><h2>Gewicht</h2><button class="wadd">Wiegen</button></div>';
+  const kopf = '<div class="cardhead"><h2>Gewicht</h2>'+hilfeBtn('gewicht')+'<button class="wadd">Wiegen</button></div>';
   $('#weightCard').innerHTML = last ? `${kopf}
     <div class="w-zeile"><div><div class="w-big">${dec1(cur)} kg</div><div class="lab">Schnitt aus 7 Tagen</div></div>
     <div class="w-delta ${delta!=null?trendArt(delta):''}">${delta!=null?(delta>=0?'+':'−')+Math.abs(delta).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg<br>pro Woche':'Noch kein<br>Trend'}</div></div>
     ${sparkSVG(linie)}
     <div class="w-sub">${linie.length>1?'<span>seit '+fmtDate(zeig[0].date)+'</span>':''}<span>zuletzt ${dec1(last.weight)} kg · ${fmtDate(last.date)}</span></div>`
   : `${kopf}<div class="w-sub">Trag dein erstes Gewicht ein, dann erscheint hier dein Verlauf.</div>`;
-  $('#weightCard').onclick = wiegen;
+  $('#weightCard').onclick = e=>{ if(!e.target.closest('[data-term]')) wiegen(); };
 }
 // Schnellster Weg zum Wiegen: Tipp auf die Gewichtskarte
 async function wiegen(){
@@ -2999,11 +3014,17 @@ function renderMeals(){
         +'<span class="mealgrp-right"><span class="mealgrp-k">'+nf(gk,0)+' kcal</span><button class="mealgrp-add" data-add="'+esc(t)+'" aria-label="'+esc(t)+': Essen hinzufügen">'+ic('plus')+'</button></span>'
       +'</div>'
       +((foodCarts[cartKey(t)]||[]).length ? '<button class="link mealgrp-offen" data-add="'+esc(t)+'">'+foodCarts[cartKey(t)].length+' ausgewählt, noch nicht eingetragen</button>' : '')
+      +(()=>{
+        if(items.length) return '';
+        const alt=((db.body.find(x=>x.date===tagPlus(d,-1))||{}).meals||[]).filter(m=>(m.name||'Mahlzeit')===t);
+        return alt.length ? '<button class="link mealgrp-offen" data-vortag="'+esc(t)+'">'+(d===TODAY?'Wie gestern':'Wie am Tag davor')+' · '+nf(alt.reduce((a,m)=>a+(m.kcal||0),0),0)+' kcal</button>' : '';
+      })()
       +(collapsed?'':('<div class="mealgrp-sub">'+macroStr(gf,gc,gp,getb)+'</div>'+(items.length?rows:'<div class="mi-empty">Noch nichts eingetragen</div>')))
       +'</div>';
   }).join('');
   const _mt=$('#mealTotal'); if(_mt) _mt.textContent = meals.length ? de(Math.round(sum))+' kcal' : '—';
   $('#mealList').innerHTML = groups;
+  $$('#mealList [data-vortag]').forEach(b=>b.onclick=()=>copyDayMeals(tagPlus(d,-1), b.dataset.vortag));
   $$('#mealList [data-add]').forEach(b=>b.onclick=()=>{ curMeal=b.dataset.add; openFood(); });
   $$('#mealList [data-collapse]').forEach(b=>b.onclick=()=>{ const t=b.dataset.collapse; if(openMeals.has(t)) openMeals.delete(t); else openMeals.add(t); renderMeals(); });
   $$('#mealList [data-mdel]').forEach(b=>b.onclick=async()=>{
@@ -3013,7 +3034,11 @@ function renderMeals(){
     tagesSumme(e, m, null);
     e.meals = e.meals.filter(x=>x.id!==m.id);
     ohneLeereSummen(e);
-    if(await sichern()) toast('Mahlzeit entfernt');
+    if(await sichern()) toast('Mahlzeit entfernt', false, async()=>{
+      const wieder = tagMerken(d), x = dayEntry(d,true);
+      x.meals = x.meals||[]; x.meals.push(m); tagesSumme(x, null, m);
+      await wieder();
+    });
   });
   $$('#mealList [data-medit]').forEach(b=>b.onclick=async()=>{
     const m = meals.find(x=>x.id===b.dataset.medit);
@@ -3843,7 +3868,7 @@ function renderGroups(groups, list, foot, leer){
   }
   if(!html && (leer || !foot)) html='<div class="emptybox"><div class="eb-t">Nichts gefunden</div><div class="eb-s">'+(leer||'Probier einen anderen Begriff, scann den Barcode oder trag es selbst ein.')+'</div></div>';
   // Fussnote unter den Treffern (Suchstatus), bewusst kein Leerzustand
-  if(foot) html+='<div class="empty searchfoot">'+foot+'</div>';
+  if(foot) html='<div class="empty searchfoot">'+foot+'</div>'+html;
   if(foodOv.querySelector('.prodq').value.trim()) html+='<div class="suchmehr"><span>Nicht dabei?</span>'
     + [['freebtn','Selbst eintragen'],['tellerbtn','Teller zusammenstellen'],['scanbtn','Barcode']].map(([k,t])=>'<button class="ghost tiny" data-zu="'+k+'">'+t+'</button>').join('')+'</div>';
   list.innerHTML=html;
@@ -3865,8 +3890,14 @@ function mische(q, online){
     .sort((a,b)=>b.s-a.s).map(x=>x.p)
     .filter(p=>{ const k=fold(p.name)+'|'+Math.round(p.kc100); return !da.has(k) && !!da.add(k); });   // gleicher Name, gleiche kcal: einmal reicht
 }
+// Vom selben Namen stehen hoechstens drei oben, die uebrigen ruecken ans Ende (nichts faellt weg)
+function entstapeln(liste){
+  const n={}, oben=[], unten=[];
+  for(const p of liste){ const k=fold(p.name); n[k]=(n[k]||0)+1; (n[k]>3 ? unten : oben).push(p); }
+  return oben.concat(unten);
+}
 let onlineAlt=[];     // letzte Datenbank-Treffer: passende davon bleiben beim Weitertippen stehen
-function zeigeTreffer(q, online, foot){ renderGroups([{items:mische(q, online)}], foodOv.querySelector('.prodlist'), foot); }
+function zeigeTreffer(q, online, foot){ renderGroups([{items:entstapeln(mische(q, online))}], foodOv.querySelector('.prodlist'), foot); }
 function sucheAnsicht(){
   const an=!!foodOv.querySelector('.prodq').value.trim() && foodOv.querySelector('.foodhead').style.display!=='none';
   foodOv.classList.toggle('sucht', an);
@@ -4396,15 +4427,29 @@ function renderAT(){
     await Store.save(db);
   };
   if(akt){
-    q('.at-weg').onclick = ()=>{ akt.remove(); markUnsaved(); renderAT(); };
+    q('.at-weg').onclick = ()=>{
+      const eltern=akt.parentNode, danach=akt.nextSibling;
+      akt.remove(); markUnsaved(); renderAT();
+      toast('Satz entfernt', false, ()=>{ if(eltern.isConnected){ eltern.insertBefore(akt, danach); markUnsaved(); renderAT(); } });
+    };
     q('.at-warm').onclick = ()=>{
       if(akt.dataset.warm==='1') delete akt.dataset.warm; else akt.dataset.warm='1';
       markUnsaved(); renderAT();
     };
-    q('.at-ok').onclick = ()=>{
+    q('.at-ok').onclick = async ()=>{
       const w=num(q('.at-w').value), r=num(q('.at-r').value), ri=num(q('.at-rir').value);
       if((w==null && art==='kg') || !satzDa(art, w, r)){
+        const leer=[q('.at-w'), q('.at-r')].filter(i=>i.value==='');
+        leer.forEach(i=>{ i.classList.add('fehlt'); i.addEventListener('input', ()=>i.classList.remove('fehlt'), {once:true}); });
+        if(leer[0]) leer[0].focus();
         toast({kg:'Gewicht und Wiederholungen', wdh:'Wiederholungen', zeit:'Sekunden', min:'Minuten', lauf:'Kilometer oder Minuten'}[art]+' eintragen'); return; }
+      // Tippfehler wie 800 statt 80: nachfragen, wenn es weit ueber allem Bisherigen liegt
+      if(art==='kg'){
+        const bisher=Math.max(0, ...db.workouts.filter(x=>x.exercise===ex).flatMap(x=>x.sets.map(y=>+y.w||0)),
+          ...rows.filter(x=>x.dataset.done==='1').map(x=>num(x.querySelector('input').value)||0));
+        if((bisher ? w>bisher*1.5 && w-bisher>=20 : w>300)
+          && !await askJa('Wirklich '+nf(w,2)+' kg?', bisher ? 'Bisher waren es höchstens '+nf(bisher,2)+' kg.' : 'Das ist sehr viel. Vielleicht ein Tippfehler?', 'Ja, stimmt')) return;
+      }
       // Anderes Gewicht als vorbelegt: gilt auch fuer die offenen Saetze, die gleich schwer geplant waren
       const vorW=num(av[0].value);
       if(!edit && art!=='lauf' && vorW!=null && w!=null && w!==vorW) rows.forEach(x=>{
@@ -4657,7 +4702,8 @@ function openStartPicker(art){
     // Ganz am Anfang gibt es noch keinen Plan: die Vorlagen anbieten
     if(!allDays().length){
       hint='Noch kein Plan? Nimm eine Vorlage. Sie liegt danach unter „Pläne“ und lässt sich ändern.';
-      html=VORLAGEN.map((v,i)=>knopf('data-vorlage="'+i+'"', v.name, v.info)).join('');
+      const [erste, ...mehr]=VORLAGEN.map((v,i)=>knopf('data-vorlage="'+i+'"', v.name, v.info, i ? '' : ' <span class="empf">Empfohlen</span>'));
+      html=erste+'<details class="mehrvor"><summary>Andere Vorlagen</summary>'+mehr.join('')+'</details>';
     }
     if(n) html+='<button class="heute" data-day="'+esc(n.d.id)+'" style="--f:'+TYP_FARBE[dayTyp(n.d)]+'"><span class="heute-k">Heute dran</span><b>'+esc(n.d.name)+'</b><span class="li-s">'+esc(aktiv.name)+' · '+tagUmfang(n.d)+'</span><span class="heute-los">Starten</span></button>'
       + '<p class="hint" style="margin:14px 0 8px">Heute lieber was anderes?</p>';
@@ -4869,7 +4915,7 @@ function weightChart(pts){
   let g='';
   for(const val of skala.ticks){ const y=Y(val); g+='<line x1="'+PL+'" y1="'+y.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+y.toFixed(1)+'" stroke="var(--grid)" stroke-width="1"/>'+text(W-PR+6,(y+4).toFixed(1),'start',nf(val,2)); }
   const co=pts.map(p=>[X(p.x), Y(p.y)]);
-  g+='<path d="'+smoothPath(co)+'" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>';
+  g+='<path d="'+smoothPath(co)+'" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>';
   g+='<g class="wcur"></g><rect class="wgrab" x="0" y="0" width="'+W+'" height="'+H+'" fill="transparent"/>';
   g+=text(PL,H-5,'start',fmtDate(pts[0].date));
   if(pts.length>1) g+=text(W-PR,H-5,'end',fmtDate(pts[pts.length-1].date));
@@ -4887,7 +4933,7 @@ function zeichneGewicht(roh){
   const svg=host.querySelector('svg'), cur=svg.querySelector('.wcur');
   const male=()=>{
     const cx=r.px[sel].toFixed(1), p=pts[sel];
-    cur.innerHTML='<line x1="'+cx+'" y1="'+r.PT+'" x2="'+cx+'" y2="'+(r.H-r.PB)+'" stroke="var(--ink-30)" stroke-width="1.5"/><circle cx="'+cx+'" cy="'+r.py[sel].toFixed(1)+'" r="8" fill="var(--accent)" stroke="var(--card)" stroke-width="3"/>';
+    cur.innerHTML='<line x1="'+cx+'" y1="'+r.PT+'" x2="'+cx+'" y2="'+(r.H-r.PB)+'" stroke="var(--ink-30)" stroke-width="1.5"/><circle cx="'+cx+'" cy="'+r.py[sel].toFixed(1)+'" r="8" fill="var(--ink)" stroke="var(--card)" stroke-width="3"/>';
     wahl.innerHTML='<span class="wsel-w">'+dec1(p.y)+' kg</span><span class="wsel-d">'+kornDatum(p.date,k)+'</span>';
   };
   const suche=clientX=>{
@@ -4947,7 +4993,7 @@ function miniKurve(pts){
   if(pts.length<2) return '';
   const w=64, h=28, p=4, ys=pts.map(q=>q.y), mitte=(Math.max(...ys)+Math.min(...ys))/2, sp=Math.max(Math.max(...ys)-Math.min(...ys), mitte*0.05)||1;
   const x0=pts[0].x, dx=(pts[pts.length-1].x-x0)||1;
-  return '<svg class="mini" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><path d="'+smoothPath(pts.map(q=>[p+(q.x-x0)/dx*(w-2*p), h/2-(q.y-mitte)/sp*(h-2*p)]))+'" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return '<svg class="mini" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><path d="'+smoothPath(pts.map(q=>[p+(q.x-x0)/dx*(w-2*p), h/2-(q.y-mitte)/sp*(h-2*p)]))+'" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
 // Veraenderung erst ab drei Einheiten bewerten, vorher ist es Zufall
 const kraftPlus = p => p.length>=3 && p[0].best>0 ? (p[p.length-1].best/p[0].best-1)*100 : null;
@@ -5108,7 +5154,7 @@ function anUebung(ex, p, b){
   const viele=e1.length>14, top=e1.findIndex(x=>x.y===best);
   if(viele) e1.forEach((x,i)=>{ x.pr=i===top; });
   $('#strLegende').textContent=was+(k==='tag'?'':k==='woche'?', bester Wert je Woche':', bester Wert je Monat')+'. '+(viele?'Der große Punkt ist dein Bestwert.':'Ein großer Punkt ist ein neuer Bestwert.');
-  $('#c-str').innerHTML = mitKg ? chart([{pts:e1, color:'var(--accent)', w:3.5, dots:e1.length<=14?3:0, prs:true}], {name:was}) : '';
+  $('#c-str').innerHTML = mitKg ? chart([{pts:e1, color:'var(--ink)', w:3.5, dots:e1.length<=14?3:0, prs:true}], {name:was}) : '';
   $('#strLegende').style.display=mitKg?'':'none';
   $('#exStats').innerHTML = mitKg ? (art==='kg' ? kachel('Bestes e1RM', nf(best,1), 'kg im Zeitraum') : kachel('Bestwert', bestText(ex,best), 'im Zeitraum'))+kachel('Einheiten', p.length, 'zuletzt '+vorTagen(p[p.length-1].date)) : '';
   // Volumen: eigenes Diagramm statt zweiter Achse. Ausdauer zeigt dort die Dauer.
@@ -6195,7 +6241,7 @@ function renderNutri(){
         +Array.from({length:plaetze},(_,i)=>i<voll
           ? '<svg viewBox="0 0 30 34"><path d="M15 8c1-4 4-7 8-7 0 4-3 7-8 7z" fill="var(--blatt)"/><circle cx="15" cy="20" r="13.5" fill="'+farben[i]+'"/></svg>'
           : '<svg viewBox="0 0 30 34"><circle cx="15" cy="20" r="13.5" fill="var(--platz)"/></svg>').join('')
-        +'</div><div class="held-s">1 '+DESIGNS[currentDesign()].wort+' = '+je+' kcal</div>';
+        +'</div><div class="held-s">1 '+DESIGNS[currentDesign()].wort+' = '+je+' kcal '+hilfeBtn('kalorien')+'</div>';
     }
     $('#ringInhalt').innerHTML='<div class="held-z"><span class="held-g'+(gross.length>5?' sehrlang':gross.length>4?' lang':'')+'">'+gross+'</span><span class="held-w">'+wort+'<br>'+(kt!=null?de(kc)+' von '+de(kt):'noch kein Ziel')+'</span></div>'+kiste;
 
@@ -6324,6 +6370,15 @@ const BEGRIFFE = {
   erhalt:{ kurz:'Erhaltungsbedarf', titel:'Erhaltungsbedarf',
     text:'So viele Kalorien brauchst du am Tag, damit dein Gewicht gleich bleibt.',
     bsp:'Die App berechnet ihn aus deinem Gewichtsverlauf und deinen Kalorien. Je regelmäßiger du beides einträgst, desto genauer wird er.' },
+  kalorien:{ kurz:'Kalorienanzeige', titel:'Deine Kalorien heute',
+    text:'Die große Zahl ist, was du heute noch essen kannst. Jedes Zeichen in der Reihe darunter steht für eine feste Menge, gefüllte sind schon gegessen.',
+    bsp:'Steht dort 1 = 100 kcal und sind 5 gefüllt, hast du rund 500 kcal gegessen.' },
+  makros:{ kurz:'Makros', titel:'Makros: Eiweiß, Fett, Kohlenhydrate',
+    text:'Die drei Nährstoffe, aus denen deine Kalorien kommen. Für den Muskelaufbau zählt vor allem Eiweiß.',
+    bsp:'Wenn du nur auf eines achten willst: erreiche dein Eiweißziel.' },
+  gewicht:{ kurz:'Gewichtsschnitt', titel:'Gewicht: Schnitt aus 7 Tagen',
+    text:'Dein Gewicht schwankt von Tag zu Tag, meist durch Wasser. Deshalb zeigt die große Zahl den Durchschnitt der letzten 7 Tage.',
+    bsp:'Wieg dich am besten morgens, nach dem Aufstehen.' },
   relativ:{ kurz:'Relative Kraft', titel:'Relative Kraft',
     text:'Deine Kraft im Verhältnis zu deinem Körpergewicht, also e1RM geteilt durch Körpergewicht.',
     bsp:'Alle Linien starten bei 100. Steht eine später bei 110, ist der Wert um 10 % gestiegen.' },
@@ -6478,6 +6533,7 @@ function openZiel(d, ex){
   };
   zielSheet.auf();
 }
+$('.mac-t').insertAdjacentHTML('afterend', hilfeBtn('makros'));
 $('#termChips').innerHTML = Object.keys(BEGRIFFE).map(k=>'<button class="chip" data-term="'+k+'">'+BEGRIFFE[k].kurz+'</button>').join('');
 
 /* ---------------- Uebungsanleitungen ---------------- */
