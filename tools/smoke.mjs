@@ -377,7 +377,7 @@ async function run(){
   check('30 Hyrox-Tag im Plan zeigt Stationen und lässt die Art ändern', r?.an==='Hyrox' && r.stationen==='1 km|1000 m · 20 kg' && r.n===3 && r.art==='kraft', r);
 
   // 31) Kreatin oben bis abgehakt, Analyse nach Art getrennt
-  await load({ exercises:['Latzug','Laufen'], body:[], workouts:[{id:'a',date:HEUTE,exercise:'Latzug',sets:[{w:50,r:10}]},{id:'b',date:HEUTE,exercise:'Laufen',sets:[{w:5,r:30}]},
+  await load({ exercises:['Latzug','Laufen'], body:[{date:'2026-01-05', kreatin:true}], workouts:[{id:'a',date:HEUTE,exercise:'Latzug',sets:[{w:50,r:10}]},{id:'b',date:HEUTE,exercise:'Laufen',sets:[{w:5,r:30}]},
     {id:'c',date:HEUTE,exercise:'Hyrox',typ:'hyrox',day:'Halle',sets:[{w:0,r:1}],stationen:[{n:'Rudern',z:'1000 m',ms:60000}]}], ui:{theme:'dark', design:'eisen'} });
   r = await step(`const o={}, p=x=>q('#paOv '+x), tipp=async x=>{ p(x).click(); await sl(40); }, weiter=()=>tipp('[data-f=weiter]');
     q('nav [data-v=log]').click(); q('#logSub [data-s=plaene]').click(); await sl(50);
@@ -519,6 +519,9 @@ async function run(){
   check('36 Nächster Satz übernimmt das heutige Gewicht', r?.join()==='73,75,68', r);
   r = await step(`return qa('#v-body > .card').map(c=>c.id||'meals').join();`);
   check('36 Mahlzeiten stehen direkt unter den Kalorien', r==='ringCard,meals,macroCard,waterCard', r);
+  r = await step(`const o=!q('#ringCard #kreatin') && !!q('#waterCard #kreatin'); q('#kreatin').click(); await sl(80); q('#kreatin').click(); await sl(80); return o;`);
+  check('36 Ohne Kreatin-Verlauf steht es nur leise beim Wasser', r===true, r);
+  await load({ body:[{date:'2026-01-05', kreatin:true}], ui:{theme:'dark', design:'eisen'} });
   r = await step(`return !!q('#ringCard #kreatin');`);
   check('36 Kreatin zum Abhaken steht oben in der Kalorienkarte', r===true, r);
   // 37) Offener Satz nur einmal; ein Erhaltungsbedarf; Abstand statt "0 %"; breite Felder; Ziel-Knopf
@@ -663,7 +666,7 @@ async function run(){
   check('18 Suche fragt die neue Adresse, Sonderzeichen sind entschärft', /^https:\/\/search\.openfoodfacts\.org\/search\?q=testkeks%20OR%20or%20OR%20special&/.test(r?.url), r);
   check('18 Deutsche Produkte zuerst, Marke lesbar, kJ umgerechnet, Unpassendes weg', r?.namen?.length===3 && /K Classic/.test(r.namen.slice(0,2).join()) && /spécial/.test(r.namen[2]) && /239 kcal/.test(r.namen.join()), r);
   check('18 Fällt die neue Suche aus, springt die alte ein', /Ersatzfund/.test(r?.ersatz) && /Marke/.test(r.ersatz), r);
-  check('18 Bei Ausfall klare Meldung und freier Eintrag', /frei eintragen/.test(r?.ausfall) && r.frei, r);
+  check('18 Bei Ausfall klare Meldung und freier Eintrag', /selbst eintragen/.test(r?.ausfall) && r.frei, r);
 
   // 19) Barcode bekannt, aber ohne Kalorien; merken; korrigieren
   await load({ workouts:[], body:[] });

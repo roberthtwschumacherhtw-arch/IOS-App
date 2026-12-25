@@ -527,7 +527,7 @@ nav .inner{display:flex;max-width:580px;margin:0 auto}
 .tellerbox{background:var(--field);border-radius:var(--ri);padding:12px;margin:10px 0}
 .tellerbox button,.teller .chip{min-height:var(--tap)}
 .tellerbox button{width:100%;margin-top:8px}
-.tellerbox button.ghost{background:var(--accent);color:var(--on-accent)}
+
 .ff-unit{margin-bottom:4px}
 .ff-gml>label.f,.ff-piece>label.f{margin-top:8px}
 ul.list li.exgrp-head{display:block;border-top:1px solid var(--grid);padding:0}
@@ -3509,7 +3509,7 @@ function showFavs(){
   const sets=db.savedMeals||[];
   if(!favs.length && !sets.length){
     list.innerHTML='<div class="emptybox"><div class="eb-t">Noch nichts gespeichert</div>'
-      + '<div class="eb-s">Tippen, scannen oder aus den Grundnahrungsmitteln wählen. Was du in der Auswahl sammelst, kannst du als eigene Mahlzeit speichern.</div></div>';
+      + '<div class="eb-s">Tipp oben ein, was du gegessen hast, zum Beispiel „Banane“. Danach steht es hier zum schnellen Antippen.</div></div>';
     return;
   }
   // Gespeicherte Mahlzeiten stehen oben: sie sind der schnellste Weg.
@@ -3542,7 +3542,7 @@ const foodOv=document.createElement('div'); foodOv.id='foodOv'; foodOv.className
 foodOv.innerHTML=`<div class="picksheet">
   <div class="foodtitle" id="foodTitle">Hinzufügen</div>
   <div class="foodhead"><input class="picksearch prodq" aria-label="Produkt suchen" type="text" enterkeyhint="search" placeholder="Suche nach deinem Essen …"></div>
-  <div class="foodacts"><button class="ghost tiny scanbtn">${ic('code')}Barcode</button><button class="ghost tiny freebtn">${ic('stift')}Frei eintragen</button></div>
+  <div class="foodacts"><button class="ghost tiny scanbtn">${ic('code')}Barcode</button><button class="ghost tiny freebtn">${ic('stift')}Selbst eintragen</button></div>
   <div class="tellerbox"><span class="tellertext">Auswärts gegessen?</span><button class="ghost tellerbtn">Teller zusammenstellen</button></div>
   <div class="picklist prodlist"></div>
   <div class="proddetail" style="display:none"></div>
@@ -3841,11 +3841,11 @@ function renderGroups(groups, list, foot, leer){
     if(g.title) html+='<div class="pickgrp">'+esc(g.title)+'</div>';
     html+=g.items.map(p=>prodRow(p, flat.push(p)-1)).join('');
   }
-  if(!html && (leer || !foot)) html='<div class="emptybox"><div class="eb-t">Nichts gefunden</div><div class="eb-s">'+(leer||'Probier einen anderen Begriff, scann den Barcode oder trag es frei ein.')+'</div></div>';
+  if(!html && (leer || !foot)) html='<div class="emptybox"><div class="eb-t">Nichts gefunden</div><div class="eb-s">'+(leer||'Probier einen anderen Begriff, scann den Barcode oder trag es selbst ein.')+'</div></div>';
   // Fussnote unter den Treffern (Suchstatus), bewusst kein Leerzustand
   if(foot) html+='<div class="empty searchfoot">'+foot+'</div>';
   if(foodOv.querySelector('.prodq').value.trim()) html+='<div class="suchmehr"><span>Nicht dabei?</span>'
-    + [['freebtn','Frei eintragen'],['tellerbtn','Teller zusammenstellen'],['scanbtn','Barcode']].map(([k,t])=>'<button class="ghost tiny" data-zu="'+k+'">'+t+'</button>').join('')+'</div>';
+    + [['freebtn','Selbst eintragen'],['tellerbtn','Teller zusammenstellen'],['scanbtn','Barcode']].map(([k,t])=>'<button class="ghost tiny" data-zu="'+k+'">'+t+'</button>').join('')+'</div>';
   list.innerHTML=html;
   list.querySelectorAll('.prod').forEach(b=>b.onclick=()=>showProdDetail(flat[+b.dataset.i]));
 }
@@ -3858,7 +3858,7 @@ let sucheUhr=null;
 // Eigene Produkte bekommen nur einen kleinen Vorsprung, ein genauer Name gewinnt immer.
 function mische(q, online){
   const g=localGroups(q), mine=g[0].items, base=g[1].items;
-  const kand=[...mine.map(p=>[p,12]), ...base.map(p=>[p,p._prio?10:0]),
+  const kand=[...mine.map(p=>[p,32]), ...base.map(p=>[p,p._prio?31:30]),
     ...online.map(p=>[p,(p.brand?0:12)+(p.serving>0?2:0)+(p.lang==='de'?15:0)])];
   const da=new Set();
   return kand.map(([p,plus],i)=>{ const s=scoreName(p.name, p.brand, p._alias||'', q); return {p, s:s ? s+plus : -i}; })
@@ -3889,7 +3889,7 @@ async function runSearch(q){
     if(e.name==='AbortError' || curQuery!==q) return;
     zeigeTreffer(q, alt, (e.status===429 ? 'Zu viele Anfragen an die Datenbank — bitte kurz warten.'
       : e.status ? 'Die Datenbank antwortet gerade nicht richtig ('+e.status+').'
-      : 'Keine Verbindung zur Datenbank.')+' Du kannst das Produkt unten frei eintragen.'+onlineBtn('Nochmal versuchen'));
+      : 'Keine Verbindung zur Datenbank.')+' Du kannst das Produkt unten selbst eintragen.'+onlineBtn('Nochmal versuchen'));
   }
 }
 function onlineBtn(text){ return '<button class="ghost tiny onlinego" style="width:100%;margin-top:8px">'+text+'</button>'; }
@@ -4235,7 +4235,7 @@ trainOv.style.display = 'none';
 trainOv.innerHTML = `
   <div class="atwrap">
     <div class="athead">
-      <button class="link atclose">${ic('weg')}Schließen</button>
+      <button class="link atclose">${ic('weg')}Später weiter</button>
       <span class="atdur" title="Dauer der Einheit"></span>
       <button class="mehrbtn atmehr" aria-label="Mehr zu dieser Einheit" aria-expanded="false">${ic('mehr')}</button>
       <div class="atmenu" style="display:none">
@@ -4302,6 +4302,7 @@ function renderAT(){
   trainOv.querySelector('.atnext').disabled = atEx===bs.length-1;
   trainOv.querySelector('.atbar i').style.width = gesamt ? Math.round(fertig/gesamt*100)+'%' : '0%';
   const edit = !!editingSession;
+  trainOv.querySelector('.atclose').innerHTML = ic('weg')+(edit ? 'Schließen' : 'Später weiter');
   trainOv.querySelector('.atprog').textContent = edit ? 'Einheit bearbeiten' : fertig + ' von ' + gesamt + ' Sätzen erledigt';
   trainOv.querySelector('.atbar').style.display = trainOv.querySelector('.atdur').style.display = edit ? 'none' : '';
   // Hervorgehoben wird Speichern erst, wenn alle Saetze erledigt sind
@@ -4348,7 +4349,6 @@ function renderAT(){
 
   trainOv.querySelector('.atbody').innerHTML =
       '<div class="atref">'+esc(refText)+'</div>'
-    + '<input class="atmerk" type="text" autocomplete="off" aria-label="Notiz zur Übung, bleibt fürs nächste Mal" placeholder="Notiz zur Übung (bleibt fürs nächste Mal)" value="'+esc(hinweis)+'">'
     + (notiz ? '<div class="atnotiz"><b>Notiz:</b> '+esc(notiz)+'</div>' : '')
     + (!edit && l && l.note ? '<div class="atnotiz"><b>Letztes Mal notiert:</b> '+esc(l.note)+'</div>' : '')
     + (!edit && !l && art==='kg' && neuling() ? '<div class="anfang">Nimm ein Gewicht, mit dem du 8 bis 12 saubere Wiederholungen schaffst.</div>' : '')
@@ -4371,7 +4371,8 @@ function renderAT(){
         : edit || !rows.length ? '<p class="hint atfertig">'+(rows.length ? 'Tippe auf einen Satz, um ihn zu ändern.' : 'Noch kein Satz.')+'</p>'
         : '<div class="emptybox"><div class="eb-t">'+(fertig===gesamt ? 'Alle Sätze geschafft' : 'Übung abgeschlossen')+'</div><div class="eb-s">'+(fertig===gesamt ? 'Speichere die Einheit, dann siehst du dein Ergebnis.' : 'Weiter zur nächsten Übung.')+'</div></div>')
     + (danach ? '<div class="atsets"><p class="hint atdanach">Danach'+(!edit && l ? ', wie letztes Mal' : '')+'</p>'+danach+'</div>' : '')
-    + '<button class="ghost tiny at-add" style="width:100%;margin-top:10px">'+ic('plus')+'Satz</button>';
+    + '<button class="ghost tiny at-add" style="width:100%;margin-top:10px">'+ic('plus')+'Satz</button>'
+    + '<input class="atmerk" type="text" autocomplete="off" aria-label="Notiz zur Übung, bleibt fürs nächste Mal" placeholder="Notiz zur Übung (bleibt fürs nächste Mal)" value="'+esc(hinweis)+'">';
 
   // Verdrahtung
   const q = sel => trainOv.querySelector(sel);
@@ -4660,7 +4661,7 @@ function openStartPicker(art){
     }
     if(n) html+='<button class="heute" data-day="'+esc(n.d.id)+'" style="--f:'+TYP_FARBE[dayTyp(n.d)]+'"><span class="heute-k">Heute dran</span><b>'+esc(n.d.name)+'</b><span class="li-s">'+esc(aktiv.name)+' · '+tagUmfang(n.d)+'</span><span class="heute-los">Starten</span></button>'
       + '<p class="hint" style="margin:14px 0 8px">Heute lieber was anderes?</p>';
-    html+='<div class="kacheln4">'+Object.entries(KACHELN).map(([k,[t,u]])=>'<button class="kachel4" '+(k==='frei' ? 'data-day="__free__"' : 'data-kachel="'+k+'"')+' style="--f:'+(TYP_FARBE[k]||'var(--ink-30)')+'"><b>'+t+'</b><span>'+u+'</span></button>').join('')+'</div>';
+    html+='<div class="kacheln4">'+Object.entries(KACHELN).filter(([k])=>k!=='kraft' || allDays().some(x=>dayTyp(x.day)==='kraft')).map(([k,[t,u]])=>'<button class="kachel4" '+(k==='frei' ? 'data-day="__free__"' : 'data-kachel="'+k+'"')+' style="--f:'+(TYP_FARBE[k]||'var(--ink-30)')+'"><b>'+t+'</b><span>'+u+'</span></button>').join('')+'</div>';
   }
   $('#startHint').textContent=art ? KACHELN[art][0] : hint;
   $('#startHint').style.display=art||hint ? '' : 'none';
@@ -5486,9 +5487,9 @@ function renderCalDay(map){
       const key = g[0].sessionId||g[0].id;
       const byGroup = {};
       for(const w of g){ const grp = muscleOf(w.exercise); byGroup[grp] = (byGroup[grp]||0) + w.sets.length; }
-      const grpStr = Object.entries(byGroup).map(([k,v])=>`${k} ${v}`).join(' · ');
+      const grpStr = Object.entries(byGroup).map(([k,v])=>`${k} ${v} ${v===1?'Satz':'Sätze'}`).join(' · ');
       html += `<div class="cal-sec"><div class="cal-kopf"><div class="cal-sec-t">Training — ${g[0].day?esc(g[0].day):'Freies Training'}</div>${menuBtn(key)}</div>`
-        + `<div class="li-s" style="color:var(--ink-60)">${grpStr} Sätze</div>`
+        + `<div class="li-s" style="color:var(--ink-60)">${grpStr}</div>`
         + g.map(w=>{
             if(w.stationen) return `<div class="li-s">${esc(hyroxText(w))}</div>`;
             if(w.lauf) return `<div class="li-s">Laufen: ${esc(saetzeText(w.sets, w.exercise))} <button class="link" data-strecke="${esc(w.id)}">Strecke ansehen</button></div>`;
@@ -5962,6 +5963,7 @@ function renderWater(){
   const ml=e.water||0, t=waterTarget(d);
   const pct=t>0?Math.min(100,Math.round(ml/t*100)):0;
   const rest=Math.max(0,t-ml);
+  const nimmt=(db.body||[]).some(b=>b.kreatin);
   host.innerHTML =
       '<div class="drow-h"><h2>Wasser</h2>'
     +   '<span class="dh-v">'+dec1(ml/1000)+' / '+dec1(t/1000)+' l</span></div>'
@@ -5970,10 +5972,10 @@ function renderWater(){
     +   [250,500,750].map(v=>'<button class="dchip" data-w="'+v+'">+'+v+'</button>').join('')
     +   '<button class="dchip" data-w="-250"'+(ml?'':' disabled')+'>−250</button>'
     + '</div>'
-    + (e.kreatin ? '<button class="ghost tiny" id="kreatin" aria-pressed="true" style="width:100%;margin-top:10px">'+ic('ok')+'Kreatin genommen</button>' : '');
+    + (e.kreatin || !nimmt ? '<button class="ghost tiny" id="kreatin" aria-pressed="'+!!e.kreatin+'" style="width:100%;margin-top:10px">'+(e.kreatin ? ic('ok')+'Kreatin genommen' : 'Kreatin abhaken')+'</button>' : '');
   const oben=$('#kreatinCard');
-  oben.style.display = e.kreatin ? 'none' : '';
-  oben.innerHTML = e.kreatin ? '' : '<button id="kreatin" aria-pressed="false">Kreatin abhaken</button>';
+  oben.style.display = nimmt && !e.kreatin ? '' : 'none';
+  oben.innerHTML = nimmt && !e.kreatin ? '<button id="kreatin" aria-pressed="false">Kreatin abhaken</button>' : '';
   host.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>addWater(+b.dataset.w));
   $('#kreatin').onclick=async()=>{ const t=dayEntry(d,true); if(t.kreatin) delete t.kreatin; else t.kreatin=true; await Store.save(db); renderWater(); renderDataStats(); };
 }
