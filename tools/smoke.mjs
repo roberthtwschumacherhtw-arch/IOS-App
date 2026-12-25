@@ -553,6 +553,17 @@ async function run(){
     (q('#splits [data-plan]')||{click(){}}).click(); await sl(60); (q('#splits [data-day]')||q('#splits [data-tag]')).click(); await sl(60);
     q('#splits [data-weg="0"]').click(); await sl(80); o.weg=ex(); q('.toast-zurueck').click(); await sl(80); o.da=ex(); return o;`);
   check('39 Entfernte Übung im Plan zurückholen', r?.weg==='Latzug' && r.da==='Bankdrücken,Latzug', r);
+  // 40) Gewichtssprung, abgelehnte Eingabe, Empfehlung und Grund im Assistenten
+  await load({...PLAN, ui:{theme:'dark', design:'eisen'}, body:[{date:'2026-01-01', weight:80}]});
+  r = await step(`__ja.disconnect(); window.__ja=null; const o={}, ok=async v=>{ q('.askinput').value=v; q('.askok').click(); await sl(100); }, kg=()=>dbNow().body.map(b=>b.weight).join();
+    q('nav [data-v=body]').click(); await sl(60);
+    [...qa('button')].find(b=>b.textContent.trim()==='Wiegen').click(); await sl(100);
+    await ok('800'); o.hint=q('.askhint').textContent; o.wert=q('.askinput').value;
+    await ok('180'); o.frage=q('.jaok').textContent; o.vorher=kg(); q('.jaok').click(); await sl(150); o.nachher=kg(); return o;`);
+  check('40 Gewicht: Grund genannt, Eingabe bleibt, großer Sprung wird nachgefragt', /20 bis 400/.test(r?.hint) && r.wert==='800' && r.frage==='Ja, stimmt' && r.vorher==='80' && r.nachher==='80,180', r);
+  await load({ui:{theme:'dark', design:'eisen'}});
+  r = await step(`q('nav [data-v=log]').click(); q('#logSub [data-s=plaene]').click(); await sl(80); return {empf:!!q('#splits .heute[data-vorlage="0"]'), n:qa('#splits [data-vorlage]').length};`);
+  check('40 Empfehlung auch unter Pläne', r?.empf && r.n===5, r);
   // 37) Offener Satz nur einmal; ein Erhaltungsbedarf; Abstand statt "0 %"; breite Felder; Ziel-Knopf
   const d37=n=>new Date(Date.now()+n*864e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
   await load({...PLAN, ui:{theme:'dark', design:'eisen'}, age:30, height:180,
