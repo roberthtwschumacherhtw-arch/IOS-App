@@ -102,9 +102,9 @@ async function run(){
   const check = (name, cond, got) => { if(cond){pass++;console.log('  ok  ',name);} else {fail++;console.log('  FAIL',name,'→',JSON.stringify(got));} };
   const evalJs = async expr => (await cdp(ws, 'Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })).result?.value;
 
-  // Wartet, bis die neu geladene App fertig gestartet ist, statt fest zu schlafen.
+  // Wartet, bis die neu geladene App fertig gestartet ist, statt fest zu schlafen (bis 30 s, GitHubs Rechner ist langsam).
   const ready = async () => {
-    for(let i=0;i<100;i++){
+    for(let i=0;i<600;i++){
       if(await evalJs(`!window.__alt && !!document.querySelector('logbuch-app')?.shadowRoot?.querySelector('#today')?.textContent && !!document.querySelector('logbuch-app').shadowRoot.querySelector('.view.on')`)) break;
       await sleep(50);
     }
