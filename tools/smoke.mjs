@@ -356,9 +356,9 @@ async function run(){
     workouts:[{id:'a',date:HEUTE,exercise:'Latzug',sets:[{w:50,r:10}]}], ui:{theme:'dark', design:'eisen'} });
   r = await step(`const o={}, ziel=()=>q('#goals').textContent.replace(/\\s+/g,' ');
     q('nav [data-v=log]').click(); await sl(50); o.vor=ziel();
-    q('.js-start').click(); await sl(50); q('[data-day=__lauf__]').click(); await sl(150); q('[data-lauf=hand]').click(); await sl(150); o.ex=q('#trainOv .atex').textContent.trim();
+    q('.js-start').click(); await sl(50); q('[data-kachel=ausdauer]').click(); q('[data-day=__lauf__]').click(); await sl(150); q('[data-lauf=hand]').click(); await sl(150); o.ex=q('#trainOv .atex').textContent.trim();
     q('.at-w').value='5'; q('.at-r').value='30'; q('.at-ok').click(); await sl(80); q('.atsave').click(); await sl(150); q('.ab-ok')?.click(); await sl(50); o.nach=ziel();
-    q('.js-start').click(); await sl(50); q('[data-day=h]').click(); await sl(80); const h=()=>q('#hxOv');
+    q('.js-start').click(); await sl(50); q('[data-day=h]') || q('[data-kachel=hyrox]').click(); q('[data-day=h]').click(); await sl(80); const h=()=>q('#hxOv');
     o.wartet=!!h().querySelector('[data-hx=los]'); h().querySelector('[data-hx=los]').click(); await sl(900);
     o.erste=h().querySelector('.hx-was').textContent; h().querySelector('[data-hx=ok]').click(); await sl(100);
     h().querySelector('[data-hx=ok]').click(); o.doppelt=h().querySelector('.hx-was')?.textContent; o.gemerkt=!!localStorage.getItem('logbuch.hyrox');
@@ -453,7 +453,7 @@ async function run(){
   r = await step(`let gps; Object.defineProperty(navigator,'geolocation',{configurable:true, value:{watchPosition:f=>{gps=f; return 1;}, clearWatch(){}}});
     const o={}, x=s=>q('#lauOv '+s); let t0;
     const fix=(lon,sek,acc=5)=>gps({coords:{latitude:0, longitude:lon, accuracy:acc}, timestamp:t0+sek*1000});
-    q('.js-start').click(); await sl(50); q('[data-day=__lauf__]').click(); await sl(100);
+    q('.js-start').click(); await sl(50); q('[data-kachel=ausdauer]').click(); q('[data-day=__lauf__]').click(); await sl(100);
     t0=Date.now(); x('[data-lauf=los]').click(); await sl(30);
     for(let i=0;i<=12;i++) fix(i*0.0009, i*30);
     fix(0.0108+0.00001, 390); fix(0.2, 391); fix(0.3, 392, 80);   // Zittern, Sprung, ungenau
@@ -465,6 +465,15 @@ async function run(){
   await reload();
   r = await step(`q('#wlist [data-einheit]').click(); await sl(40); q('#wlist [data-strecke]').click(); await sl(40); return {auf:q('#lauOv').style.display, linie:!!q('#lauOv polyline')};`);
   check('34 Gespeicherte Strecke übersteht Neuladen und ist ansehbar', r?.auf==='flex' && r.linie, r);
+
+  // 35) Startfenster: Heute dran und vier Kacheln
+  await load({ exercises:['Latzug'], workouts:[], body:[], splits:[{id:'s',name:'P',days:[{id:'d',name:'Zug',ex:['Latzug']}]}] });
+  r = await step(`const o={}, auf=async()=>{ q('#startOv').style.display='none'; q('.js-start').click(); await sl(50); };
+    await auf(); o.heute=q('#startList .heute').textContent; o.kacheln=qa('#startList .kachel4 b').map(x=>x.textContent).join();
+    q('[data-kachel=kraft]').click(); o.kraft=q('#startList [data-day=d]')?.textContent; q('[data-kachel=""]').click(); o.zurueck=!!q('#startList .heute');
+    q('[data-kachel=hyrox]').click(); q('[data-schnell="8"]').click(); await sl(80); o.hx=q('#hxOv .hx-name').textContent+'|'+qa('#hxOv .hx-liste li').length; q('#hxOv [data-hx=weg]').click(); await sl(50);
+    await auf(); q('[data-kachel=ausdauer]').click(); q('[data-hand=Radfahren]').click(); await sl(100); o.rad=q('#trainOv .atex').textContent.trim()+'|'+q('#trainOv .at-w').closest('label').textContent; return o;`);
+  check('35 Heute dran, vier Kacheln, Hyrox sofort, Cardio von Hand', /Heute dran\s*Zug/.test(r?.heute) && r.kacheln==='Kraft,Cardio,Hyrox,Frei' && /Zug/.test(r.kraft) && r.zurueck && r.hx==='Hyrox halb|8' && r.rad.startsWith('Radfahren') && r.rad.endsWith('km'), r);
 
   // 10) Kalender macht dem Bearbeiten Platz
   const heute = new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
