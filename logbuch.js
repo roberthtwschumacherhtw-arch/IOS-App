@@ -752,7 +752,10 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
 #termOv{z-index:90}
 .pickov.ueber,#notizOv{z-index:80}
 .pickov.frage{z-index:90}
-#kreatinCard button{min-height:58px;font-size:19px;margin:0}
+#kreatinCard{display:flex;justify-content:flex-end;margin-top:12px}
+/* rueckt in die freie rechte Haelfte der Legende, kostet so kaum Hoehe */
+#ringInhalt:has(.held-s) + #kreatinCard{margin-top:-22px}
+#kreatinCard button{min-height:44px;font-size:15px;margin:0;padding:0 16px}
 .pa-inhalt{overflow-y:auto;flex:1 1 auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y}
 .pa-inhalt>.pickitem{width:100%}
 .pa-fuss{flex:none;margin-top:12px}
@@ -1368,7 +1371,13 @@ const MARKUP = `<header><div class="inner">
   <input type="date" id="bdate" aria-label="Gewählter Tag" style="display:none">
   <div class="daybar"><button class="rund" data-tag="-1" aria-label="Einen Tag zurück"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="tagwahl"><b></b><span></span></button><button class="link tagheute" data-tag="0">Heute</button><button class="rund" data-tag="1" aria-label="Einen Tag vor"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
 
-  <div class="card held" id="ringCard"></div>
+  <div class="card held" id="ringCard"><div id="ringInhalt"></div><div id="kreatinCard" style="display:none"></div></div>
+
+  <div class="card meals">
+    <div class="meals-head"><span class="t" id="mealTitle">Mahlzeiten heute</span><span class="k" id="mealTotal"></span></div>
+    <ul class="list" id="mealList"></ul>
+    <div class="row" style="margin-top:12px"><button class="ghost tiny" id="addMealType"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Weitere Mahlzeit</button><button class="ghost tiny" id="copyDayBtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg>Tag kopieren</button></div>
+  </div>
 
   <div class="card" id="macroCard">
     <div class="mac-head"><span class="mac-t">Makros</span><button class="pill" id="phasePill"></button></div>
@@ -1376,14 +1385,6 @@ const MARKUP = `<header><div class="inner">
     <button class="more" id="macroMore"></button>
     <div id="macroExtra"></div>
     <div class="tmeta" id="targetMeta"></div>
-  </div>
-
-  <div class="card" id="kreatinCard" style="display:none"></div>
-
-  <div class="card meals">
-    <div class="meals-head"><span class="t" id="mealTitle">Mahlzeiten heute</span><span class="k" id="mealTotal"></span></div>
-    <ul class="list" id="mealList"></ul>
-    <div class="row" style="margin-top:12px"><button class="ghost tiny" id="addMealType"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Weitere Mahlzeit</button><button class="ghost tiny" id="copyDayBtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg>Tag kopieren</button></div>
   </div>
 
   <div class="card" id="waterCard"></div>
@@ -4400,6 +4401,12 @@ function renderAT(){
       const w=num(q('.at-w').value), r=num(q('.at-r').value), ri=num(q('.at-rir').value);
       if((w==null && art==='kg') || !satzDa(art, w, r)){
         toast({kg:'Gewicht und Wiederholungen', wdh:'Wiederholungen', zeit:'Sekunden', min:'Minuten', lauf:'Kilometer oder Minuten'}[art]+' eintragen'); return; }
+      // Anderes Gewicht als vorbelegt: gilt auch fuer die offenen Saetze, die gleich schwer geplant waren
+      const vorW=num(av[0].value);
+      if(!edit && art!=='lauf' && vorW!=null && w!=null && w!==vorW) rows.forEach(x=>{
+        const f=x.querySelector('input');
+        if(x!==akt && x.dataset.done!=='1' && x.dataset.warm===akt.dataset.warm && num(f.value)===vorW) f.value=q('.at-w').value;
+      });
       av[0].value = q('.at-w').value || (art==='kg' ? '' : '0');
       av[1].value = q('.at-r').value || (art==='lauf' ? '0' : '');
       const [min3, max3] = art==='lauf' ? [30,250] : [0,RIR_MAX];
@@ -5960,7 +5967,7 @@ function renderWater(){
     + (e.kreatin ? '<button class="ghost tiny" id="kreatin" aria-pressed="true" style="width:100%;margin-top:10px">'+ic('ok')+'Kreatin genommen</button>' : '');
   const oben=$('#kreatinCard');
   oben.style.display = e.kreatin ? 'none' : '';
-  oben.innerHTML = e.kreatin ? '' : '<button id="kreatin" aria-pressed="false" style="width:100%">Kreatin abhaken</button>';
+  oben.innerHTML = e.kreatin ? '' : '<button id="kreatin" aria-pressed="false">Kreatin abhaken</button>';
   host.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>addWater(+b.dataset.w));
   $('#kreatin').onclick=async()=>{ const t=dayEntry(d,true); if(t.kreatin) delete t.kreatin; else t.kreatin=true; await Store.save(db); renderWater(); renderDataStats(); };
 }
@@ -6182,7 +6189,7 @@ function renderNutri(){
           : '<svg viewBox="0 0 30 34"><circle cx="15" cy="20" r="13.5" fill="var(--platz)"/></svg>').join('')
         +'</div><div class="held-s">1 '+DESIGNS[currentDesign()].wort+' = '+je+' kcal</div>';
     }
-    ringHost.innerHTML='<div class="held-z"><span class="held-g'+(gross.length>5?' sehrlang':gross.length>4?' lang':'')+'">'+gross+'</span><span class="held-w">'+wort+'<br>'+(kt!=null?de(kc)+' von '+de(kt):'noch kein Ziel')+'</span></div>'+kiste;
+    $('#ringInhalt').innerHTML='<div class="held-z"><span class="held-g'+(gross.length>5?' sehrlang':gross.length>4?' lang':'')+'">'+gross+'</span><span class="held-w">'+wort+'<br>'+(kt!=null?de(kc)+' von '+de(kt):'noch kein Ziel')+'</span></div>'+kiste;
 
     // --- Makro-Karte ---
     const bar=(label,cur,target,varc,unit,small,grenze)=>{
