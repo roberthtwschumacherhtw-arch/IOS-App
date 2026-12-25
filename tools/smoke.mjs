@@ -539,6 +539,20 @@ async function run(){
     q('.at-w').value='800'; q('.at-r').value='8'; q('.at-ok').click(); await sl(60); o.frage=q('.jaok').textContent; return o;`);
   check('38 Wie gestern, Mahlzeit und Satz zurückholen', r?.wie===1 && r.weg===0 && r.da==='1/298' && r.satzWeg===1 && r.satzDa===0, r);
   check('38 Leere Felder markiert, 800 statt 80 wird nachgefragt', r?.leer===2 && r.frage==='Ja, stimmt', r);
+  // 39) Notiz oben, Pause je Uebung, Wiederholungen nachfragen, Entfernen im Plan zuruecknehmen
+  await load({...PLAN, ui:{theme:'dark', design:'eisen'}, exNotes:{'Bankdrücken':'Sitz auf 4'}});
+  r = await step(`const o={};
+    q('.js-start').click(); await sl(50); q('[data-day=d]').click(); await sl(100);
+    o.oben=!!(q('.atmerk').compareDocumentPosition(q('.atsets')) & 4);
+    q('[data-at=pause]').click(); await sl(60); q('.askinput').value='45'; q('.askinput').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await sl(100); o.pause=(dbNow().exRest||{})['Bankdrücken'];
+    q('.at-w').value='50'; q('.at-r').value='500'; q('.at-ok').click(); await sl(60); o.frage=q('.jaok').textContent; return o;`);
+  check('39 Notiz oben, eigene Pause, 500 Wiederholungen werden nachgefragt', r?.oben && r.pause===45 && r.frage==='Ja, stimmt', r);
+  await load({...PLAN, ui:{theme:'dark', design:'eisen'}});
+  r = await step(`const o={}, ex=()=>dbNow().splits[0].days[0].ex.join();
+    q('nav [data-v=log]').click(); q('#logSub [data-s=plaene]').click(); await sl(60);
+    (q('#splits [data-plan]')||{click(){}}).click(); await sl(60); (q('#splits [data-day]')||q('#splits [data-tag]')).click(); await sl(60);
+    q('#splits [data-weg="0"]').click(); await sl(80); o.weg=ex(); q('.toast-zurueck').click(); await sl(80); o.da=ex(); return o;`);
+  check('39 Entfernte Übung im Plan zurückholen', r?.weg==='Latzug' && r.da==='Bankdrücken,Latzug', r);
   // 37) Offener Satz nur einmal; ein Erhaltungsbedarf; Abstand statt "0 %"; breite Felder; Ziel-Knopf
   const d37=n=>new Date(Date.now()+n*864e5-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
   await load({...PLAN, ui:{theme:'dark', design:'eisen'}, age:30, height:180,

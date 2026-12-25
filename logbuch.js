@@ -645,7 +645,7 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
 .atcount{font:600 11px/1 var(--sans)}
 .atdur{font-family:var(--mono);font-variant-numeric:tabular-nums;margin-left:auto;margin-right:12px}
 .atbar{overflow:hidden;margin:10px 0 6px;flex:none}
-.atbar i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.atbar i{display:block;height:100%;background:var(--ink);transition:width .25s}
 .atprog{font-family:var(--mono);flex:none}
 .atbody{flex:1;min-height:0;overflow-y:auto;padding:12px 0 4px}
 
@@ -715,7 +715,7 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
 #foodOv .prod .li-s{display:flex;align-items:center;gap:6px;margin-top:4px;white-space:nowrap;overflow:hidden}
 #foodOv .prod .li-s b{flex:none;border-radius:99px;padding:1px 8px;font-weight:700}
 #foodOv .prod .li-s span{overflow:hidden;text-overflow:ellipsis}
-#foodOv .prod .pk{background:var(--accent);color:var(--on-accent)}
+#foodOv .prod .pk{background:var(--card);color:var(--ink)}
 #foodOv .prod .pp{background:color-mix(in srgb,var(--teal) 30%,transparent);color:var(--ink)}
 #foodOv.sucht .prod{min-height:0}
 #foodOv.sucht .prod .li-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -843,6 +843,7 @@ button.link.cart-x{padding:10px 12px;min-height:var(--tap);font-size:15px}
   display:flex;align-items:center;justify-content:center}
 .wadd svg{width:22px;height:22px}
 .mealgrp-offen{display:block;color:var(--ochre)!important;font-weight:600!important;text-align:left}
+.mealgrp-offen[data-vortag]{color:var(--accent)!important}
 .li-mehr{padding:0!important}
 .li-mehr .more{margin:0}
 .cal-day.sel .cal-dots i{background:var(--on-accent)!important}
@@ -1077,6 +1078,10 @@ button.atset:has(> .ic),button.atset{display:flex;justify-content:flex-start}
 .atrest-v{font-size:30px;font-weight:800;letter-spacing:-.02em}
 .atrest.over{background:var(--signal);color:var(--auf-signal)}
 .atrest.over .atrest-v{color:inherit}
+.atrest:not(.over){background:var(--field);color:var(--ink)}
+.atov .atrest:not(.over) .atrest-a button.tiny{background:var(--card);border-color:var(--card);color:var(--accent)}
+.atov .atrest .atrest-a button.tiny{padding:0 9px}
+@media (max-height:700px){.atrest{padding-top:6px;padding-bottom:6px}.atrest .atrest-l{display:none}.atrest .atrest-v{font-size:22px;margin:0}}
 .atrest-a button.tiny{white-space:nowrap;background:#FFF0B8;color:#2B1236;padding:0 12px;min-height:46px}
 .atnav button{flex:1;background:var(--card)}
 .atsave{font-size:17px}
@@ -1263,7 +1268,7 @@ button:disabled{opacity:.4;cursor:default}
 #goalOv .phaserow .phaseseg button{flex:1 1 0}
 .at-ok{white-space:nowrap}
 .atnow-in input.fehlt{box-shadow:inset 0 0 0 3px var(--accent)}
-.empf{font:600 12px/1 var(--sans);background:var(--field);padding:4px 7px;border-radius:99px;vertical-align:middle;letter-spacing:0}
+.prod .pm{font-weight:500;color:var(--ink-60)}
 .mehrvor summary{min-height:var(--tap);display:flex;align-items:center;font-weight:600;color:var(--accent);cursor:pointer}
 @media (max-width:360px){.atnow-a .at-warm{font-size:14px;padding:0 10px;gap:4px}.atnow-a .at-ok{font-size:16px;padding:0 8px}.atwrap > .atex{font-size:24px}}
 /* Training: Heute und Plaene */
@@ -2804,7 +2809,10 @@ function renderPlanTag(host, s, d){
   const tausche=(i,k)=>{ [d.ex[i],d.ex[k]]=[d.ex[k],d.ex[i]]; return sichern(); };
   host.querySelectorAll('[data-hoch]').forEach(b=>b.onclick=()=>tausche(+b.dataset.hoch, +b.dataset.hoch-1));
   host.querySelectorAll('[data-runter]').forEach(b=>b.onclick=()=>tausche(+b.dataset.runter, +b.dataset.runter+1));
-  host.querySelectorAll('[data-weg]').forEach(b=>b.onclick=()=>{ const [e]=d.ex.splice(+b.dataset.weg,1); if(!d.ex.includes(e)) delete d.ziel[e]; return sichern(); });
+  host.querySelectorAll('[data-weg]').forEach(b=>b.onclick=async()=>{
+    const i=+b.dataset.weg, [e]=d.ex.splice(i,1), ziel=d.ziel[e]; if(!d.ex.includes(e)) delete d.ziel[e]; await sichern();
+    toast(e+' entfernt', false, ()=>{ d.ex.splice(i,0,e); if(ziel) d.ziel[e]=ziel; return sichern(); });
+  });
   host.querySelectorAll('[data-ziel]').forEach(b=>b.onclick=()=>openZiel(d, d.ex[+b.dataset.ziel]));
   q('addEx').onclick=async()=>{
     const name = await pickExercise();
@@ -2832,7 +2840,10 @@ function renderHyroxTag(host, s, d, artWahl){
   const tausche=(i,k)=>{ [st[i],st[k]]=[st[k],st[i]]; return sichern(); };
   host.querySelectorAll('[data-hoch]').forEach(b=>b.onclick=()=>tausche(+b.dataset.hoch, +b.dataset.hoch-1));
   host.querySelectorAll('[data-runter]').forEach(b=>b.onclick=()=>tausche(+b.dataset.runter, +b.dataset.runter+1));
-  host.querySelectorAll('[data-weg]').forEach(b=>b.onclick=()=>{ st.splice(+b.dataset.weg,1); return sichern(); });
+  host.querySelectorAll('[data-weg]').forEach(b=>b.onclick=async()=>{
+    const i=+b.dataset.weg, [x]=st.splice(i,1); await sichern();
+    toast(x.n+' entfernt', false, ()=>{ st.splice(i,0,x); return sichern(); });
+  });
   host.querySelectorAll('[data-stz]').forEach(b=>b.onclick=async()=>{
     const x=st[+b.dataset.stz];
     const z=await askText('Ziel für '+x.n, x.z, 'z. B. 1000 m oder 100 Wdh.');
@@ -3813,7 +3824,8 @@ function showFree(barcode, vor={}){
     const name=qf('.ff-name').value.trim();
     if(ganz){
       const kg=num(qf('.ff-kg').value), pg=num(qf('.ff-pg').value);
-      if(kg==null || kg<0 || kg>20000){ toast('Bitte die Kalorien angeben, z. B. 900'); return false; }
+      if(kg>20000){ toast('Höchstens 20.000 kcal. Vielleicht ein Tippfehler?'); return false; }
+      if(kg==null || kg<0){ toast('Bitte die Kalorien angeben, z. B. 900'); return false; }
       if(pg!=null && (pg<0 || pg>1000)){ toast('Bitte das Protein in Gramm angeben, z. B. 30'); return false; }
       addToCart({pname:name||'Freier Eintrag', text:name||'Freier Eintrag', kc:Math.round(kg), pr:pg});
       return true;
@@ -3853,8 +3865,8 @@ function openFood(){
 }
 let searchAbort=null, curQuery='', lastLocal=null;
 function prodRow(p, i){
-  const sub='<b class="pk">'+nf(p.kc100,0)+' kcal</b><b class="pp">'+nf(p.pr100||0,1)+' g Eiweiß</b><span>'+[p.brand, p.qty, 'je 100 g'].filter(Boolean).map(esc).join(' · ')+'</span>';
-  return `<button class="pickitem prod" data-i="${i}"><div class="li-t">${esc(p.name)}</div><div class="li-s">${sub}</div></button>`;
+  const sub='<b class="pk">'+nf(p.kc100,0)+' kcal</b><b class="pp">'+nf(p.pr100||0,1)+' g Eiweiß</b><span>'+[p.qty, 'je 100 g'].filter(Boolean).map(esc).join(' · ')+'</span>';
+  return `<button class="pickitem prod" data-i="${i}"><div class="li-t">${esc(p.name)}${p.brand?' <small class="pm">· '+esc(p.brand)+'</small>':''}</div><div class="li-s">${sub}</div></button>`;
 }
 // Rendert mehrere Ergebnisgruppen (eigene Historie, Grundnahrungsmittel, Datenbank)
 // in eine gemeinsame Liste und verdrahtet die Klicks über einen flachen Index.
@@ -4273,6 +4285,7 @@ trainOv.innerHTML = `
         <button class="link" data-at="tausch"></button>
         <button class="link" data-at="notiz">Notiz und Hinweis</button>
         <button class="link" data-at="art"></button>
+        <button class="link" data-at="pause">Pause für diese Übung</button>
         <button class="link" data-at="weg">Übung entfernen</button>
         <button class="link" data-at="neu">Übung hinzufügen</button>
         <button class="link" data-at="datum">Datum ändern</button>
@@ -4378,8 +4391,10 @@ function renderAT(){
   const [f1, f2] = {kg:['kg','Wdh.'], wdh:['Zusatz kg','Wdh.'], zeit:['Zusatz kg','Sek.'], min:['Zusatz kg','Min.'], lauf:['km','Min.']}[art];
   const kgWert = akt ? av[0].value||vor.w : '', drittes = akt && av[2] ? av[2].value : '';
 
+  const merkFeld='<input class="atmerk" type="text" autocomplete="off" aria-label="Notiz zur Übung, bleibt fürs nächste Mal" placeholder="Notiz zur Übung (bleibt fürs nächste Mal)" value="'+esc(hinweis)+'">';
   trainOv.querySelector('.atbody').innerHTML =
       '<div class="atref">'+esc(refText)+'</div>'
+    + (hinweis ? merkFeld : '')
     + (notiz ? '<div class="atnotiz"><b>Notiz:</b> '+esc(notiz)+'</div>' : '')
     + (!edit && l && l.note ? '<div class="atnotiz"><b>Letztes Mal notiert:</b> '+esc(l.note)+'</div>' : '')
     + (!edit && !l && art==='kg' && neuling() ? '<div class="anfang">Nimm ein Gewicht, mit dem du 8 bis 12 saubere Wiederholungen schaffst.</div>' : '')
@@ -4403,7 +4418,7 @@ function renderAT(){
         : '<div class="emptybox"><div class="eb-t">'+(fertig===gesamt ? 'Alle Sätze geschafft' : 'Übung abgeschlossen')+'</div><div class="eb-s">'+(fertig===gesamt ? 'Speichere die Einheit, dann siehst du dein Ergebnis.' : 'Weiter zur nächsten Übung.')+'</div></div>')
     + (danach ? '<div class="atsets"><p class="hint atdanach">Danach'+(!edit && l ? ', wie letztes Mal' : '')+'</p>'+danach+'</div>' : '')
     + '<button class="ghost tiny at-add" style="width:100%;margin-top:10px">'+ic('plus')+'Satz</button>'
-    + '<input class="atmerk" type="text" autocomplete="off" aria-label="Notiz zur Übung, bleibt fürs nächste Mal" placeholder="Notiz zur Übung (bleibt fürs nächste Mal)" value="'+esc(hinweis)+'">';
+    + (hinweis ? '' : merkFeld);
 
   // Verdrahtung
   const q = sel => trainOv.querySelector(sel);
@@ -4450,6 +4465,7 @@ function renderAT(){
         if((bisher ? w>bisher*1.5 && w-bisher>=20 : w>300)
           && !await askJa('Wirklich '+nf(w,2)+' kg?', bisher ? 'Bisher waren es höchstens '+nf(bisher,2)+' kg.' : 'Das ist sehr viel. Vielleicht ein Tippfehler?', 'Ja, stimmt')) return;
       }
+      if((art==='kg' || art==='wdh') && r>100 && !await askJa('Wirklich '+nf(r,0)+' Wiederholungen?', 'Das ist sehr viel. Vielleicht ein Tippfehler?', 'Ja, stimmt')) return;
       // Anderes Gewicht als vorbelegt: gilt auch fuer die offenen Saetze, die gleich schwer geplant waren
       const vorW=num(av[0].value);
       if(!edit && art!=='lauf' && vorW!=null && w!=null && w!==vorW) rows.forEach(x=>{
@@ -4519,6 +4535,16 @@ const atAktion = {
     b.remove();
   },
   datum(){ atDatumOffen=true; },
+  async pause(b){
+    const ex=atName(b), v=await askText('Pause nach „'+ex+'“', String(restTargetFor(ex)), 'Sekunden', {mode:'numeric', hint:'20 bis 600 Sekunden. Leer lassen nimmt wieder die normale Pause.'});
+    if(v===null) return;
+    const sek=Math.round(num(v));
+    db.exRest=db.exRest||{};
+    if(!v.trim()) delete db.exRest[ex];
+    else if(sek>=20 && sek<=600) db.exRest[ex]=sek;
+    else { toast('Bitte 20 bis 600 Sekunden angeben'); return; }
+    await Store.save(db);
+  },
   async art(b){
     const ex=atName(b), wahl=Object.keys(ARTEN);
     const i=await askChoice('„'+ex+'“ messen in', ['Gewicht (kg × Wdh.)','Wiederholungen','Zeit in Sekunden','Zeit in Minuten','Strecke (km, Minuten)']);
@@ -4702,8 +4728,9 @@ function openStartPicker(art){
     // Ganz am Anfang gibt es noch keinen Plan: die Vorlagen anbieten
     if(!allDays().length){
       hint='Noch kein Plan? Nimm eine Vorlage. Sie liegt danach unter „Pläne“ und lässt sich ändern.';
-      const [erste, ...mehr]=VORLAGEN.map((v,i)=>knopf('data-vorlage="'+i+'"', v.name, v.info, i ? '' : ' <span class="empf">Empfohlen</span>'));
-      html=erste+'<details class="mehrvor"><summary>Andere Vorlagen</summary>'+mehr.join('')+'</details>';
+      const mehr=VORLAGEN.map((v,i)=>knopf('data-vorlage="'+i+'"', v.name, v.info)).slice(1);
+      html='<button class="heute" data-vorlage="0"><span class="heute-k">Empfohlen für den Start</span><b>'+VORLAGEN[0].name+'</b><span class="li-s">'+VORLAGEN[0].info+'</span><span class="heute-los">Nehmen</span></button>'
+        +'<details class="mehrvor"><summary>Andere Vorlagen</summary>'+mehr.join('')+'</details>';
     }
     if(n) html+='<button class="heute" data-day="'+esc(n.d.id)+'" style="--f:'+TYP_FARBE[dayTyp(n.d)]+'"><span class="heute-k">Heute dran</span><b>'+esc(n.d.name)+'</b><span class="li-s">'+esc(aktiv.name)+' · '+tagUmfang(n.d)+'</span><span class="heute-los">Starten</span></button>'
       + '<p class="hint" style="margin:14px 0 8px">Heute lieber was anderes?</p>';
@@ -6156,12 +6183,12 @@ function renderProfile(){
   const hint=$('#profHint'); if(!hint) return;
   const cov = empiricalCoverage();
   if(cov.enough){
-    hint.textContent = 'Kalorienziel wird aus deinen Messdaten berechnet ('+anzahl(cov.weights,'Wiegung','Wiegungen')+', '+anzahl(cov.kcalDays,'kcal-Tag','kcal-Tage')+'). Alter & Größe dienen nur noch als Reserve.';
+    hint.textContent = 'Kalorienziel wird aus deinen Messdaten berechnet ('+anzahl(cov.weights,'Wiegung','Wiegungen')+', '+anzahl(cov.kcalDays,'Essenstag','Essenstage')+'). Alter & Größe dienen nur noch als Reserve.';
   } else {
     const miss = missingProfileFields();
     hint.textContent = miss.length
       ? 'Noch zu wenig Messdaten fürs Kalorienziel. Trag '+miss.join(' & ')+' ein, dann schätzt die App vorläufig per Formel.'
-      : 'Kalorienziel ist aktuell eine Formel-Schätzung (Mifflin-St-Jeor). Ab '+EMP_MIN_WEIGHTS+' Wiegungen über '+EMP_MIN_SPAN_D+' Tage und '+EMP_MIN_KCAL_DAYS+' kcal-Tagen rechnet die App mit deinen echten Daten.';
+      : 'Kalorienziel ist aktuell eine Formel-Schätzung (Mifflin-St-Jeor). Ab '+EMP_MIN_WEIGHTS+' Wiegungen über '+EMP_MIN_SPAN_D+' Tage und '+EMP_MIN_KCAL_DAYS+' Tagen mit Essen rechnet die App mit deinen echten Daten.';
   }
 }
 // Proteinziel: entweder feste Gramm (db.goals.proteinTarget) oder g pro kg
@@ -6216,12 +6243,12 @@ function renderNutri(){
   else if(tg.kcal==null){ kt=null; metaStr='<button class="link tofix" id="toProfile">'+(tg.info.reason||'zu wenig Daten')+'</button>'; }
   else {
     const dl=phaseDelta(); kt=tg.kcal; const est=tg.info.source==='formel';
-    metaStr=phaseLabel+(tg.info.maint?' · '+(est?'geschätzt':'Erhalt')+' ~'+nf(tg.info.maint,0):'')+(dl?' · '+nfs(dl,0)+' kcal':'')+(est?' · Schätzung':'');
+    metaStr=phaseLabel+(tg.info.maint?' · '+(est?'Bedarf geschätzt':'Erhalt')+' ~'+nf(tg.info.maint,0):'')+(dl?' · '+nfs(dl,0)+' kcal':'');
     // Woraus die Zahl stammt — macht aus einem Wert, dem man glauben muss, einen,
     // den man einordnen kann.
     const cv=tg.info.cov;
-    if(cv) metaStr += '<br><span class="tbasis">Basis: '+anzahl(cv.weights,'Wiegung','Wiegungen')+' · '+anzahl(cv.kcalDays,'kcal-Tag','kcal-Tage')+' aus '+cv.windowDays+' Tagen'+(cv.halb ? ' · '+anzahl(cv.halb,'halber Tag','halbe Tage')+' ausgelassen' : '')+'</span>';
-    else if(est) metaStr += '<br><span class="tbasis">Aus Profil gerechnet — für die gemessene Schätzung fehlen noch Wiegungen oder kcal-Tage</span>';
+    if(cv) metaStr += '<br><span class="tbasis">Basis: '+anzahl(cv.weights,'Wiegung','Wiegungen')+' · '+anzahl(cv.kcalDays,'Essenstag','Essenstage')+' aus '+cv.windowDays+' Tagen'+(cv.halb ? ' · '+anzahl(cv.halb,'halber Tag','halbe Tage')+' ausgelassen' : '')+'</span>';
+    else if(est) metaStr += '<br><span class="tbasis">Aus deinem Profil geschätzt. Mit mehr Wiegungen und eingetragenem Essen wird es genauer.</span>';
   }
 
   if(ringHost){
@@ -6703,7 +6730,7 @@ function hxZeigen(){
   const i=hx.marks.length, x=hx.stationen[i], n=hx.stationen.length;
   let html='<div class="atwrap hx"><h2 class="hx-name">'+esc(hx.name)+'</h2>';
   if(!hx.start){
-    html+='<div class="hx-mitte"><p class="hint">'+anzahl(n,'Station','Stationen')+'. Die Uhr läuft ab dem Start.</p><ol class="hx-liste">'
+    html+='<div class="hx-mitte"><p class="hint">'+anzahl(n,'Station','Stationen')+'. Die Uhr läuft ab dem Start. Nach jeder Station auf „Geschafft“ tippen.</p><ol class="hx-liste">'
       + hx.stationen.map(s=>'<li><span>'+esc(s.n)+'</span><span>'+esc(stationZiel(s))+'</span></li>').join('')+'</ol></div>'
       + '<button class="hx-gross" data-hx="los">Start</button><button class="ghost" data-hx="weg">Abbrechen</button>';
   } else if(x){
